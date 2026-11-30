@@ -8,7 +8,7 @@ use App\Http\Controllers\ProfessionalProfileController;
 use App\Http\Controllers\QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\QuestionnaireQuestionController;
-
+use App\Http\Controllers\QuestionnaireAssignmentController;
 /*
 |--------------------------------------------------------------------------
 | Página pública
@@ -251,4 +251,18 @@ Route::delete(
     '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}',
     [QuestionnaireQuestionController::class, 'destroy']
 )->name('professional.questionnaires.questions.destroy');
+    Route::post(
+        '/panel-profesional/cuestionarios/{questionnaire}/asignaciones',
+        [QuestionnaireAssignmentController::class, 'store']
+    )->name(
+        'professional.questionnaires.assignments.store'
+    );
+
+    Route::delete(
+        '/panel-profesional/cuestionarios/{questionnaire}'
+        .'/asignaciones/{assignment}',
+        [QuestionnaireAssignmentController::class, 'destroy']
+    )->name(
+        'professional.questionnaires.assignments.destroy'
+    );
 });

@@ -547,7 +547,208 @@
         @endforelse
     </div>
 </section>
+<section class="questions-section" aria-labelledby="assignments-heading">
 
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">Seguimiento educativo</p>
+
+            <h2 id="assignments-heading">
+                Asignación de cuestionarios
+            </h2>
+
+            <p class="page-description">
+                Asigna este cuestionario a los perfiles infantiles
+                autorizados por sus tutores.
+            </p>
+        </div>
+
+        <span class="question-count">
+            {{ $questionnaire->assignments->count() }}
+            asignaciones
+        </span>
+    </div>
+
+    <div class="card question-editor">
+
+        <h3>Nueva asignación</h3>
+
+        @if (!$questionnaire->is_active)
+
+    <div class="error-summary" role="status">
+        <strong>Cuestionario inactivo</strong>
+
+        <p>
+            Activa el cuestionario y guarda los cambios
+            antes de realizar nuevas asignaciones.
+        </p>
+    </div>
+
+@elseif ($availableChildren->isNotEmpty())
+
+            <form
+                method="POST"
+                action="{{ route(
+                    'professional.questionnaires.assignments.store',
+                    $questionnaire
+                ) }}"
+            >
+                @csrf
+
+                <div class="field">
+                    <label for="child_profile_id">
+                        Seleccionar perfil infantil
+                    </label>
+
+                    <select
+                        id="child_profile_id"
+                        name="child_profile_id"
+                        required
+                        aria-invalid="{{ $errors->has('child_profile_id')
+                            ? 'true'
+                            : 'false' }}"
+                    >
+                        <option value="">
+                            Selecciona un perfil
+                        </option>
+
+                        @foreach ($availableChildren as $child)
+                            <option
+                                value="{{ $child->id }}"
+                                @selected(
+                                    old('child_profile_id') == $child->id
+                                )
+                            >
+                                {{ $child->name }} —
+                                {{ $child->age }} años
+                            </option>
+                        @endforeach
+                    </select>
+
+                    @error('child_profile_id')
+                        <p class="error-message">
+                            {{ $message }}
+                        </p>
+                    @enderror
+
+                    <p class="field-help">
+                        Solo aparecen perfiles autorizados que todavía
+                        no tienen asignado este cuestionario.
+                    </p>
+                </div>
+
+                <div class="form-actions">
+                    <button
+                        class="button button-primary"
+                        type="submit"
+                    >
+                        Asignar cuestionario
+                    </button>
+                </div>
+            </form>
+
+        @elseif ($authorizedChildren->isEmpty())
+
+            <p class="field-help">
+                Todavía no tienes perfiles infantiles autorizados.
+                El tutor debe concederte acceso antes de realizar
+                una asignación.
+            </p>
+
+        @else
+
+            <p class="field-help">
+                Todos tus perfiles autorizados ya tienen asignado
+                este cuestionario.
+            </p>
+
+        @endif
+    </div>
+
+    <div class="existing-questions">
+
+        <h3>Asignaciones registradas</h3>
+
+        @forelse ($questionnaire->assignments as $assignment)
+
+            <article class="card question-card">
+
+                <div class="question-header">
+
+                    <span class="question-position">
+                        {{ $assignment->isCompleted()
+                            ? 'Completado'
+                            : 'Pendiente' }}
+                    </span>
+
+                    <span class="question-type">
+                        {{ $assignment->assigned_at->format('d/m/Y H:i') }}
+                    </span>
+
+                </div>
+
+                <h3>
+                    {{ $assignment->childProfile->name }}
+                </h3>
+
+                <p class="field-help">
+                    Edad: {{ $assignment->childProfile->age }} años
+                </p>
+
+                @if ($assignment->isCompleted())
+
+                    <p class="field-help">
+                        Completado el
+                        {{ $assignment->completed_at->format('d/m/Y H:i') }}
+                    </p>
+
+                @else
+
+                    <form
+                        class="delete-question-form"
+                        method="POST"
+                        action="{{ route(
+                            'professional.questionnaires.assignments.destroy',
+                            [$questionnaire, $assignment]
+                        ) }}"
+                        onsubmit="return confirm(
+                            '¿Deseas retirar esta asignación?'
+                        )"
+                    >
+                        @csrf
+                        @method('DELETE')
+
+                        <button
+                            class="button button-danger"
+                            type="submit"
+                        >
+                            Retirar asignación
+                        </button>
+
+                    </form>
+
+                @endif
+
+            </article>
+
+        @empty
+
+            <div class="card empty-state">
+
+                <h3>No hay asignaciones registradas</h3>
+
+                <p>
+                    Las asignaciones de este cuestionario
+                    aparecerán aquí.
+                </p>
+
+            </div>
+
+        @endforelse
+
+    </div>
+
+</section>
     <section class="card danger-zone">
         <div>
             <h2>Eliminar cuestionario</h2>

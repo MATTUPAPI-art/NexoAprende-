@@ -35,6 +35,15 @@ class Questionnaire extends Model
         )->orderBy('position');
     }
 
+        /**
+     * Asignaciones realizadas con este cuestionario.
+     */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(
+            QuestionnaireAssignment::class
+        );
+    }
     /**
      * Conversiones de atributos.
      *

@@ -90,22 +90,45 @@ class QuestionnaireController extends Controller
      * Mostrar el formulario de edición.
      */
     public function edit(
-        Request $request,
-        int $questionnaire
-    ): View {
-        $professional = $this->professional($request);
+    Request $request,
+    int $questionnaire
+): View {
+    $professional = $this->professional($request);
 
-        $questionnaire = $professional
-            ->questionnaires()
-            ->with([
-                'questions.options',
-            ])
-            ->findOrFail($questionnaire);
+    $authorizedChildren = $professional
+        ->childProfiles()
+        ->orderBy('name')
+        ->get();
 
-        return view('questionnaires.edit', [
-            'questionnaire' => $questionnaire,
-        ]);
-    }
+    $questionnaire = $professional
+        ->questionnaires()
+        ->with([
+            'questions.options',
+            'assignments' => function ($query) use ($authorizedChildren) {
+                $query->whereIn(
+                    'child_profile_id',
+                    $authorizedChildren->modelKeys()
+                )
+                ->with('childProfile')
+                ->latest('assigned_at');
+            },
+        ])
+        ->findOrFail($questionnaire);
+
+    $assignedChildIds = $questionnaire
+        ->assignments
+        ->pluck('child_profile_id');
+
+    $availableChildren = $authorizedChildren
+        ->whereNotIn('id', $assignedChildIds)
+        ->values();
+
+    return view('questionnaires.edit', [
+        'questionnaire' => $questionnaire,
+        'authorizedChildren' => $authorizedChildren,
+        'availableChildren' => $availableChildren,
+    ]);
+}
 
     /**
      * Actualizar el cuestionario.

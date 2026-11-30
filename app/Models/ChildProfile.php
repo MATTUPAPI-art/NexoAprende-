@@ -39,6 +39,16 @@ class ChildProfile extends Model
     }
 
     /**
+     * Cuestionarios asignados a este perfil.
+     */
+    public function questionnaireAssignments(): HasMany
+    {
+        return $this->hasMany(
+            QuestionnaireAssignment::class
+        );
+    }
+
+    /**
      * Grupo de experiencia correspondiente a su edad.
      */
     public function ageGroup(): string
