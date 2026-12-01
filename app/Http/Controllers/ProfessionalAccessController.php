@@ -24,20 +24,25 @@ class ProfessionalAccessController extends Controller
             ->childProfiles()
             ->findOrFail($childProfile);
 
-        $professionals = ProfessionalProfile::query()
-            ->with('user:id,name,email')
-            ->orderBy('specialty')
-            ->get();
-
-        $authorizedIds = $profile
-            ->professionals()
-            ->pluck('professional_profiles.id')
-            ->all();
+        $identityAvailable = ProfessionalProfile::identityAvailable();
+        $linked = $profile->professionals()->with('user:id,name')->orderBy('specialty')->get();
+        $authorizedIds = $linked->modelKeys();
+        $publicId = null;
+        if ($identityAvailable) {
+            $validated = $request->validate(['public_id' => ['nullable', 'string', 'regex:/^[a-fA-F0-9]{24}$/D']]);
+            $publicId = isset($validated['public_id']) ? strtolower($validated['public_id']) : null;
+            $match = $publicId ? ProfessionalProfile::query()->with('user:id,name')->where('public_id', $publicId)->first() : null;
+            $professionals = $match && !in_array($match->id, $authorizedIds, true) ? $linked->concat([$match]) : $linked;
+        } else {
+            $professionals = ProfessionalProfile::query()->with('user:id,name')->orderBy('specialty')->get();
+        }
 
         return view('child-profiles.professionals', [
             'childProfile' => $profile,
             'professionals' => $professionals,
             'authorizedIds' => $authorizedIds,
+            'identityAvailable' => $identityAvailable,
+            'publicId' => $publicId,
         ]);
     }
 
@@ -54,7 +59,11 @@ class ProfessionalAccessController extends Controller
             ->childProfiles()
             ->findOrFail($childProfile);
 
-        $validated = $request->validate([
+        if (ProfessionalProfile::identityAvailable()) {
+            $validated = $request->validate(['public_id' => ['required', 'string', 'regex:/^[a-fA-F0-9]{24}$/D']]);
+            $id = ProfessionalProfile::query()->where('public_id', strtolower($validated['public_id']))->firstOrFail()->id;
+        } else {
+            $validated = $request->validate([
             'professional_profile_id' => [
                 'required',
                 'integer',
@@ -63,10 +72,12 @@ class ProfessionalAccessController extends Controller
                     'id'
                 ),
             ],
-        ]);
+            ]);
+            $id = $validated['professional_profile_id'];
+        }
 
         $profile->professionals()->syncWithoutDetaching([
-            $validated['professional_profile_id'],
+            $id,
         ]);
 
         return redirect()

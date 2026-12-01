@@ -22,7 +22,7 @@ class ProfessionalAccessTest extends TestCase
             'age' => 10,
         ]);
 
-        [$professional] = $this->createProfessional(
+        [$professional, $profile] = $this->createProfessional(
             'Profesional disponible',
             'MAT-001'
         );
@@ -30,7 +30,7 @@ class ProfessionalAccessTest extends TestCase
         $this->actingAs($tutor)
             ->get(route(
                 'child-profiles.professionals',
-                $child
+                [$child, 'public_id' => $profile->public_id]
             ))
             ->assertOk()
             ->assertSee('Pepito')
@@ -61,9 +61,7 @@ class ProfessionalAccessTest extends TestCase
                     $child
                 ),
                 [
-                    'professional_profile_id' => (
-                        $professionalProfile->id
-                    ),
+                    'public_id' => $professionalProfile->public_id,
                 ]
             )
             ->assertSessionHasNoErrors()

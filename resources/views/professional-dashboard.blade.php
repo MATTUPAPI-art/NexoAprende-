@@ -344,6 +344,10 @@
         <div class="grid">
             <section class="card">
                 <h2>Información profesional</h2>
+                @if ($professional->public_id)
+                    <p>Identificador público <code style="overflow-wrap: anywhere">{{ $professional->public_id }}</code></p>
+                    <a href="{{ route('professional.profile.edit') }}">Editar perfil y gestionar verificación</a>
+                @endif
 
                 <dl class="information">
                     <div>
@@ -373,7 +377,7 @@
                                 </span>
                             @else
                                 <span class="status">
-                                    Verificación pendiente
+                                    {{ $professional->verificationLabel() }}
                                 </span>
                             @endif
                         </dd>

@@ -3,11 +3,42 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use App\Models\Questionnaire;
+use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
+use Illuminate\Support\Facades\DB;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('professional:verification {publicId} {--decision=} {--expected=}', function (): int {
+    $code = strtolower((string) $this->argument('publicId'));
+    $decision = $this->option('decision');
+    $expected = $this->option('expected');
+    if (!ProfessionalProfile::identityAvailable() || !preg_match('/^[a-f0-9]{24}$/D', $code)
+        || ($decision !== null && (!in_array($decision, ['approve', 'reject'], true)
+            || !is_string($expected) || !preg_match('/^[a-f0-9]{64}$/D', $expected)))) {
+        $this->error('Identificador, esquema o parámetros de verificación inválidos.');
+        return 1;
+    }
+    return DB::transaction(function () use ($code, $decision, $expected): int {
+        $profile = ProfessionalProfile::query()->where('public_id', $code)->lockForUpdate()->first();
+        if (!$profile || ($decision !== null && (!$profile->verification_requested_at || !hash_equals($profile->verificationRevision(), $expected)))) {
+            $this->error('No se encontró una solicitud vigente que coincida.');
+            return 1;
+        }
+        if ($decision !== null) {
+            $profile->forceFill([
+                'verified' => $decision === 'approve',
+                'verification_requested_at' => null,
+                'verification_reviewed_at' => now(),
+            ])->save();
+        }
+        $this->info($profile->verificationLabel());
+        if ($profile->verification_requested_at) $this->line($profile->verificationRevision());
+        return 0;
+    });
+})->purpose('Inspeccionar o resolver una solicitud después de comprobar credenciales');
 
 Artisan::command('questionnaires:transition {questionnaire} {--apply} {--expected=}', function (QuestionnairePublishing $publishing): int {
     if (!Questionnaire::versioningAvailable()) {

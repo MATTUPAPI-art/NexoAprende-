@@ -2,12 +2,19 @@
 
 - **Metodología V3.** [Flujo por bloques, checkpoints y recuperación](DEVELOPMENT_WORKFLOW.md). AGENTS.md conserva las reglas permanentes y el Plan V2 conserva el alcance funcional.
 
+## Bloque 03 · Subfase 1.7
+
+- **Implementado.** Identificador público aleatorio, único e inmutable, consulta exacta desde el perfil de un tutor y consentimiento separado. La búsqueda muestra nombre y resumen profesional. El profesional puede editar su perfil y solicitar verificación. Cambios de credenciales reinician el estado.
+- **Verificación.** Un operador con acceso autorizado a la consola puede consultar la solicitud con `php artisan professional:verification ID` y resolverla con `--decision=approve|reject --expected=HUELLA` después de comprobar credenciales. No existe autoservicio de aprobación ni revisión administrativa web en esta subfase.
+- **Verificado para checkpoint.** 208 pruebas PHP y 1396 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 666 ms, sintaxis y diff correctos. Pendiente revisión manual. Migración `2026_12_01_130002_add_public_identity_to_professional_profiles.php` pendiente de autorización.
+
 ## Bloque 03 · Subfase 1.6
 
 - **Implementado.** Tutor propietario responde sobre la versión fijada, con consentimiento vigente y validación en servidor de los diez tipos. Profesional propietario consulta respuestas educativas mientras el vínculo conserve autorización. Los medios privados y todas las rutas de respuestas comprueban la misma autorización.
 - **Integridad.** Respuesta única por asignación, referencia compuesta a su versión, transacción con bloqueo compartido con asignación/retiro y reintento idéntico. La vista previa sigue sin crear respuestas, asignaciones, publicaciones o resultados de actividad. Los errores HTML conservan el intento en la respuesta privada sin copiarlo a la sesión.
 - **Verificado para checkpoint.** 206 pruebas PHP y 1362 aserciones en SQLite aislado en memoria. 22 JavaScript, 68 módulos Vite en 600 ms, sintaxis PHP y diff correctos. Pendiente comprobación manual y carrera PostgreSQL real de envío frente a revocación.
 - **Migración pendiente de autorización.** `2026_12_01_130001_create_questionnaire_responses.php`. Las rutas y enlaces nuevos se activan cuando exista el esquema.
+- **Checkpoint remoto.** `e9fd88c8cb2238adce8a80fd0540becc537526a4`.
 
 ## Subfase 1.5 — vista previa, publicación e historial
 

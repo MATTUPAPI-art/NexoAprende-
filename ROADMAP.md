@@ -27,7 +27,7 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1.4 | Duplicación, eliminación y reordenamiento. 23 comprobaciones manuales aprobadas y respaldo en GitHub verificado. |
 | 1.5 | Vista previa, versiones inmutables, publicación y archivo implementados. Pruebas automatizadas y ensayo PostgreSQL aislado aprobados. Migración de desarrollo aplicada tras restaurar el respaldo. Pendientes revisión manual y autorización del checkpoint en GitHub. |
 | 1.6 | Respuestas, resultados y asignaciones autorizadas implementados y verificados en SQLite. Pendientes validación manual y aplicación del esquema. |
-| 1.7 | Identificador público automático y perfil profesional. |
+| 1.7 | Identificador, búsqueda exacta, consentimiento y perfil profesional verificados en SQLite. Revisión administrativa web reservada para la fase 9. |
 | 1.8 | Dashboard profesional, recomendaciones, notificaciones, gráficos y seguimiento. |
 | 1.9 | Pruebas integrales, documentación y respaldo. |
 

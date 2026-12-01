@@ -126,4 +126,51 @@ class ProfessionalProfileController extends Controller
             compact('professional')
         );
     }
+
+    public function edit(Request $request): View
+    {
+        $professional = $this->editableProfile($request);
+        return view('professional-profile', compact('professional'));
+    }
+
+    public function update(Request $request): RedirectResponse
+    {
+        $professional = $this->editableProfile($request);
+        $fields = $request->validate([
+            'specialty' => ['required', 'string', 'max:100'],
+            'license_number' => ['required', 'string', 'max:80', Rule::unique(ProfessionalProfile::class)->ignore($professional)],
+            'years_experience' => ['required', 'integer', 'min:0', 'max:60'],
+            'biography' => ['nullable', 'string', 'max:1000'],
+            'public_id' => ['prohibited'],
+            'verified' => ['prohibited'],
+        ]);
+        DB::transaction(function () use ($professional, $fields): void {
+            $locked = ProfessionalProfile::query()->lockForUpdate()->findOrFail($professional->id);
+            $locked->fill($fields);
+            if ($locked->isDirty(['specialty', 'license_number'])) {
+                $locked->forceFill(['verified' => false, 'verification_requested_at' => null, 'verification_reviewed_at' => null]);
+            }
+            $locked->save();
+        });
+        return redirect()->route('professional.profile.edit')->with('success', 'Perfil actualizado.');
+    }
+
+    public function requestVerification(Request $request): RedirectResponse
+    {
+        $professional = $this->editableProfile($request);
+        DB::transaction(function () use ($professional): void {
+            $locked = ProfessionalProfile::query()->lockForUpdate()->findOrFail($professional->id);
+            if (!$locked->verified && !$locked->verification_requested_at) {
+                $locked->forceFill(['verification_requested_at' => now()])->save();
+            }
+        });
+        return redirect()->route('professional.profile.edit')->with('success', 'Estado de verificación actualizado.');
+    }
+
+    private function editableProfile(Request $request): ProfessionalProfile
+    {
+        abort_unless($request->user()->isProfessional(), 403);
+        abort_unless(ProfessionalProfile::identityAvailable(), 404);
+        return $request->user()->professionalProfile()->firstOrFail();
+    }
 }

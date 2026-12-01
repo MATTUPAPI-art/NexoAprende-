@@ -321,9 +321,17 @@
             jugar actividades ni registrar resultados.
         </div>
 
-        <h2 class="section-title">
-            Profesionales disponibles
-        </h2>
+        <h2 class="section-title">Profesionales</h2>
+        @if ($identityAvailable)
+            <form method="GET" action="{{ route('child-profiles.professionals', $childProfile) }}">
+                <label for="public_id">Identificador público del profesional</label>
+                <input id="public_id" name="public_id" value="{{ $publicId }}" maxlength="24" pattern="[a-fA-F0-9]{24}" required>
+                <button type="submit" class="authorize-button">Buscar</button>
+            </form>
+            @if ($publicId && !$professionals->contains('public_id', $publicId))
+                <p role="status">No encontramos un profesional con ese identificador.</p>
+            @endif
+        @endif
 
         <section class="professional-list">
             @forelse ($professionals as $professional)
@@ -347,19 +355,11 @@
 
                         <div class="professional-details">
                             <span>
-                                Matrícula:
-                                {{ $professional->license_number }}
-                            </span>
-
-                            <span>
                                 Experiencia:
                                 {{ $professional->years_experience }}
                                 años
                             </span>
 
-                            <span>
-                                {{ $professional->user->email }}
-                            </span>
                         </div>
 
                         @if ($professional->verified)
@@ -368,7 +368,7 @@
                             </span>
                         @else
                             <span class="status status-pending">
-                                Verificación pendiente
+                                {{ $professional->verificationLabel() }}
                             </span>
                         @endif
                     </div>
@@ -406,9 +406,9 @@
                                 @csrf
 
                                 <input
-                                    name="professional_profile_id"
+                                    name="{{ $identityAvailable ? 'public_id' : 'professional_profile_id' }}"
                                     type="hidden"
-                                    value="{{ $professional->id }}"
+                                    value="{{ $identityAvailable ? $professional->public_id : $professional->id }}"
                                 >
 
                                 <button
@@ -423,8 +423,7 @@
                 </article>
             @empty
                 <div class="empty-state">
-                    Todavía no existen profesionales registrados en la
-                    plataforma.
+                    Aún no hay profesionales en esta lista.
                 </div>
             @endforelse
         </section>

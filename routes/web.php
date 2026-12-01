@@ -91,6 +91,11 @@ Route::middleware('guest')->group(function () {
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::controller(ProfessionalProfileController::class)->group(function (): void {
+        Route::get('/panel-profesional/perfil', 'edit')->name('professional.profile.edit');
+        Route::put('/panel-profesional/perfil', 'update')->name('professional.profile.update');
+        Route::post('/panel-profesional/perfil/verificacion', 'requestVerification')->middleware('throttle:5,1')->name('professional.profile.verification');
+    });
     Route::controller(QuestionnaireResponseController::class)->group(function (): void {
         Route::get('/perfiles/{childProfile}/cuestionarios', 'index')->whereNumber('childProfile')->name('assigned-questionnaires.index');
         Route::get('/asignaciones/cuestionarios/{assignment}', 'show')->whereNumber('assignment')->name('assigned-questionnaires.show');
@@ -196,7 +201,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get(
         '/perfiles/{childProfile}/profesionales',
         [ProfessionalAccessController::class, 'manage']
-    )->name('child-profiles.professionals');
+    )->middleware('throttle:30,1')->name('child-profiles.professionals');
 
     Route::post(
         '/perfiles/{childProfile}/profesionales',
