@@ -9,6 +9,7 @@ use App\Http\Controllers\QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\QuestionnaireQuestionController;
 use App\Http\Controllers\QuestionnairePublicationController;
+use App\Http\Controllers\QuestionnaireResponseController;
 use App\Http\Controllers\QuestionnaireAssignmentController;
 use App\Http\Controllers\QuestionnaireImageController;
 use App\Http\Controllers\QuestionOptionImageController;
@@ -90,6 +91,13 @@ Route::middleware('guest')->group(function () {
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::controller(QuestionnaireResponseController::class)->group(function (): void {
+        Route::get('/perfiles/{childProfile}/cuestionarios', 'index')->whereNumber('childProfile')->name('assigned-questionnaires.index');
+        Route::get('/asignaciones/cuestionarios/{assignment}', 'show')->whereNumber('assignment')->name('assigned-questionnaires.show');
+        Route::post('/asignaciones/cuestionarios/{assignment}', 'store')->whereNumber('assignment')->middleware('throttle:15,1')->name('assigned-questionnaires.store');
+        Route::get('/asignaciones/cuestionarios/{assignment}/medios/{asset}', 'image')->whereNumber('assignment')->where('asset', '[qo]-[0-9]+')->name('assigned-questionnaires.image');
+        Route::get('/panel-profesional/respuestas/{assignment}', 'result')->whereNumber('assignment')->name('professional.questionnaires.results.show');
+    });
     /*
     |--------------------------------------------------------------------------
     | Paneles

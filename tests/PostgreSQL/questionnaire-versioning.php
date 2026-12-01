@@ -207,7 +207,7 @@ try {
     echo 'Base efectiva: lumina_testing · PostgreSQL '.DB::selectOne('SHOW server_version')->server_version.' · esquema '.$schema."\n";
 
     $versionPath = 'database/migrations/2026_11_30_220104_create_questionnaire_versions.php';
-    $predecessors = array_values(array_filter(glob('database/migrations/*.php'), fn ($path) => $path !== $versionPath));
+    $predecessors = array_values(array_filter(glob('database/migrations/*.php'), fn ($path) => strcmp($path, $versionPath) < 0));
     verify(count($predecessors) === 17, 'Cambió el conjunto de migraciones anterior a 1.5.');
     migrateLab($predecessors);
     [, $legacy, , $legacyChild] = fixture('histórica', true);

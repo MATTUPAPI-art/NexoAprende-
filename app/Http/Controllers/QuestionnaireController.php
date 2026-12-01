@@ -114,6 +114,7 @@ class QuestionnaireController extends Controller
         ->with([
             'questions.options',
             'assignments' => function ($query) use ($authorizedChildren) {
+                $query->when(\App\Models\QuestionnaireAssignment::responsesAvailable(), fn ($assignments) => $assignments->withExists('response'));
                 $query->whereIn(
                     'child_profile_id',
                     $authorizedChildren->modelKeys()

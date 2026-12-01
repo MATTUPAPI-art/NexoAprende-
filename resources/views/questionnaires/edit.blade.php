@@ -360,6 +360,9 @@
                         Completado el
                         {{ $assignment->completed_at->format('d/m/Y H:i') }}
                     </p>
+                    @if ($assignment->response_exists ?? false)
+                        <a class="button button-secondary" href="{{ route('professional.questionnaires.results.show', $assignment) }}">Ver respuestas</a>
+                    @endif
 
                 @else
 

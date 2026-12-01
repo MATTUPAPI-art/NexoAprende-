@@ -1,5 +1,9 @@
 # Historial técnico de Lúmina
 
+## Bloque 03 · Subfase 1.6
+
+- Cuestionarios asignados y respuestas privadas por versión, validación de diez tipos y protección tras revocación. 206 pruebas PHP, 1362 aserciones y 22 pruebas JavaScript. Esquema nuevo probado en SQLite y pendiente de aplicación en desarrollo.
+
 - Cierre manual de 1.5 informado por el propietario con 33 de 34 comprobaciones aprobadas y cero fallidas. La comprobación de ausencia de registros reales en vista previa quedó pendiente manualmente y se verifica mediante pruebas automatizadas.
 
 ## 01/12/2026 · Subfase 1.5

@@ -62,6 +62,7 @@ class QuestionnairePublicationTest extends TestCase
         $this->assertDatabaseCount('questionnaire_assignments', 0);
         $this->assertDatabaseCount('questionnaire_versions', 0);
         $this->assertDatabaseCount('activity_results', 0);
+        $this->assertDatabaseCount('questionnaire_responses', 0);
     }
 
     public function test_publication_is_idempotent_and_preserves_history_and_independent_images(): void

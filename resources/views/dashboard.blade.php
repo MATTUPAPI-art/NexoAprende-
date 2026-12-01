@@ -863,6 +863,9 @@
         Ver progreso
     </a>
 
+    @if ($questionnaireResponsesAvailable)
+        <a class="secondary-button" href="{{ route('assigned-questionnaires.index', $profile) }}">Cuestionarios asignados</a>
+    @endif
     <a
         class="secondary-button"
         href="{{ route(

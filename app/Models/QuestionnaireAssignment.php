@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Schema;
 
 #[Fillable([
     'questionnaire_id',
@@ -15,6 +17,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class QuestionnaireAssignment extends Model
 {
+    public static function responsesAvailable(): bool
+    {
+        return Schema::hasTable('questionnaire_responses');
+    }
+
+    public function response(): HasOne
+    {
+        return $this->hasOne(QuestionnaireResponse::class, 'assignment_id');
+    }
+
     /**
      * Cuestionario que fue asignado.
      */

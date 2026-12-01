@@ -365,11 +365,9 @@
             <div class="navigation-actions">
                 <a
                     class="button button-secondary"
-                    href="{{ route(
-                        'professional.dashboard'
-                    ) }}"
+                    href="{{ route(auth()->user()?->isTutor() ? 'dashboard' : 'professional.dashboard') }}"
                 >
-                    Volver al panel profesional
+                    Volver al panel
                 </a>
             </div>
         </nav>

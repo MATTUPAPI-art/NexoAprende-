@@ -2,6 +2,13 @@
 
 - **Metodología V3.** [Flujo por bloques, checkpoints y recuperación](DEVELOPMENT_WORKFLOW.md). AGENTS.md conserva las reglas permanentes y el Plan V2 conserva el alcance funcional.
 
+## Bloque 03 · Subfase 1.6
+
+- **Implementado.** Tutor propietario responde sobre la versión fijada, con consentimiento vigente y validación en servidor de los diez tipos. Profesional propietario consulta respuestas educativas mientras el vínculo conserve autorización. Los medios privados y todas las rutas de respuestas comprueban la misma autorización.
+- **Integridad.** Respuesta única por asignación, referencia compuesta a su versión, transacción con bloqueo compartido con asignación/retiro y reintento idéntico. La vista previa sigue sin crear respuestas, asignaciones, publicaciones o resultados de actividad. Los errores HTML conservan el intento en la respuesta privada sin copiarlo a la sesión.
+- **Verificado para checkpoint.** 206 pruebas PHP y 1362 aserciones en SQLite aislado en memoria. 22 JavaScript, 68 módulos Vite en 600 ms, sintaxis PHP y diff correctos. Pendiente comprobación manual y carrera PostgreSQL real de envío frente a revocación.
+- **Migración pendiente de autorización.** `2026_12_01_130001_create_questionnaire_responses.php`. Las rutas y enlaces nuevos se activan cuando exista el esquema.
+
 ## Subfase 1.5 — vista previa, publicación e historial
 
 - **Implementado.** La vista previa privada muestra los diez tipos y los medios de una revisión guardada. Abre en otra pestaña y valida o reinicia respuestas de prueba localmente. El builder muestra estado, audiencia, número de versión, fecha, borrador pendiente y acceso a historial.
@@ -17,7 +24,7 @@
 - **Revisión manual del propietario.** 33 de 34 aprobadas, cero fallidas. Incluye los diez tipos, publicación, historial, medios históricos, asignaciones, archivo, permisos y accesibilidad. Quedó pendiente manualmente confirmar que la vista previa no registra respuestas reales. La verificación automatizada comprueba ausencia de formulario de envío, rechazo de POST y ausencia de asignaciones, versiones y resultados de actividad.
 - **Pruebas para el checkpoint 1.5.** 204 pruebas PHP y 1311 aserciones en SQLite aislado, 22 JavaScript, 68 módulos Vite en 590 ms, sintaxis y diff correctos. Las respuestas de prueba existen solo en los controles de la vista previa. El esquema de esta subfase carece de tabla de respuestas de cuestionarios y no cambia resultados de actividad.
 - **Pendiente.** Recuperación de huérfanos por avería física y política de retención para versiones que impiden eliminar su cuestionario. Cualquier transición histórica futura requiere autorización separada.
-- **Git.** Cambios locales de 1.5. El siguiente checkpoint requiere autorización. La subfase 1.6 sigue pendiente.
+- **Git.** Checkpoint de 1.5 publicado y verificado en `feat/questionnaire-builder` con SHA `584769c0b97c688737023c2261f671c53e5399af`. El árbol quedó limpio antes de 1.6.
 
 ## Subfase 1.4 — estructura de preguntas en el builder
 

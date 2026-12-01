@@ -27,7 +27,8 @@ class ChildProfileController extends Controller
             ->latest()
             ->get();
 
-        return view('dashboard', compact('profiles'));
+        $questionnaireResponsesAvailable = \App\Models\QuestionnaireAssignment::responsesAvailable();
+        return view('dashboard', compact('profiles', 'questionnaireResponsesAvailable'));
     }
 
     /**
