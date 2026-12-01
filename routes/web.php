@@ -9,6 +9,8 @@ use App\Http\Controllers\QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\QuestionnaireQuestionController;
 use App\Http\Controllers\QuestionnaireAssignmentController;
+use App\Http\Controllers\QuestionnaireImageController;
+use App\Http\Controllers\QuestionOptionImageController;
 /*
 |--------------------------------------------------------------------------
 | Página pública
@@ -265,4 +267,52 @@ Route::delete(
     )->name(
         'professional.questionnaires.assignments.destroy'
     );
-});
+    /*
+    |--------------------------------------------------------------------------
+    | Imágenes de preguntas
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/imagen',
+        [QuestionnaireImageController::class, 'store']
+    )
+        ->middleware('throttle:20,1')
+        ->name('professional.questionnaires.questions.image.store');
+
+    Route::get(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/imagen',
+        [QuestionnaireImageController::class, 'show']
+    )->name('professional.questionnaires.questions.image.show');
+
+    Route::delete(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/imagen',
+        [QuestionnaireImageController::class, 'destroy']
+    )->name('professional.questionnaires.questions.image.destroy');
+        /*
+    |--------------------------------------------------------------------------
+    | Imágenes de opciones de respuesta
+    |--------------------------------------------------------------------------
+    */
+
+    Route::post(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/opciones/{option}/imagen',
+        [QuestionOptionImageController::class, 'store']
+    )
+        ->middleware('throttle:20,1')
+        ->name('professional.questionnaires.questions.options.image.store');
+
+    Route::get(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/opciones/{option}/imagen',
+        [QuestionOptionImageController::class, 'show']
+    )->name('professional.questionnaires.questions.options.image.show');
+
+    Route::delete(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/opciones/{option}/imagen',
+        [QuestionOptionImageController::class, 'destroy']
+    )->name('professional.questionnaires.questions.options.image.destroy');
+        Route::get(
+        '/panel-profesional/cuestionarios/{questionnaire}/editor',
+        [QuestionnaireController::class, 'builder']
+    )->name('professional.questionnaires.builder');
+    });

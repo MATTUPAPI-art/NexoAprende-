@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Registro profesional | NexoAprende</title>
+    <title>Registro profesional | Lúmina</title>
 
     <style>
         :root {
@@ -350,7 +350,7 @@
         <section class="presentation">
             <div class="presentation-content">
                 <a class="brand" href="{{ route('inicio') }}">
-                    NexoAprende
+                    Lúmina
                 </a>
 
                 <h1>Espacio para profesionales</h1>

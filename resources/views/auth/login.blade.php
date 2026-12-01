@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Iniciar sesión | NexoAprende</title>
+    <title>Iniciar sesión | Lúmina</title>
 
     <style>
         :root {
@@ -420,7 +420,7 @@
     <main class="auth-shell">
         <section class="presentation">
             <a class="brand" href="{{ route('inicio') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <div>
@@ -433,7 +433,7 @@
             </div>
 
             <div class="support-note">
-                NexoAprende ofrece acompañamiento educativo y seguimiento
+                Lúmina ofrece acompañamiento educativo y seguimiento
                 descriptivo. No reemplaza una evaluación ni un diagnóstico
                 realizado por profesionales.
             </div>
@@ -578,7 +578,7 @@
                     </div>
 
                     <button class="submit-button" type="submit">
-                        Ingresar a NexoAprende
+                        Ingresar a Lúmina
                     </button>
                 </form>
 

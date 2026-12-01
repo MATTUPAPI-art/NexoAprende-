@@ -6,6 +6,7 @@ use App\Models\ProfessionalProfile;
 use App\Models\QuestionnaireAssignment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class QuestionnaireAssignmentController extends Controller
@@ -22,11 +23,6 @@ class QuestionnaireAssignmentController extends Controller
         $questionnaire = $professional
             ->questionnaires()
             ->findOrFail($questionnaire);
-if (!$questionnaire->is_active) {
-    throw ValidationException::withMessages([
-        'child_profile_id' => 'No puedes asignar un cuestionario inactivo.',
-    ]);
-}
         $validated = $request->validate([
             'child_profile_id' => [
                 'required',
@@ -34,33 +30,29 @@ if (!$questionnaire->is_active) {
             ],
         ]);
 
-        $childProfile = $professional
-            ->childProfiles()
-            ->findOrFail(
-                $validated['child_profile_id']
-            );
+        DB::transaction(function () use ($questionnaire, $professional, $validated): void {
+            $lockedQuestionnaire = $questionnaire->lockForMutation();
 
-        $alreadyAssigned = $questionnaire
-            ->assignments()
-            ->where(
-                'child_profile_id',
-                $childProfile->id
-            )
-            ->exists();
+            if (!$lockedQuestionnaire->is_active) {
+                throw ValidationException::withMessages([
+                    'child_profile_id' => 'No puedes asignar un cuestionario inactivo.',
+                ]);
+            }
 
-        if ($alreadyAssigned) {
-            throw ValidationException::withMessages([
-                'child_profile_id' => (
-                    'Este cuestionario ya fue asignado '
-                    .'a ese perfil infantil.'
-                ),
+            $childId = $validated['child_profile_id'];
+            $this->lockAuthorization($professional, $childId);
+
+            if ($lockedQuestionnaire->assignments()->where('child_profile_id', $childId)->exists()) {
+                throw ValidationException::withMessages([
+                    'child_profile_id' => 'Este cuestionario ya fue asignado a ese perfil infantil.',
+                ]);
+            }
+
+            $lockedQuestionnaire->assignments()->create([
+                'child_profile_id' => $childId,
+                'assigned_at' => now(),
             ]);
-        }
-
-        $questionnaire->assignments()->create([
-            'child_profile_id' => $childProfile->id,
-            'assigned_at' => now(),
-        ]);
+        });
 
         return redirect()
             ->route(
@@ -87,24 +79,19 @@ if (!$questionnaire->is_active) {
             ->questionnaires()
             ->findOrFail($questionnaire);
 
-        $assignment = $questionnaire
-    ->assignments()
-    ->whereIn(
-        'child_profile_id',
-        $professional->childProfiles()->select('child_profiles.id')
-    )
-    ->findOrFail($assignment);
+        DB::transaction(function () use ($questionnaire, $professional, $assignment): void {
+            $lockedQuestionnaire = $questionnaire->lockForMutation();
+            $assignment = $lockedQuestionnaire->assignments()->findOrFail($assignment);
+            $this->lockAuthorization($professional, $assignment->child_profile_id);
 
-        if ($assignment->isCompleted()) {
-            throw ValidationException::withMessages([
-                'assignment' => (
-                    'No se puede retirar una asignación '
-                    .'que ya fue completada.'
-                ),
-            ]);
-        }
+            if ($assignment->isCompleted()) {
+                throw ValidationException::withMessages([
+                    'assignment' => 'No se puede retirar una asignación que ya fue completada.',
+                ]);
+            }
 
-        $assignment->delete();
+            $assignment->delete();
+        });
 
         return redirect()
             ->route(
@@ -115,6 +102,17 @@ if (!$questionnaire->is_active) {
                 'success',
                 'Asignación retirada correctamente.'
             );
+    }
+
+    private function lockAuthorization(ProfessionalProfile $professional, int $childId): void
+    {
+        $authorization = DB::table('child_profile_professional')
+            ->where('professional_profile_id', $professional->id)
+            ->where('child_profile_id', $childId)
+            ->lockForUpdate()
+            ->first();
+
+        abort_if($authorization === null, 404);
     }
 
     /**

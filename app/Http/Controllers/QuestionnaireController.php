@@ -7,6 +7,8 @@ use App\Models\Questionnaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\QuestionnaireImageService;
+use Illuminate\Support\Facades\DB;
 
 class QuestionnaireController extends Controller
 {
@@ -20,6 +22,7 @@ class QuestionnaireController extends Controller
         $questionnaires = $professional
             ->questionnaires()
             ->withCount('questions')
+            ->withExists('assignments')
             ->latest()
             ->get();
 
@@ -127,6 +130,7 @@ class QuestionnaireController extends Controller
         'questionnaire' => $questionnaire,
         'authorizedChildren' => $authorizedChildren,
         'availableChildren' => $availableChildren,
+        'contentLocked' => $questionnaire->assignments()->exists(),
     ]);
 }
 
@@ -161,12 +165,14 @@ class QuestionnaireController extends Controller
             ],
         ]);
 
-        $questionnaire->update([
-            ...$validated,
-            'is_active' => $request->boolean(
-                'is_active'
-            ),
-        ]);
+        DB::transaction(function () use ($questionnaire, $validated, $request): void {
+            $lockedQuestionnaire = $questionnaire->lockForMutation();
+            $lockedQuestionnaire->assertContentEditable();
+            $lockedQuestionnaire->update([
+                ...$validated,
+                'is_active' => $request->boolean('is_active'),
+            ]);
+        });
 
         return redirect()
             ->route(
@@ -192,7 +198,46 @@ class QuestionnaireController extends Controller
             ->questionnaires()
             ->findOrFail($questionnaire);
 
-        $questionnaire->delete();
+        DB::transaction(function () use ($questionnaire): void {
+    $lockedQuestionnaire = $questionnaire->lockForMutation();
+    $lockedQuestionnaire->assertContentEditable();
+
+    $questions = $lockedQuestionnaire
+        ->questions()
+        ->lockForUpdate()
+        ->get();
+
+    $paths = collect();
+
+    foreach ($questions as $question) {
+        $paths->push($question->image_path);
+
+        $options = $question
+            ->options()
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($options as $option) {
+            $paths->push($option->image_path);
+        }
+    }
+
+    $paths = $paths
+        ->filter()
+        ->unique()
+        ->values()
+        ->all();
+
+    $lockedQuestionnaire->delete();
+
+    DB::afterCommit(function () use ($paths): void {
+        $images = app(QuestionnaireImageService::class);
+
+        foreach ($paths as $path) {
+            $images->delete($path);
+        }
+    });
+});
 
         return redirect()
             ->route('professional.questionnaires.index')
@@ -205,6 +250,25 @@ class QuestionnaireController extends Controller
     /**
      * Obtener el perfil profesional autenticado.
      */
+        /**
+     * Mostrar el editor visual de cuestionarios.
+     */
+    public function builder(
+        Request $request,
+        int $questionnaire
+    ): View {
+        $professional = $this->professional($request);
+
+        $questionnaire = $professional
+            ->questionnaires()
+            ->with('questions.options')
+            ->findOrFail($questionnaire);
+
+        return view('questionnaires.builder', [
+            'questionnaire' => $questionnaire,
+            'contentLocked' => $questionnaire->assignments()->exists(),
+        ]);
+    }
     private function professional(
         Request $request
     ): ProfessionalProfile {

@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use App\Services\QuestionnaireImageService;
 
 class QuestionnaireQuestionController extends Controller
 {
@@ -17,131 +20,237 @@ class QuestionnaireQuestionController extends Controller
      * Agregar una pregunta al cuestionario.
      */
     public function store(
-        Request $request,
-        int $questionnaire
-    ): RedirectResponse {
-        $questionnaire = $this->ownedQuestionnaire(
-            $request,
-            $questionnaire
-        );
+    Request $request,
+    int $questionnaire
+): RedirectResponse|JsonResponse {
+    $questionnaire = $this->ownedQuestionnaire(
+        $request,
+        $questionnaire
+    );
 
-        $validated = $this->validateQuestion($request);
+    $validated = $this->validateQuestion($request);
 
-        DB::transaction(function () use (
-            $questionnaire,
-            $validated
-        ): void {
-            $nextPosition = (
-                $questionnaire->questions()->max('position')
-                ?? 0
-            ) + 1;
+    $question = DB::transaction(function () use (
+        $questionnaire,
+        $validated
+    ): QuestionnaireQuestion {
+        $questionnaire = $questionnaire->lockForMutation();
+        $questionnaire->assertContentEditable();
 
-            $question = $questionnaire
-                ->questions()
-                ->create([
-                    'question_text' =>
-                        $validated['question_text'],
-                    'question_type' =>
-                        $validated['question_type'],
-                    'is_required' =>
-                        $validated['is_required'],
-                    'position' => $nextPosition,
-                ]);
-
-            $this->replaceOptions(
-                $question,
-                $validated['options']
-            );
-        });
-
-        return redirect()
-            ->route(
-                'professional.questionnaires.edit',
-                $questionnaire
-            )
-            ->with(
-                'success',
-                'Pregunta agregada correctamente.'
-            );
-    }
-
-    /**
-     * Actualizar una pregunta propia.
-     */
-    public function update(
-        Request $request,
-        int $questionnaire,
-        int $question
-    ): RedirectResponse {
-        $questionnaire = $this->ownedQuestionnaire(
-            $request,
-            $questionnaire
-        );
+        $nextPosition = (
+            $questionnaire->questions()->max('position')
+            ?? 0
+        ) + 1;
 
         $question = $questionnaire
             ->questions()
-            ->findOrFail($question);
-
-        $validated = $this->validateQuestion($request);
-
-        DB::transaction(function () use (
-            $question,
-            $validated
-        ): void {
-            $question->update([
+            ->create([
                 'question_text' =>
                     $validated['question_text'],
                 'question_type' =>
                     $validated['question_type'],
                 'is_required' =>
                     $validated['is_required'],
+                'position' => $nextPosition,
+                'settings' => $validated['settings'],
             ]);
 
-            $this->replaceOptions(
-                $question,
-                $validated['options']
-            );
-        });
+        $this->replaceOptions(
+            $question,
+            $validated['options']
+        );
 
-        return redirect()
-            ->route(
-                'professional.questionnaires.edit',
-                $questionnaire
-            )
-            ->with(
-                'success',
-                'Pregunta actualizada correctamente.'
-            );
+        return $question->load('options');
+    });
+
+    if ($request->expectsJson()) {
+        return response()->json([
+            'message' => 'Pregunta agregada correctamente.',
+            'question' => $question,
+            'revision' => $question->editorRevision(),
+        ], 201);
     }
+
+    return redirect()
+        ->route(
+            'professional.questionnaires.edit',
+            $questionnaire
+        )
+        ->with(
+            'success',
+            'Pregunta agregada correctamente.'
+        );
+}
+
+    /**
+     * Actualizar una pregunta propia.
+     */
+    public function update(
+    Request $request,
+    int $questionnaire,
+    int $question
+): RedirectResponse|JsonResponse {
+    $questionnaire = $this->ownedQuestionnaire(
+        $request,
+        $questionnaire
+    );
+
+    $savedQuestion = DB::transaction(function () use ($questionnaire, $question, $request): QuestionnaireQuestion {
+        $parent = $questionnaire->lockForMutation();
+        $question = $parent->questions()->with('options')->findOrFail($question);
+        $parent->assertContentEditable();
+
+        $revision = $this->validateRevision($request);
+
+        $validated = $this->validateQuestion($request);
+        if ($question->options->isNotEmpty() && $validated['options'] !== [] &&
+            array_keys($request->input('option_ids') ?? []) !== array_keys($request->input('options') ?? [])) {
+            throw ValidationException::withMessages([
+                'option_ids' => 'Envía los identificadores de las opciones desde el editor visual.',
+            ]);
+        }
+
+        $attributes = [
+            'question_text' => $validated['question_text'],
+            'question_type' => $validated['question_type'],
+            'is_required' => $validated['is_required'],
+            'settings' => $validated['settings'],
+        ];
+
+        if (!hash_equals($question->editorRevision(), $revision)) {
+            // An unacknowledged save can be confirmed without applying it again.
+            if ($this->matchesEditorContent($question, $attributes, $validated['options'])) {
+                return $question;
+            }
+
+            $this->revisionConflict($request);
+        }
+
+        $question->update($attributes);
+        $this->replaceOptions(
+            $question,
+            $validated['options']
+        );
+
+        return $question->load('options');
+    });
+
+    if ($request->expectsJson()) {
+        return response()->json([
+            'message' => 'Pregunta actualizada correctamente.',
+            'question' => $savedQuestion,
+            'revision' => $savedQuestion->editorRevision(),
+        ]);
+    }
+
+    return redirect()
+        ->route(
+            'professional.questionnaires.edit',
+            $questionnaire
+        )
+        ->with(
+            'success',
+            'Pregunta actualizada correctamente.'
+        );
+}
 
     /**
      * Eliminar una pregunta propia.
      */
     public function destroy(
-        Request $request,
-        int $questionnaire,
-        int $question
-    ): RedirectResponse {
-        $questionnaire = $this->ownedQuestionnaire(
-            $request,
+    Request $request,
+    int $questionnaire,
+    int $question
+): RedirectResponse|JsonResponse {
+    $questionnaire = $this->ownedQuestionnaire(
+        $request,
+        $questionnaire
+    );
+
+DB::transaction(function () use ($questionnaire, $question, $request): void {
+    $parent = $questionnaire->lockForMutation();
+    $lockedQuestion = $parent->questions()->lockForUpdate()->findOrFail($question);
+    $parent->assertContentEditable();
+    if (!hash_equals($lockedQuestion->editorRevision(), $this->validateRevision($request))) {
+        $this->revisionConflict($request);
+    }
+
+    $paths = $lockedQuestion
+        ->options()
+        ->lockForUpdate()
+        ->get()
+        ->pluck('image_path')
+        ->push($lockedQuestion->image_path)
+        ->filter()
+        ->unique()
+        ->values()
+        ->all();
+
+    $lockedQuestion->delete();
+
+    DB::afterCommit(function () use ($paths): void {
+        $images = app(QuestionnaireImageService::class);
+
+        foreach ($paths as $path) {
+            $images->delete($path);
+        }
+    });
+});
+
+    if ($request->expectsJson()) {
+        return response()->json([
+            'message' => 'Pregunta eliminada correctamente.',
+            'question_id' => $question,
+        ]);
+    }
+
+    return redirect()
+        ->route(
+            'professional.questionnaires.edit',
             $questionnaire
+        )
+        ->with(
+            'success',
+            'Pregunta eliminada correctamente.'
         );
+}
 
-        $question = $questionnaire
-            ->questions()
-            ->findOrFail($question);
+    private function validateRevision(Request $request): string
+    {
+        return $request->validate([
+            'revision' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
+        ], ['revision.required' => 'Abre el editor visual y recarga la pregunta antes de cambiarla.'])['revision'];
+    }
 
-        $question->delete();
+    private function revisionConflict(Request $request): never
+    {
+        $message = 'La pregunta cambió en otra sesión. Copia tus cambios y recarga para revisar la versión actual.';
+        if ($request->expectsJson()) {
+            throw new HttpResponseException(response()->json(['message' => $message], 409));
+        }
 
-        return redirect()
-            ->route(
-                'professional.questionnaires.edit',
-                $questionnaire
-            )
-            ->with(
-                'success',
-                'Pregunta eliminada correctamente.'
-            );
+        throw ValidationException::withMessages(['revision' => $message]);
+    }
+
+    private function matchesEditorContent(QuestionnaireQuestion $question, array $attributes, array $options): bool
+    {
+        if ($question->question_text !== $attributes['question_text'] ||
+            $question->question_type !== $attributes['question_type'] ||
+            $question->is_required !== $attributes['is_required'] ||
+            $question->settings !== $attributes['settings'] ||
+            $question->options->count() !== count($options)) {
+            return false;
+        }
+
+        foreach ($options as $index => $requested) {
+            $current = $question->options[$index];
+            if ($current->option_text !== $requested['text'] ||
+                ($requested['id'] !== null && $current->id !== $requested['id'])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -155,81 +264,141 @@ class QuestionnaireQuestionController extends Controller
      * }
      */
     private function validateQuestion(
-        Request $request
-    ): array {
-        $validated = $request->validate([
-            'question_text' => [
-                'required',
-                'string',
-                'max:1000',
-            ],
-            'question_type' => [
-                'required',
-                'string',
-                Rule::in([
-                    QuestionnaireQuestion::TYPE_WRITTEN,
-                    QuestionnaireQuestion::TYPE_SINGLE_CHOICE,
-                    QuestionnaireQuestion::TYPE_MULTIPLE_CHOICE,
-                ]),
-            ],
-            'is_required' => [
-                'nullable',
-                'boolean',
-            ],
-            'options' => [
-                'nullable',
-                'array',
-                'max:10',
-            ],
-            'options.*' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
+    Request $request
+): array {
+    $validated = $request->validate([
+        'question_text' => [
+            'required',
+            'string',
+            'max:1000',
+        ],
+        'question_type' => [
+            'required',
+            'string',
+            Rule::in(QuestionnaireQuestion::TYPES),
+        ],
+        'is_required' => [
+            'nullable',
+            'boolean',
+        ],
+        'options' => [
+            'nullable',
+            'array',
+            'max:10',
+        ],
+        'options.*' => [
+            'nullable',
+            'string',
+            'max:255',
+        ],
+        'option_ids' => [
+    'nullable',
+    'array',
+    'max:10',
+],
+'option_ids.*' => [
+    'nullable',
+    'integer',
+    'min:1',
+    'distinct',
+],
+        'settings' => [
+            'nullable',
+            'array:min,max,min_label,max_label,stars',
+        ],
+        'settings.min' => [
+            'nullable',
+            'integer',
+            'min:0',
+            'max:1',
+        ],
+        'settings.max' => [
+            'nullable',
+            'integer',
+            'min:2',
+            'max:10',
+        ],
+        'settings.min_label' => [
+            'nullable',
+            'string',
+            'max:100',
+        ],
+        'settings.max_label' => [
+            'nullable',
+            'string',
+            'max:100',
+        ],
+        'settings.stars' => [
+            'nullable',
+            'integer',
+            'min:3',
+            'max:10',
+        ],
+    ]);
+
+    $type = $validated['question_type'];
+
+    $options = collect($validated['options'] ?? [])
+    ->map(
+        fn (mixed $option, $index): array => [
+            'id' => isset($validated['option_ids'][$index])
+                ? (int) $validated['option_ids'][$index]
+                : null,
+
+            'text' => trim((string) $option),
+        ]
+    )
+    ->filter(
+        fn (array $option): bool =>
+            $option['text'] !== ''
+    )
+    ->values()
+    ->all();
+
+    $usesOptions = in_array(
+        $type,
+        [
+            QuestionnaireQuestion::TYPE_SINGLE_CHOICE,
+            QuestionnaireQuestion::TYPE_MULTIPLE_CHOICE,
+            QuestionnaireQuestion::TYPE_DROPDOWN,
+            QuestionnaireQuestion::TYPE_IMAGE_CHOICE,
+        ],
+        true
+    );
+
+    if ($usesOptions && count($options) < 2) {
+        throw ValidationException::withMessages([
+            'options' =>
+                'Las preguntas de selección deben tener '
+                .'al menos dos opciones.',
         ]);
-
-        $options = collect(
-            $validated['options'] ?? []
-        )
-            ->map(
-                fn (mixed $option): string =>
-                    trim((string) $option)
-            )
-            ->filter(
-                fn (string $option): bool =>
-                    $option !== ''
-            )
-            ->values()
-            ->all();
-
-        $usesOptions = in_array(
-            $validated['question_type'],
-            [
-                QuestionnaireQuestion::TYPE_SINGLE_CHOICE,
-                QuestionnaireQuestion::TYPE_MULTIPLE_CHOICE,
-            ],
-            true
-        );
-
-        if ($usesOptions && count($options) < 2) {
-            throw ValidationException::withMessages([
-                'options' => (
-                    'Las preguntas de selección deben tener '
-                    .'al menos dos opciones.'
-                ),
-            ]);
-        }
-
-        return [
-            'question_text' =>
-                $validated['question_text'],
-            'question_type' =>
-                $validated['question_type'],
-            'is_required' =>
-                $request->boolean('is_required'),
-            'options' => $usesOptions ? $options : [],
-        ];
     }
+
+    $inputSettings = $validated['settings'] ?? [];
+
+    $settings = match ($type) {
+        QuestionnaireQuestion::TYPE_LINEAR_SCALE => [
+            'min' => (int) ($inputSettings['min'] ?? 1),
+            'max' => (int) ($inputSettings['max'] ?? 5),
+            'min_label' => $inputSettings['min_label'] ?? '',
+            'max_label' => $inputSettings['max_label'] ?? '',
+        ],
+
+        QuestionnaireQuestion::TYPE_RATING => [
+            'stars' => (int) ($inputSettings['stars'] ?? 5),
+        ],
+
+        default => null,
+    };
+
+    return [
+        'question_text' => $validated['question_text'],
+        'question_type' => $type,
+        'is_required' => $request->boolean('is_required'),
+        'options' => $usesOptions ? $options : [],
+        'settings' => $settings,
+    ];
+}
 
     /**
      * Reemplazar las opciones de una pregunta.
@@ -237,18 +406,65 @@ class QuestionnaireQuestionController extends Controller
      * @param array<int, string> $options
      */
     private function replaceOptions(
-        QuestionnaireQuestion $question,
-        array $options
-    ): void {
-        $question->options()->delete();
+    QuestionnaireQuestion $question,
+    array $options
+): void {
+    $existingOptions = $question
+        ->options()
+        ->lockForUpdate()
+        ->get()
+        ->keyBy('id');
 
-        foreach ($options as $index => $option) {
-            $question->options()->create([
-                'option_text' => $option,
+    $retainedIds = [];
+
+    foreach ($options as $index => $option) {
+        $optionId = $option['id'];
+
+        if ($optionId !== null) {
+            $existingOption = $existingOptions->get($optionId);
+
+            if (!$existingOption) {
+                throw ValidationException::withMessages([
+                    'option_ids' =>
+                        'Una opción no pertenece a esta pregunta.',
+                ]);
+            }
+
+            $existingOption->update([
+                'option_text' => $option['text'],
                 'position' => $index + 1,
             ]);
+
+            $retainedIds[] = $existingOption->id;
+        } else {
+            $newOption = $question
+                ->options()
+                ->create([
+                    'option_text' => $option['text'],
+                    'position' => $index + 1,
+                ]);
+
+            $retainedIds[] = $newOption->id;
         }
     }
+
+    $removedOptions = $existingOptions
+        ->whereNotIn('id', $retainedIds);
+
+    foreach ($removedOptions as $removedOption) {
+        $imagePath = $removedOption->image_path;
+
+        $removedOption->delete();
+
+        if ($imagePath) {
+            DB::afterCommit(function () use ($imagePath): void {
+                app(
+                    \App\Services\QuestionnaireImageService::class
+                )->delete($imagePath);
+            });
+        }
+    }
+}
 
     /**
      * Obtener un cuestionario perteneciente al profesional.

@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Profesionales autorizados | NexoAprende</title>
+    <title>Profesionales autorizados | Lúmina</title>
 
     <style>
         :root {
@@ -276,7 +276,7 @@
     <header class="topbar">
         <nav class="nav">
             <a class="brand" href="{{ route('inicio') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <a class="back-link" href="{{ route('dashboard') }}">

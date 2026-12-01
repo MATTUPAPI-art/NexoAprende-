@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Panel del tutor | NexoAprende</title>
+    <title>Panel del tutor | Lúmina</title>
 
     <style>
         :root {
@@ -604,7 +604,7 @@
     <header class="topbar">
         <nav class="nav" aria-label="Navegación del tutor">
             <a class="brand" href="{{ route('dashboard') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <div class="nav-actions">

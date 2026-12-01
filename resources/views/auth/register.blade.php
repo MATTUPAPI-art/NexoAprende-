@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Registro de tutor | NexoAprende</title>
+    <title>Registro de tutor | Lúmina</title>
 
     <style>
         :root {
@@ -434,7 +434,7 @@
     <main class="auth-shell">
         <section class="presentation">
             <a class="brand" href="{{ route('inicio') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <div>
@@ -646,7 +646,7 @@
                     </div>
                     <p class="legal-note">
                         Al registrarte confirmas que eres padre, madre o tutor
-                        responsable. NexoAprende es una herramienta educativa
+                        responsable. Lúmina es una herramienta educativa
                         y no realiza diagnósticos clínicos.
                     </p>
                 </form>

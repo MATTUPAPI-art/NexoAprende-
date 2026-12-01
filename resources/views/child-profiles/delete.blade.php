@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Eliminar perfil | NexoAprende</title>
+    <title>Eliminar perfil | Lúmina</title>
 
     <style>
         :root {

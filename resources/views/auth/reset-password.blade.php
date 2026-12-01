@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Nueva contraseña | NexoAprende</title>
+    <title>Nueva contraseña | Lúmina</title>
 
     <style>
         :root {
@@ -139,7 +139,7 @@
 <body>
     <main class="card">
         <a class="brand" href="{{ route('inicio') }}">
-            NexoAprende
+            Lúmina
         </a>
 
         <h1>Crea una nueva contraseña</h1>

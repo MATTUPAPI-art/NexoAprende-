@@ -9,7 +9,7 @@
     >
 
     <title>
-        Completar registro | NexoAprende
+        Completar registro | Lúmina
     </title>
 
     <style>
@@ -382,7 +382,7 @@
 <body>
     <main class="registration-shell">
         <section class="welcome-panel">
-            <p class="brand">NexoAprende</p>
+            <p class="brand">Lúmina</p>
 
             <div>
                 <h1>
@@ -582,7 +582,7 @@
 
                     <div class="field">
                         <label for="password">
-                            Crea una contraseña para NexoAprende
+                            Crea una contraseña para Lúmina
                         </label>
 
                         <input
@@ -627,13 +627,13 @@
                     <span>
                         @if ($isProfessional)
                             Confirmo que los datos profesionales proporcionados
-                            son correctos. Comprendo que NexoAprende es una
+                            son correctos. Comprendo que Lúmina es una
                             herramienta educativa y no sustituye evaluaciones
                             o diagnósticos clínicos.
                         @else
                             Confirmo que soy padre, madre o tutor responsable y
                             acepto el uso educativo de la plataforma. Comprendo
-                            que NexoAprende no realiza diagnósticos clínicos.
+                            que Lúmina no realiza diagnósticos clínicos.
                         @endif
                     </span>
                 </label>

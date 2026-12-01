@@ -1,0 +1,1140 @@
+document.addEventListener('DOMContentLoaded', () => {
+    const builder = document.querySelector('#questionnaire-builder');
+
+    if (!builder) return;
+    if (builder.dataset.contentLocked === 'true') return;
+
+    const container = document.querySelector('#questions-container');
+    const addButton = document.querySelector('#add-question-button');
+    const toolbarAddButton = document.querySelector('#toolbar-add-question');
+    const counter = document.querySelector('#question-counter');
+    const status = document.querySelector('.save-status');
+
+    let csrfToken = document
+        .querySelector('meta[name="csrf-token"]')
+        .getAttribute('content');
+
+    const storeUrl = builder.dataset.storeUrl;
+
+    const types = {
+        written: 'Respuesta corta',
+        long_text: 'Respuesta larga',
+        single_choice: 'Selección única',
+        multiple_choice: 'Selección múltiple',
+        dropdown: 'Lista desplegable',
+        image_choice: 'Selección de imágenes',
+        linear_scale: 'Escala lineal',
+        rating: 'Calificación',
+        date: 'Fecha',
+        time: 'Hora',
+    };
+
+    const choiceTypes = [
+        'single_choice',
+        'multiple_choice',
+        'dropdown',
+        'image_choice',
+    ];
+
+    const states = new Map();
+
+    let isCreating = false;
+    let creationUnconfirmed = false;
+    let creationError = '';
+    let csrfNeedsRefresh = false;
+    let contentLocked = false;
+
+    function usesOptions(type) {
+        return choiceTypes.includes(type);
+    }
+
+    function defaultSettings(type) {
+        if (type === 'linear_scale') {
+            return {
+                min: 1,
+                max: 5,
+                min_label: '',
+                max_label: '',
+            };
+        }
+
+        if (type === 'rating') {
+            return { stars: 5 };
+        }
+
+        return null;
+    }
+
+    function element(tag, className = '', text = '') {
+        const node = document.createElement(tag);
+
+        if (className) node.className = className;
+
+        if (text !== '') node.textContent = text;
+
+        return node;
+    }
+
+    function button(text, className, action) {
+        const node = element('button', className, text);
+
+        node.type = 'button';
+        node.addEventListener('click', action);
+
+        return node;
+    }
+
+    function setStatus(message, state = 'success') {
+        status.textContent = message;
+        status.dataset.state = state;
+    }
+
+    function refreshSaveStatus() {
+        const items = [...states.values()];
+
+        if (isCreating || items.some(state => state.saving)) {
+            setStatus('Guardando cambios...', 'saving');
+            return;
+        }
+
+        if (contentLocked) {
+            setStatus('Contenido bloqueado por asignaciones', 'error');
+            return;
+        }
+
+        if (creationUnconfirmed) {
+            setStatus(
+                'No se confirmó la creación. Verifica recargando.',
+                'error'
+            );
+            return;
+        }
+
+        if (creationError) {
+            setStatus(creationError, 'error');
+            return;
+        }
+
+        if (items.some(state => state.error)) {
+            setStatus('Hay cambios sin guardar', 'error');
+            return;
+        }
+
+        if (items.some(state => state.dirty)) {
+            setStatus('Cambios pendientes...', 'saving');
+            return;
+        }
+
+        setStatus('Guardado en el servidor');
+    }
+
+    function selectQuestion(card) {
+        container.querySelectorAll('.question-card')
+            .forEach(item => {
+                item.classList.toggle(
+                    'is-selected',
+                    item === card
+                );
+            });
+    }
+
+    function updateCounter() {
+        const cards = container.querySelectorAll('.question-card');
+
+        counter.textContent = `${cards.length} ${
+            cards.length === 1 ? 'pregunta' : 'preguntas'
+        }`;
+
+        cards.forEach((card, index) => {
+            const label = card.querySelector(
+                '.question-top .section-label'
+            );
+
+            if (label) {
+                label.textContent = `Pregunta ${index + 1}`;
+            }
+        });
+    }
+
+    function setError(state, message = '', fields = []) {
+        state.error = message;
+
+        state.errorElement.textContent = message;
+        state.errorElement.hidden = !message;
+
+        state.retryButton.hidden = !message || state.conflict || contentLocked;
+
+        state.card.querySelectorAll('[data-field]').forEach(control => {
+            const invalid = fields.some(field => {
+                const name = field.replace(/^option_ids(?=\.|$)/, 'options');
+                return name === control.dataset.field || control.dataset.field.startsWith(name + '.');
+            });
+            if (invalid) {
+                control.setAttribute('aria-invalid', 'true');
+                control.setAttribute('aria-describedby', state.errorElement.id);
+            } else {
+                control.removeAttribute('aria-invalid');
+                control.removeAttribute('aria-describedby');
+            }
+        });
+
+        refreshSaveStatus();
+    }
+
+    async function request(url, method, payload) {
+        if (csrfNeedsRefresh) {
+            const page = await fetch(window.location.href, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: AbortSignal.timeout(15000),
+            }).catch(() => null);
+            const template = document.createElement('template');
+            if (page?.ok && !page.redirected) template.innerHTML = await page.text().catch(() => '');
+            const token = template.content.querySelector('meta[name="csrf-token"]')?.content;
+            if (!token || template.content.querySelector('#questionnaire-builder')?.dataset.questionnaireId !== builder.dataset.questionnaireId) {
+                throw new Error('Inicia sesión en otra pestaña y vuelve a reintentar aquí.');
+            }
+            csrfToken = token;
+            csrfNeedsRefresh = false;
+        }
+
+        let response;
+        try {
+            response = await fetch(url, {
+            method,
+            credentials: 'same-origin',
+            signal: AbortSignal.timeout(15000),
+
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+
+            body: JSON.stringify(payload),
+            });
+        } catch {
+            throw Object.assign(new Error('No se recibió confirmación. Revisa la conexión y reintenta.'), {
+                uncertain: true,
+            });
+        }
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            const validationMessage = data?.errors
+                ? [...new Set(Object.values(data.errors).flat())].join(' ')
+                : '';
+
+            if (response.status === 419 || response.status === 401) {
+                csrfNeedsRefresh = true;
+                throw new Error(
+                    'La sesión expiró. Inicia sesión en otra pestaña y conserva aquí tu borrador.'
+                );
+            }
+
+            const uncertain = response.status >= 500 || response.status === 408;
+            const message = uncertain
+                ? 'El servidor no confirmó el guardado. Intenta de nuevo.'
+                : validationMessage || data?.message || 'No se pudo completar la operación.';
+            throw Object.assign(new Error(message), {
+                status: response.status,
+                fields: Object.keys(data?.errors ?? {}),
+                uncertain,
+            });
+        }
+
+        if (!Number.isSafeInteger(data?.question?.id) ||
+            !Array.isArray(data.question.options) ||
+            !/^[a-f0-9]{64}$/.test(data.revision ?? '')) {
+            throw Object.assign(new Error('El servidor no confirmó el guardado.'), { uncertain: true });
+        }
+
+        return data;
+    }
+
+    function scheduleSave(state, delay = 900) {
+        if (contentLocked || state.conflict) return;
+        clearTimeout(state.timer);
+
+        state.dirty = true;
+        state.version++;
+
+        if (state.pendingSave) return;
+        setError(state);
+
+        state.timer = setTimeout(() => {
+            state.timer = null;
+            persistQuestion(state);
+        }, delay);
+
+        refreshSaveStatus();
+    }
+
+    function setStructuralLock(state, locked) {
+        const readOnly = state.conflict || contentLocked;
+        const blocked = locked || Boolean(state.pendingSave) || readOnly;
+        state.typeSelect.disabled = blocked;
+        state.textarea.readOnly = readOnly;
+        state.required.disabled = readOnly;
+        state.answerArea.querySelectorAll('input').forEach(node => { node.readOnly = readOnly; });
+        state.answerArea.querySelectorAll('select').forEach(node => { node.disabled = readOnly; });
+        if (readOnly) state.retryButton.hidden = true;
+
+        state.answerArea
+            .querySelectorAll('button')
+            .forEach(node => {
+                node.disabled = blocked || node.dataset.limit === 'true';
+            });
+    }
+
+    async function persistQuestion(state) {
+        if (state.saving || !state.dirty || state.conflict || contentLocked) return;
+
+        const text = state.textarea.value.trim();
+
+        if (!state.pendingSave && !text) {
+            setError(state, 'Escribe el texto de la pregunta.', ['question_text']);
+            return;
+        }
+
+        if (
+            !state.pendingSave && usesOptions(state.type) &&
+            (
+                state.options.length < 2 ||
+                state.options.some(option => !option.text.trim())
+            )
+        ) {
+            setError(
+                state,
+                'Completa al menos dos opciones sin dejar campos vacíos.',
+                state.options.flatMap((option, index) => option.text.trim() ? [] : [`options.${index}`])
+            );
+
+            return;
+        }
+
+        const options = usesOptions(state.type) ? state.options.slice() : [];
+        const attempt = state.pendingSave ?? {
+            version: state.version,
+            options,
+            payload: {
+                revision: state.revision,
+                question_text: text,
+                question_type: state.type,
+                is_required: state.required.checked,
+                options: options.map(option => option.text.trim()),
+                option_ids: options.map(option => option.id ?? null),
+                settings: state.settings ? { ...state.settings } : null,
+            },
+        };
+
+        state.saving = true;
+
+        setStructuralLock(state, true);
+
+        refreshSaveStatus();
+
+        try {
+            const { question, revision } = await request(
+                state.updateUrl,
+                'PUT',
+                attempt.payload
+            );
+
+            const serverOptions = question.options;
+            if (String(question.id) !== state.id ||
+                question.question_type !== attempt.payload.question_type ||
+                question.is_required !== attempt.payload.is_required ||
+                serverOptions.length !== attempt.options.length ||
+                serverOptions.some((option, index) =>
+                    !Number.isSafeInteger(option.id) ||
+                    (attempt.options[index].id !== null && option.id !== attempt.options[index].id))) {
+                throw Object.assign(new Error('No se pudieron confirmar las opciones guardadas.'), { uncertain: true });
+            }
+
+            attempt.options.forEach((option, index) => {
+                option.id = serverOptions[index].id;
+            });
+
+            state.revision = revision;
+            state.pendingSave = null;
+
+            if (state.version === attempt.version) {
+                state.dirty = false;
+            }
+
+            if (document.activeElement === state.retryButton) state.textarea.focus();
+            setError(state);
+
+        } catch (error) {
+            state.dirty = true;
+            clearTimeout(state.timer);
+            state.timer = null;
+            if (error.uncertain) state.pendingSave = attempt;
+            if (error.status === 409 || error.status === 404) {
+                state.conflict = true;
+                state.pendingSave = null;
+            }
+            if (error.fields?.includes('questionnaire')) {
+                contentLocked = true;
+                addButton.disabled = true;
+                toolbarAddButton.disabled = true;
+                states.forEach(item => setStructuralLock(item, item.saving));
+            }
+            const message = error.status === 404
+                ? 'La pregunta ya no está disponible. Copia tus cambios antes de recargar.'
+                : error.message;
+            setError(state, message, error.fields);
+
+        } finally {
+            state.saving = false;
+
+            setStructuralLock(state, false);
+
+            refreshSaveStatus();
+
+            if (
+                state.dirty &&
+                !state.error &&
+                state.version !== attempt.version &&
+                !state.timer
+            ) {
+                persistQuestion(state);
+            }
+        }
+    }
+
+    function renderOptions(state) {
+        const area = state.answerArea;
+
+        const optionsContainer = element(
+            'div',
+            'question-options'
+        );
+
+        if (state.type === 'image_choice') {
+            optionsContainer.classList.add('image-options');
+        }
+
+        state.options.forEach((option, index) => {
+            const row = element('div', 'option-row');
+
+            const marker = element(
+                'span',
+                'option-marker',
+                state.type === 'multiple_choice'
+                    ? '□'
+                    : state.type === 'dropdown'
+                        ? `${index + 1}.`
+                        : '○'
+            );
+
+            marker.setAttribute('aria-hidden', 'true');
+
+            const content = element('div', 'option-content');
+
+            const input = element('input', 'builder-option-input');
+
+            input.type = 'text';
+            input.dataset.field = `options.${index}`;
+            input.maxLength = 255;
+            input.value = option.text;
+            input.placeholder = `Opción ${index + 1}`;
+
+            input.setAttribute(
+                'aria-label',
+                `Opción ${index + 1}`
+            );
+
+            input.addEventListener('input', () => {
+                option.text = input.value;
+                scheduleSave(state);
+            });
+
+            content.append(input);
+
+            if (option.imageUrl) {
+                const image = element('img', 'option-image');
+
+                image.src = option.imageUrl;
+                image.alt = option.text;
+                image.loading = 'lazy';
+
+                content.append(image);
+            }
+
+            const removeButton = button(
+                '×',
+                'option-remove',
+                () => {
+                    if (state.options.length <= 2) {
+                        return;
+                    }
+
+                    if (
+                        option.imageUrl &&
+                        !confirm(
+                            'Esta opción contiene una imagen. '
+                            + '¿Deseas eliminarla también?'
+                        )
+                    ) {
+                        return;
+                    }
+
+                    state.options.splice(index, 1);
+
+                    renderAnswer(state);
+                    state.answerArea.querySelectorAll('.builder-option-input')[
+                        Math.min(index, state.options.length - 1)
+                    ]?.focus();
+
+                    scheduleSave(state, 100);
+                }
+            );
+
+            removeButton.setAttribute(
+                'aria-label',
+                `Eliminar opción ${index + 1}`
+            );
+            removeButton.dataset.limit = String(state.options.length <= 2);
+
+            row.append(marker, content, removeButton);
+
+            optionsContainer.append(row);
+        });
+
+        area.append(optionsContainer);
+
+        const addOption = button(
+            '+ Agregar opción',
+            'add-option-button',
+            () => {
+                if (state.options.length >= 10) return;
+
+                state.options.push({
+                    id: null,
+                    text: `Opción ${state.options.length + 1}`,
+                    imageUrl: null,
+                });
+
+                renderAnswer(state);
+                state.answerArea.querySelector('.option-row:last-child input')?.focus();
+
+                scheduleSave(state, 100);
+            }
+        );
+        addOption.dataset.limit = String(state.options.length >= 10);
+
+        area.append(addOption);
+
+        if (state.options.length >= 10) {
+            const notice = element(
+                'p',
+                'builder-help',
+                'Máximo de 10 opciones alcanzado.'
+            );
+
+            area.append(notice);
+        }
+
+        if (state.type === 'image_choice') {
+            area.append(
+                element(
+                    'p',
+                    'builder-help',
+                    'La carga de nuevas imágenes se habilitará '
+                    + 'en el siguiente paso.'
+                )
+            );
+        }
+    }
+
+    function settingsSelect(
+        state,
+        label,
+        key,
+        values,
+        redraw
+    ) {
+        const wrapper = element('label', 'settings-field');
+
+        wrapper.append(element('span', '', label));
+
+        const select = element('select', 'builder-select');
+        select.dataset.field = `settings.${key}`;
+
+        values.forEach(value => {
+            const option = element(
+                'option',
+                '',
+                String(value)
+            );
+
+            option.value = String(value);
+
+            select.append(option);
+        });
+
+        select.value = String(state.settings[key]);
+
+        select.addEventListener('change', () => {
+            state.settings[key] = Number(select.value);
+
+            redraw();
+
+            scheduleSave(state, 100);
+        });
+
+        wrapper.append(select);
+
+        return wrapper;
+    }
+
+    function settingsInput(state, label, key) {
+        const wrapper = element('label', 'settings-field');
+
+        wrapper.append(element('span', '', label));
+
+        const input = element('input', 'builder-option-input');
+        input.dataset.field = `settings.${key}`;
+
+        input.type = 'text';
+        input.maxLength = 100;
+        input.value = state.settings[key] ?? '';
+
+        input.addEventListener('input', () => {
+            state.settings[key] = input.value;
+
+            scheduleSave(state);
+        });
+
+        wrapper.append(input);
+
+        return wrapper;
+    }
+
+    function renderScale(state) {
+        const controls = element('div', 'settings-grid');
+
+        const preview = element('div', 'scale-preview');
+
+        function redraw() {
+            preview.replaceChildren();
+
+            for (
+                let number = state.settings.min;
+                number <= state.settings.max;
+                number++
+            ) {
+                const item = element('div', 'scale-item');
+
+                item.append(
+                    element('span', '', String(number)),
+                    element('span', '', '○')
+                );
+
+                preview.append(item);
+            }
+        }
+
+        controls.append(
+            settingsSelect(
+                state,
+                'Valor mínimo',
+                'min',
+                [0, 1],
+                redraw
+            ),
+
+            settingsSelect(
+                state,
+                'Valor máximo',
+                'max',
+                [2, 3, 4, 5, 6, 7, 8, 9, 10],
+                redraw
+            ),
+
+            settingsInput(
+                state,
+                'Etiqueta inicial',
+                'min_label'
+            ),
+
+            settingsInput(
+                state,
+                'Etiqueta final',
+                'max_label'
+            )
+        );
+
+        state.answerArea.append(controls, preview);
+
+        redraw();
+    }
+
+    function renderRating(state) {
+        const preview = element('div', 'rating-preview');
+
+        function redraw() {
+            preview.textContent = '☆ '.repeat(
+                state.settings.stars
+            );
+        }
+
+        const control = settingsSelect(
+            state,
+            'Cantidad de estrellas',
+            'stars',
+            [3, 4, 5, 6, 7, 8, 9, 10],
+            redraw
+        );
+
+        state.answerArea.append(control, preview);
+
+        redraw();
+    }
+
+    function renderAnswer(state) {
+        const area = state.answerArea;
+
+        area.replaceChildren();
+
+        if (usesOptions(state.type)) {
+            renderOptions(state);
+
+        } else if (state.type === 'linear_scale') {
+            renderScale(state);
+
+        } else if (state.type === 'rating') {
+            renderRating(state);
+
+        } else {
+            const labels = {
+                written: 'Respuesta corta',
+                long_text: 'Respuesta larga',
+                date: 'dd/mm/aaaa',
+                time: 'hh:mm',
+            };
+
+            const placeholder = element(
+                'div',
+                'answer-placeholder',
+                labels[state.type] ?? 'Respuesta corta'
+            );
+
+            if (state.type === 'long_text') {
+                placeholder.classList.add('long');
+            }
+
+            area.append(placeholder);
+        }
+
+        setStructuralLock(state, state.saving);
+    }
+
+    function changeType(state, nextType) {
+        if (state.saving) {
+            state.typeSelect.value = state.type;
+            return;
+        }
+
+        if (nextType === state.type) return;
+
+        if (
+            usesOptions(state.type) &&
+            !usesOptions(nextType)
+        ) {
+            const accepted = confirm(
+                'Cambiar el tipo eliminará las opciones '
+                + 'y sus imágenes cuando se guarde. '
+                + '¿Deseas continuar?'
+            );
+
+            if (!accepted) {
+                state.typeSelect.value = state.type;
+                return;
+            }
+
+            state.options = [];
+        }
+
+        if (
+            usesOptions(nextType) &&
+            !usesOptions(state.type)
+        ) {
+            state.options = [
+                {
+                    id: null,
+                    text: 'Opción 1',
+                    imageUrl: null,
+                },
+                {
+                    id: null,
+                    text: 'Opción 2',
+                    imageUrl: null,
+                },
+            ];
+        }
+
+        state.type = nextType;
+
+        state.settings = defaultSettings(nextType);
+
+        renderAnswer(state);
+
+        scheduleSave(state, 100);
+    }
+
+    function initializeCard(card) {
+        const id = card.dataset.questionId;
+
+        const textarea = card.querySelector('.question-text');
+        textarea.dataset.field = 'question_text';
+
+        const required = card.querySelector(
+            '.required-switch input'
+        );
+        required.dataset.field = 'is_required';
+
+        const currentType = card.dataset.questionType;
+
+        const existingOptions = JSON.parse(
+            card.dataset.options || '[]'
+        );
+
+        const existingSettings = JSON.parse(
+            card.dataset.settings || 'null'
+        );
+
+        const options = existingOptions.map(option => {
+            const row = card.querySelector(
+                `.option-row[data-option-id="${option.id}"]`
+            );
+
+            return {
+                id: option.id,
+                text: option.text,
+                imageUrl: row
+                    ?.querySelector('.option-image')
+                    ?.getAttribute('src') ?? null,
+            };
+        });
+
+        const typeSelect = element(
+            'select',
+            'builder-select question-type-select'
+        );
+        typeSelect.dataset.field = 'question_type';
+
+        typeSelect.setAttribute(
+            'aria-label',
+            'Tipo de pregunta'
+        );
+
+        Object.entries(types).forEach(([value, label]) => {
+            const option = element('option', '', label);
+
+            option.value = value;
+
+            typeSelect.append(option);
+        });
+
+        typeSelect.value = currentType;
+
+        card.querySelector('.question-type')
+            .replaceWith(typeSelect);
+
+        card.querySelectorAll(
+            '.question-options, '
+            + '.answer-placeholder, '
+            + '.scale-preview, '
+            + '.scale-labels, '
+            + '.rating-preview'
+        ).forEach(node => node.remove());
+
+        const answerArea = element('div', 'answer-area');
+
+        const errorElement = element('p', 'builder-error');
+        errorElement.id = `question-error-${id}`;
+
+        errorElement.hidden = true;
+        errorElement.setAttribute('role', 'alert');
+
+        const footer = card.querySelector('.question-footer');
+
+        const state = {
+            id,
+            card,
+            textarea,
+            required,
+            typeSelect,
+            answerArea,
+            errorElement,
+
+            updateUrl: card.dataset.updateUrl,
+
+            type: currentType,
+            revision: card.dataset.revision,
+            pendingSave: null,
+            conflict: false,
+
+            settings:
+                existingSettings ??
+                defaultSettings(currentType),
+
+            options,
+
+            version: 0,
+            dirty: false,
+            saving: false,
+            error: '',
+            timer: null,
+        };
+
+        const retryButton = button(
+            'Reintentar guardado',
+            'retry-save-button',
+            () => {
+                clearTimeout(state.timer);
+
+                state.timer = null;
+
+                persistQuestion(state);
+            }
+        );
+
+        retryButton.hidden = true;
+
+        state.retryButton = retryButton;
+
+        footer.before(
+            answerArea,
+            errorElement,
+            retryButton
+        );
+
+        states.set(id, state);
+
+        textarea.readOnly = false;
+        required.disabled = false;
+
+        textarea.addEventListener('input', () => {
+            scheduleSave(state);
+        });
+
+        required.addEventListener('change', () => {
+            scheduleSave(state, 100);
+        });
+
+        typeSelect.addEventListener('change', () => {
+            changeType(state, typeSelect.value);
+        });
+
+        renderAnswer(state);
+
+        return state;
+    }
+
+    function renderQuestion(question, revision) {
+        const card = element(
+            'article',
+            'builder-card question-card'
+        );
+
+        card.dataset.questionId = question.id;
+        card.dataset.revision = revision;
+
+        card.dataset.updateUrl =
+            `${storeUrl.replace(/\/$/, '')}/${question.id}`;
+
+        card.dataset.questionType = question.question_type;
+
+        card.dataset.settings = JSON.stringify(
+            question.settings ?? null
+        );
+
+        card.dataset.options = JSON.stringify(
+            (question.options ?? []).map(option => ({
+                id: option.id,
+                text: option.option_text,
+            }))
+        );
+
+        card.innerHTML = `
+            <div class="drag-handle" aria-hidden="true">
+                ⠿
+            </div>
+
+            <div class="question-top">
+                <span class="section-label">
+                    Nueva pregunta
+                </span>
+
+                <span class="question-type">
+                    Respuesta corta
+                </span>
+            </div>
+
+            <div class="question-main">
+                <label class="sr-only">
+                    Texto de la pregunta
+                </label>
+
+                <textarea
+                    class="question-text"
+                    maxlength="1000"
+                    placeholder="Escribe tu pregunta"
+                    required
+                ></textarea>
+            </div>
+
+            <footer class="question-footer">
+                <button
+                    class="icon-button"
+                    type="button"
+                    disabled
+                >
+                    Duplicar
+                </button>
+
+                <button
+                    class="icon-button"
+                    type="button"
+                    disabled
+                >
+                    Eliminar
+                </button>
+
+                <span class="footer-divider"></span>
+
+                <label class="required-switch">
+                    Obligatoria
+
+                    <input type="checkbox">
+                </label>
+            </footer>
+        `;
+
+        const textarea = card.querySelector('.question-text');
+
+        textarea.id = `question-${question.id}`;
+
+        textarea.value = question.question_text;
+
+        card.querySelector('.question-main label')
+            .htmlFor = textarea.id;
+
+        card.querySelector('.required-switch input')
+            .checked = Boolean(question.is_required);
+
+        return card;
+    }
+
+    async function createQuestion() {
+        if (isCreating || creationUnconfirmed || contentLocked) return;
+
+        isCreating = true;
+        creationError = '';
+
+        addButton.disabled = true;
+        toolbarAddButton.disabled = true;
+
+        refreshSaveStatus();
+
+        try {
+            const { question, revision } = await request(
+                storeUrl,
+                'POST',
+                {
+                    question_text: 'Pregunta sin título',
+                    question_type: 'written',
+                    is_required: false,
+                    options: [],
+                }
+            );
+
+            document.querySelector('#empty-questions')
+                ?.remove();
+
+            const card = renderQuestion(question, revision);
+
+            container.append(card);
+
+            initializeCard(card);
+
+            selectQuestion(card);
+
+            updateCounter();
+
+            card.scrollIntoView({
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                block: 'center',
+            });
+
+            card.querySelector('.question-text').focus({
+                preventScroll: true,
+            });
+
+        } catch (error) {
+            creationUnconfirmed = Boolean(error.uncertain);
+            creationError = error.message;
+            if (error.fields?.includes('questionnaire')) {
+                contentLocked = true;
+                states.forEach(item => setStructuralLock(item, item.saving));
+            }
+
+        } finally {
+            isCreating = false;
+
+            addButton.disabled = creationUnconfirmed || contentLocked;
+            toolbarAddButton.disabled = creationUnconfirmed || contentLocked;
+
+            refreshSaveStatus();
+        }
+    }
+
+    container.querySelectorAll('.question-card')
+        .forEach(initializeCard);
+
+    container.addEventListener('click', event => {
+        const card = event.target.closest('.question-card');
+
+        if (card) selectQuestion(card);
+    });
+
+    container.addEventListener('focusin', event => {
+        const card = event.target.closest('.question-card');
+
+        if (card) selectQuestion(card);
+    });
+
+    window.addEventListener('beforeunload', event => {
+        const hasPendingChanges = [...states.values()]
+            .some(state => state.dirty || state.saving);
+
+        if (hasPendingChanges || isCreating) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
+
+    addButton.addEventListener('click', createQuestion);
+
+    toolbarAddButton.addEventListener(
+        'click',
+        createQuestion
+    );
+
+    const firstQuestion = container.querySelector('.question-card');
+
+    if (firstQuestion) {
+        selectQuestion(firstQuestion);
+    }
+
+    updateCounter();
+
+    addButton.disabled = false;
+    toolbarAddButton.disabled = false;
+    refreshSaveStatus();
+});

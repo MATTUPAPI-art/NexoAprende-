@@ -117,6 +117,10 @@
         </a>
     </header>
 
+    @error('questionnaire')
+        <p class="error-message" role="alert">{{ $message }}</p>
+    @enderror
+
     @if ($questionnaires->isEmpty())
         <section class="card empty-state">
             <div class="empty-icon" aria-hidden="true">
@@ -188,6 +192,16 @@
 
                     <div class="card-actions">
                         <a
+    class="button button-primary"
+    style="grid-column: 1 / -1;"
+    href="{{ route(
+        'professional.questionnaires.builder',
+        $questionnaire
+    ) }}"
+>
+    Abrir editor visual
+</a>
+                        <a
                             class="button button-secondary"
                             href="{{ route(
                                 'professional.questionnaires.edit',
@@ -217,8 +231,9 @@
                                 class="button button-danger"
                                 type="submit"
                                 aria-label="Eliminar cuestionario"
+                                @disabled($questionnaire->assignments_exists)
                             >
-                                Eliminar
+                                {{ $questionnaire->assignments_exists ? 'Tiene asignaciones' : 'Eliminar' }}
                             </button>
                         </form>
                     </div>

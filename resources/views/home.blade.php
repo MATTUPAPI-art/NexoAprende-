@@ -9,10 +9,10 @@
 
     <meta
         name="description"
-        content="NexoAprende, plataforma web de apoyo educativo infantil y acompañamiento familiar."
+        content="Lúmina, plataforma web de apoyo educativo infantil y acompañamiento familiar."
     >
 
-    <title>NexoAprende | Apoyo educativo desde el hogar</title>
+    <title>Lúmina | Apoyo educativo desde el hogar</title>
 
     <style>
         :root {
@@ -682,7 +682,7 @@
         <div class="nav-container">
             <a class="brand" href="{{ route('inicio') }}">
                 <span class="brand-icon" aria-hidden="true">✦</span>
-                <span>NexoAprende</span>
+                <span>Lúmina</span>
             </a>
 
             <nav class="navigation" aria-label="Navegación principal">
@@ -746,7 +746,7 @@
                     </h1>
 
                     <p class="hero-description">
-                        NexoAprende reúne actividades breves y resultados
+                        Lúmina reúne actividades breves y resultados
                         comprensibles para facilitar el acompañamiento de
                         niños en edad escolar por parte de sus familias.
                     </p>
@@ -816,7 +816,7 @@
             <div class="container">
                 <div class="section-heading">
                     <p class="eyebrow">UNA EXPERIENCIA SENCILLA</p>
-                    <h2>¿Cómo funcionará NexoAprende?</h2>
+                    <h2>¿Cómo funcionará Lúmina?</h2>
                     <p>
                         El desarrollo será progresivo. El objetivo es que cada
                         función tenga una utilidad clara para el niño y su tutor.
@@ -927,7 +927,7 @@
 
         <section class="final-cta">
             <div class="container">
-                <h2>Comienza a aprender con NexoAprende</h2>
+                <h2>Comienza a aprender con Lúmina</h2>
                 <p>
                     Prueba la primera actividad y revisa cómo la plataforma
                     registra el desempeño de una sesión de forma descriptiva.
@@ -945,7 +945,7 @@
 
     <footer>
         <div class="container footer-content">
-            <strong>NexoAprende</strong>
+            <strong>Lúmina</strong>
             <span>Aprendizaje, acompañamiento y progreso</span>
         </div>
     </footer>

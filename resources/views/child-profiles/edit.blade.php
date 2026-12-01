@@ -9,7 +9,7 @@
     >
 
     <title>
-        Editar perfil de {{ $childProfile->name }} | NexoAprende
+        Editar perfil de {{ $childProfile->name }} | Lúmina
     </title>
 
     <style>
@@ -322,7 +322,7 @@
     <header class="topbar">
         <nav class="navigation" aria-label="Navegación principal">
             <a class="brand" href="{{ route('inicio') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <a class="back-link" href="{{ route('dashboard') }}">

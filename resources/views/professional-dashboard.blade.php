@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Panel profesional | NexoAprende</title>
+    <title>Panel profesional | Lúmina</title>
 
     <style>
         :root {
@@ -281,7 +281,7 @@
     <header class="topbar">
         <nav class="nav">
             <a class="brand" href="{{ route('inicio') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <div class="nav-actions">
@@ -456,7 +456,7 @@
         </div>
 
         <aside class="privacy">
-            La información mostrada en NexoAprende tiene una finalidad
+            La información mostrada en Lúmina tiene una finalidad
             educativa y descriptiva. No reemplaza una evaluación clínica
             ni constituye un diagnóstico.
         </aside>

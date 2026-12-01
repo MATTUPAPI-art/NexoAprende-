@@ -9,12 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'option_text',
     'position',
+    'image_path',
 ])]
 class QuestionOption extends Model
 {
-    /**
-     * Pregunta a la que pertenece la opción.
-     */
     public function question(): BelongsTo
     {
         return $this->belongsTo(
@@ -23,11 +21,11 @@ class QuestionOption extends Model
         );
     }
 
-    /**
-     * Conversiones de atributos.
-     *
-     * @return array<string, string>
-     */
+    public function hasImage(): bool
+    {
+        return filled($this->image_path);
+    }
+
     protected function casts(): array
     {
         return [

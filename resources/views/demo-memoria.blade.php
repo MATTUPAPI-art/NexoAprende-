@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
         name="description"
-        content="Actividad de memoria visual de NexoAprende."
+        content="Actividad de memoria visual de Lúmina."
     >
-    <title>Encuentra las parejas | NexoAprende</title>
+    <title>Encuentra las parejas | Lúmina</title>
 
     <style>
         :root {
@@ -320,7 +320,7 @@
     <header class="topbar">
         <nav class="nav" aria-label="Navegación de la actividad">
             <a class="brand" href="{{ route('dashboard') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <a class="back-link" href="{{ route('dashboard') }}">

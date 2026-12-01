@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Crear perfil infantil | NexoAprende</title>
+    <title>Crear perfil infantil | Lúmina</title>
 
     <style>
         :root {
@@ -238,7 +238,7 @@
     <header class="topbar">
         <nav class="nav" aria-label="Navegación">
             <a class="brand" href="{{ route('dashboard') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <a class="back-link" href="{{ route('dashboard') }}">
@@ -346,7 +346,7 @@
             </form>
 
             <p class="privacy">
-                NexoAprende no solicita diagnósticos, documentos de
+                Lúmina no solicita diagnósticos, documentos de
                 identidad, dirección, colegio ni información clínica.
             </p>
         </section>

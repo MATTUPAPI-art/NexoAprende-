@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>NexoAprende</title>
+    <title>Lúmina</title>
 
     <style>
         :root {
@@ -513,7 +513,7 @@
     <header class="topbar">
         <button id="brandButton" class="brand" type="button">
             <span class="brand-icon">✦</span>
-            <span>NexoAprende</span>
+            <span>Lúmina</span>
         </button>
 
         <nav class="navigation" aria-label="Navegación principal">

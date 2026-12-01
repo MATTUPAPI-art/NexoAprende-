@@ -9,7 +9,7 @@
     >
 
     <title>
-        @yield('title', 'Cuestionarios') | NexoAprende
+        @yield('title', 'Cuestionarios') | Lúmina
     </title>
 
     <style>
@@ -359,7 +359,7 @@
     <header class="topbar">
         <nav class="navigation" aria-label="Navegación principal">
             <a class="brand" href="{{ route('inicio') }}">
-                NexoAprende
+                Lúmina
             </a>
 
             <div class="navigation-actions">

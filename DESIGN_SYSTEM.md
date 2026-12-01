@@ -1,0 +1,24 @@
+# Sistema visual de Lúmina
+
+Lúmina es el nombre comercial definitivo. NexoAprende identifica el proyecto histórico. Experience será la referencia independiente para un frontend más limpio, natural y profesional. La dirección provisional usa verde petróleo, crema cálido, ámbar y carbón. El rediseño integral pertenece a la fase 7.
+
+Foxy es el zorro oficial. Su estilo será 3D estilizado, animado, expresivo, amigable y cinematográfico, lejos del anime o del dibujo plano genérico. La identidad se desarrollará en la fase 8 a partir de la referencia original que proporcionará el propietario.
+
+## Identidad actual del editor (verificada en código/captura antes del paso 46)
+Primario #5747e8, oscuro #4031bd, suave #efedff, fondo editor #f2f1f9, superficie #ffffff, texto #182235, secundario #68758a, borde #dfe3ec, éxito #16865d, error #b42318. Layout anterior usa fondo #f5f7fc y borde #dfe5ef. Inter si disponible, fallback system-ui/Segoe UI; no asumir fuente instalada ni descargar assets sin necesidad. Mantener coherencia; comprobar contraste real.
+
+Editor profesional inspirado en Google Forms, sin copiar identidad de Google: encabezado NexoAprende, estado guardado, vista previa/publicar, pestañas Preguntas/Respuestas/Configuración; tarjeta de título/descripción/instrucciones; tarjetas verticales con selector, texto, imágenes, opciones, required y herramientas; barra lateral sticky, inferior en móvil; controles habilitados solo si implementados. Revisar espacios, iconos y marcas visuales extrañas de captura. Diseño limpio, sin exceso de gradientes ni emojis, no plantilla genérica.
+
+## Etapas educativas (requisito original)
+- 5–8: ilustraciones/personajes, formas grandes, botones grandes, lenguaje sencillo, instrucciones breves, feedback inmediato, apoyo visual y juego.
+- 9–13: estética intermedia, retos, tarjetas, iconografía moderna, progreso estructurado, gamificación moderada, no infantilizar.
+- 14–18: aspecto juvenil moderno, menos caricaturas, dashboard limpio, gráficos legibles, tipografía madura, lenguaje respetuoso.
+Diferenciar composición, ilustraciones, mensajes, navegación y presentación de actividades; no solo color. Proponer tokens/stageTheme reutilizables después de inspeccionar estructura. Reconciliar límites de edad con modelo real y pruebas. No inventar assets ni afirmar que existen; documentar ruta, formato, tamaño y licencia si se requieren.
+
+## Accesibilidad y estados
+Labels visibles o accesibles, focus visible, navegación teclado, contraste, texto y símbolos además del color, controles táctiles cómodos, reduced motion, sin dependencia del hover, mensajes claros, imágenes con alt pertinente. Evitar animación que distraiga. No usar rojo/verde como única señal. Validar a 360px, tablet y escritorio (anchos propuestos, no pruebas realizadas). Editor debe indicar guardando/pendiente/error/guardado real y ofrecer reintento seguro. Mantener datos durante errores. Probar escalas, 10 opciones, textos largos, imágenes y barra móvil sin solapamientos.
+
+En la subfase 1.1 se añadieron asociación de errores a controles con `aria-describedby` y `aria-invalid`, foco visible de mayor contraste, devolución de foco al agregar o retirar opciones, bloqueo con texto comprensible y respeto a la preferencia de movimiento reducido al crear preguntas. La revisión de teclado, legibilidad y tamaños de pantalla en navegador sigue pendiente.
+
+## Alcance de lenguaje
+Acompañamiento educativo, no diagnóstico. Ejemplo: “Completó 8 aciertos y 2 errores en 94 segundos”. No inferir condiciones, no comparar niños mediante rankings, no prometer tratamiento. Usar ejemplos ficticios y evitar nombres reales en capturas.

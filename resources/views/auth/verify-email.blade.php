@@ -8,7 +8,7 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Verifica tu correo | NexoAprende</title>
+    <title>Verifica tu correo | Lúmina</title>
 
     <style>
         :root {
@@ -155,7 +155,7 @@
 <body>
     <main class="card">
         <a class="brand" href="{{ route('inicio') }}">
-            NexoAprende
+            Lúmina
         </a>
 
         <div class="icon" aria-hidden="true">

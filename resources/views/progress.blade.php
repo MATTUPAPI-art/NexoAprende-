@@ -9,7 +9,7 @@
     >
 
     <title>
-        Progreso de {{ $childProfile->name }} | NexoAprende
+        Progreso de {{ $childProfile->name }} | Lúmina
     </title>
 
     <style>
@@ -368,7 +368,7 @@
             class="top-bar"
             aria-label="Navegación principal"
         >
-            <h1 class="brand">NexoAprende</h1>
+            <h1 class="brand">Lúmina</h1>
 
             <a
                 class="back-button"
@@ -661,7 +661,7 @@
 
         <aside class="notice">
             Los resultados describen el desempeño observado dentro
-            de las actividades de NexoAprende. No constituyen una
+            de las actividades de Lúmina. No constituyen una
             evaluación clínica, un diagnóstico ni reemplazan la
             valoración de un profesional.
         </aside>
