@@ -9,10 +9,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
+use Tests\Concerns\CreatesAssignedPublication;
 
 class QuestionnaireBuilderTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesAssignedPublication;
 
     public function test_builder_access_and_rendering_for_each_role(): void
     {
@@ -90,6 +92,7 @@ class QuestionnaireBuilderTest extends TestCase
         $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 10]);
         $child->professionals()->attach($questionnaire->professional_profile_id);
         $revisionBeforeAssignment = $question->fresh()->editorRevision();
+        $this->createAssignedPublication($questionnaire);
 
         $this->actingAs($owner)->post($this->url('assignments.store', $questionnaire), [
             'child_profile_id' => $child->id,

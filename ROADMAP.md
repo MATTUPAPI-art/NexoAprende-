@@ -24,15 +24,15 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1.1 | Estabilización y verificación del paso 46. Evidencia en [estado del proyecto](PROJECT_STATUS.md). |
 | 1.2 | Imágenes privadas en preguntas y opciones. Pruebas automatizadas, 20 comprobaciones manuales y respaldo `cd4a32c` confirmados. |
 | 1.3 | Encabezado editable y configuración de audiencia prevista y disponibilidad de asignaciones. Pruebas, 20 comprobaciones manuales y respaldo `36bcc0b` confirmados. |
-| 1.4 | Duplicación, eliminación y reordenamiento de preguntas. Pruebas y 23 comprobaciones manuales aprobadas. |
-| 1.5 | Vista previa, versionado y publicación. Definir versiones inmutables vinculadas a asignaciones y respuestas, con imágenes que permanezcan disponibles para su versión. |
+| 1.4 | Duplicación, eliminación y reordenamiento. 23 comprobaciones manuales aprobadas y respaldo en GitHub verificado. |
+| 1.5 | Vista previa, versiones inmutables, publicación y archivo implementados. Pruebas automatizadas y ensayo PostgreSQL aislado aprobados. Migración de desarrollo aplicada tras restaurar el respaldo. Pendientes revisión manual y autorización del checkpoint en GitHub. |
 | 1.6 | Respuestas, resultados y asignaciones autorizadas. |
 | 1.7 | Identificador público automático y perfil profesional. |
 | 1.8 | Dashboard profesional, recomendaciones, notificaciones, gráficos y seguimiento. |
 | 1.9 | Pruebas integrales, documentación y respaldo. |
 
 ## Reglas de priorización
-Completar la protección de versiones y la privacidad antes de habilitar publicación y respuestas reales. Mantener las restricciones de seguridad durante todas las fases. La IA queda planificada para la fase 8 con Llama mediante Ollama local, orientación educativa para adultos y ayuda infantil controlada. El runtime se comprobará al llegar a esa fase. Usar Kanban con estados pendiente, en curso, en revisión y verificado.
+Cerrar la validación manual del esquema activo antes de habilitar respuestas reales. Mantener las restricciones de seguridad durante todas las fases. La IA queda planificada para la fase 8 con Llama mediante Ollama local, orientación educativa para adultos y ayuda infantil controlada. El runtime se comprobará al llegar a esa fase. Usar Kanban con estados pendiente, en curso, en revisión y verificado.
 
 ## Matriz a completar con evidencia
 Comparar autenticación, roles, perfiles, actividades, resultados, historial, cuestionarios, UI por edad, IA, persistencia y seguridad: columnas Experience / Laravel / objetivo final / evidencia. No afirmar equivalencia sin inspección.

@@ -13,10 +13,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Tests\TestCase;
+use Tests\Concerns\CreatesAssignedPublication;
 
 class QuestionnaireStructureTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesAssignedPublication;
 
     public function test_duplicating_all_ten_types_copies_settings_and_option_ids_in_order(): void
     {
@@ -228,6 +230,7 @@ class QuestionnaireStructureTest extends TestCase
         $this->deleteJson($delete, $payload)->assertConflict();
         $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 10]);
         $child->professionals()->attach($form->professional_profile_id);
+        $this->createAssignedPublication($form);
         $this->post(route('professional.questionnaires.assignments.store', $form), [
             'child_profile_id' => $child->id,
         ])->assertSessionHasNoErrors();

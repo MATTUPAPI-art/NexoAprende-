@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 #[Fillable([
@@ -93,6 +94,40 @@ class Questionnaire extends Model
         );
     }
 
+    public static function versioningAvailable(): bool
+    {
+        return Schema::hasTable('questionnaire_versions')
+            && Schema::hasColumn('questionnaires', 'archived_at')
+            && Schema::hasColumn('questionnaire_assignments', 'questionnaire_version_id');
+    }
+
+    public function versions(): HasMany
+    {
+        return $this->hasMany(QuestionnaireVersion::class);
+    }
+
+    public function latestPublication(): ?QuestionnaireVersion
+    {
+        return $this->versions()->where('origin', QuestionnaireVersion::PUBLICATION)->latest('number')->first();
+    }
+
+    public function publicationRevision(?QuestionnaireVersion $latest): string
+    {
+        return hash('sha256', json_encode([$this->id, $latest?->id, $this->archived_at?->toISOString()], JSON_THROW_ON_ERROR));
+    }
+
+    public function draftManifest(): array
+    {
+        return [
+            'metadata' => $this->metadataRevision(),
+            'structure' => $this->editorStructure()['revision'],
+            'questions' => $this->questions->map(fn (QuestionnaireQuestion $question) => [
+                'id' => (int) $question->id,
+                'revision' => $question->editorRevision(),
+            ])->values()->all(),
+        ];
+    }
+
     public function isPrivate(): bool
     {
         return $this->visibility === self::VISIBILITY_PRIVATE;
@@ -121,6 +156,7 @@ class Questionnaire extends Model
     {
         return [
             'is_active' => 'boolean',
+            'archived_at' => 'datetime',
         ];
     }
 }

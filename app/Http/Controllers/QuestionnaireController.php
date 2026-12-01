@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ProfessionalProfile;
 use App\Models\Questionnaire;
+use App\Services\QuestionnairePublishing;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,7 @@ class QuestionnaireController extends Controller
             ->questionnaires()
             ->withCount('questions')
             ->withExists('assignments')
+            ->when(Questionnaire::versioningAvailable(), fn ($query) => $query->withExists('versions'))
             ->latest()
             ->get();
 
@@ -129,12 +131,17 @@ class QuestionnaireController extends Controller
     $availableChildren = $authorizedChildren
         ->whereNotIn('id', $assignedChildIds)
         ->values();
+    $versioningAvailable = Questionnaire::versioningAvailable();
 
     return view('questionnaires.edit', [
         'questionnaire' => $questionnaire,
         'authorizedChildren' => $authorizedChildren,
         'availableChildren' => $availableChildren,
         'contentLocked' => $questionnaire->assignments()->exists(),
+        'hasVersions' => $versioningAvailable && $questionnaire->versions()->exists(),
+        'assignmentPublicationRequired' => $versioningAvailable && (
+            $questionnaire->archived_at || $questionnaire->latestPublication()?->audience !== Questionnaire::VISIBILITY_ASSIGNED
+        ),
     ]);
 }
 
@@ -262,6 +269,11 @@ class QuestionnaireController extends Controller
         DB::transaction(function () use ($questionnaire): void {
     $lockedQuestionnaire = $questionnaire->lockForMutation();
     $lockedQuestionnaire->assertContentEditable();
+    if (Questionnaire::versioningAvailable() && $lockedQuestionnaire->versions()->exists()) {
+        throw ValidationException::withMessages([
+            'questionnaire' => 'El cuestionario tiene versiones históricas. Puedes archivar su publicación.',
+        ]);
+    }
 
     $questions = $lockedQuestionnaire
         ->questions()
@@ -325,9 +337,15 @@ class QuestionnaireController extends Controller
             ->with('questions.options')
             ->findOrFail($questionnaire);
 
+        $versioningAvailable = Questionnaire::versioningAvailable();
+        $latest = $versioningAvailable ? $questionnaire->latestPublication() : null;
         return view('questionnaires.builder', [
             'questionnaire' => $questionnaire,
             'contentLocked' => $questionnaire->assignments()->exists(),
+            'versioningAvailable' => $versioningAvailable,
+            'latestPublication' => $latest,
+            'publicationRevision' => $versioningAvailable ? $questionnaire->publicationRevision($latest) : null,
+            'draftDiffers' => $latest && $latest->draft_revision !== app(QuestionnairePublishing::class)->fingerprint($questionnaire),
         ]);
     }
     private function professional(

@@ -6,11 +6,13 @@ use App\Models\ProfessionalProfile;
 use App\Models\Questionnaire;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\CreatesAssignedPublication;
 use Tests\TestCase;
 
 class QuestionnaireAssignmentTest extends TestCase
 {
     use RefreshDatabase;
+    use CreatesAssignedPublication;
 
     private function createScenario(): array
     {
@@ -40,6 +42,7 @@ class QuestionnaireAssignmentTest extends TestCase
         ]);
 
         $child->professionals()->attach($profile->id);
+        $this->createAssignedPublication($questionnaire);
 
         return [
             $tutor,

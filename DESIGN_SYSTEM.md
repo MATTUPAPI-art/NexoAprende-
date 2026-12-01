@@ -32,5 +32,11 @@ El título destaca sobre la descripción y las instrucciones para el estudiante.
 
 La tarjeta seleccionada conserva su indicador visual y ofrece Duplicar, Eliminar, Subir y Bajar. El asa de arrastre tiene texto visible y una marca de destino. Los botones de movimiento sirven como alternativa en móvil y teclado. El orden y el contador cambian después de la confirmación. La navegación al nuevo elemento respeta movimiento reducido. Pendiente verificar foco, controles y tamaños en navegador.
 
+## Vista previa, publicación e historial
+
+Vista previa abre otra pestaña, avisa que muestra el último borrador confirmado y ofrece regresar al editor. Las preguntas indican obligatoriedad con texto y agrupan opciones con una leyenda. Comprobar y Reiniciar actúan en la página de prueba. El historial abre versiones de solo lectura y distingue una captura de transición de una publicación.
+
+El builder muestra el estado actual por separado de la audiencia elegida. Publicar y Archivar piden confirmación, esperan la respuesta del servidor y ofrecen consultar el estado vigente ante un conflicto o una confirmación incierta. Quedan pendientes las comprobaciones de teclado, foco, contraste y tamaños de escritorio, tablet y 360 px en estas pantallas.
+
 ## Alcance de lenguaje
 Acompañamiento educativo, no diagnóstico. Ejemplo: “Completó 8 aciertos y 2 errores en 94 segundos”. No inferir condiciones, no comparar niños mediante rankings, no prometer tratamiento. Usar ejemplos ficticios y evitar nombres reales en capturas.

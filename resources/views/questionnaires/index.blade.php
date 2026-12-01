@@ -208,9 +208,12 @@
                                 $questionnaire
                             ) }}"
                         >
-                            Editar y agregar preguntas
+                            Configuración y asignaciones
                         </a>
 
+                        @if ($questionnaire->versions_exists ?? false)
+                            <a class="button button-secondary" href="{{ route('professional.questionnaires.versions.index', $questionnaire) }}">Historial de versiones</a>
+                        @else
                         <form
                             class="delete-form"
                             method="POST"
@@ -236,6 +239,7 @@
                                 {{ $questionnaire->assignments_exists ? 'Tiene asignaciones' : 'Eliminar' }}
                             </button>
                         </form>
+                        @endif
                     </div>
                 </article>
             @endforeach

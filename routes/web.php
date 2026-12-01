@@ -8,6 +8,7 @@ use App\Http\Controllers\ProfessionalProfileController;
 use App\Http\Controllers\QuestionnaireController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\QuestionnaireQuestionController;
+use App\Http\Controllers\QuestionnairePublicationController;
 use App\Http\Controllers\QuestionnaireAssignmentController;
 use App\Http\Controllers\QuestionnaireImageController;
 use App\Http\Controllers\QuestionOptionImageController;
@@ -325,4 +326,17 @@ Route::delete(
         '/panel-profesional/cuestionarios/{questionnaire}/editor',
         [QuestionnaireController::class, 'builder']
     )->name('professional.questionnaires.builder');
+
+    Route::prefix('/panel-profesional/cuestionarios/{questionnaire}')
+        ->name('professional.questionnaires.')
+        ->controller(QuestionnairePublicationController::class)
+        ->group(function (): void {
+            Route::get('/vista-previa', 'preview')->name('preview');
+            Route::get('/versiones', 'history')->name('versions.index');
+            Route::post('/versiones', 'store')->middleware('throttle:10,1')->name('versions.store');
+            Route::post('/archivar', 'archive')->middleware('throttle:10,1')->name('archive');
+            Route::get('/versiones/{version}', 'show')->whereNumber('version')->name('versions.show');
+            Route::get('/versiones/{version}/imagen/{asset}', 'image')->whereNumber('version')
+                ->where('asset', '[qo]-[0-9]+')->name('versions.image');
+        });
     });

@@ -171,6 +171,78 @@ textarea:focus-visible {
     grid-template-columns: minmax(0, 1fr);
 }
 
+.publication-summary {
+    padding-block: 12px;
+}
+
+.publication-summary p {
+    margin: 6px 0;
+}
+
+.preview-page {
+    width: min(820px, calc(100% - 24px));
+    margin: 24px auto 48px;
+}
+
+.preview-copy {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.preview-notice {
+    border-left: 4px solid var(--primary);
+    padding: 10px;
+    background: var(--primary-soft);
+}
+
+.preview-question {
+    min-width: 0;
+}
+
+.preview-question legend {
+    max-width: 100%;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.preview-required {
+    margin-inline-start: 6px;
+    color: var(--primary-dark);
+    font-size: .85em;
+}
+
+.preview-question :is(input[type="text"], input[type="date"], input[type="time"], textarea, select) {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid var(--muted);
+    border-radius: 6px;
+}
+
+.preview-scale, .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.preview-image-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+    gap: 8px;
+}
+
+.preview-option {
+    display: block;
+    min-height: 44px;
+    padding: 6px;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border);
+}
+
+.preview-option-figure {
+    margin: 8px 0;
+}
+
 .metadata-label {
     display: block;
     margin-top: 16px;

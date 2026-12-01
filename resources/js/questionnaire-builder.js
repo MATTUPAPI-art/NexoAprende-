@@ -1,13 +1,47 @@
 import { sendImageRequest } from './questionnaire-image-editor.js';
 import { initializeBuilderTabs, initializeMetadataEditor } from './questionnaire-metadata-editor.js';
 import { confirmStructure, createStructureCoordinator, moveQuestion } from './questionnaire-structure-editor.js';
+import { initializePublication } from './questionnaire-publication.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const builder = document.querySelector('#questionnaire-builder');
 
     if (!builder) return;
     initializeBuilderTabs(builder);
-    if (builder.dataset.contentLocked === 'true') return;
+    if (builder.dataset.contentLocked === 'true') {
+        initializePublication(builder, {
+            manifest: () => ({ questions: [] }),
+            blocked: () => false,
+            changed: () => {},
+            async send(url, payload) {
+                let response;
+                try {
+                    response = await fetch(url, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        signal: AbortSignal.timeout(15000),
+                        headers: {
+                            Accept: 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                } catch {
+                    throw Object.assign(new Error('Sin confirmación.'), { uncertain: true });
+                }
+                const data = await response.json().catch(() => null);
+                if (!response.ok) {
+                    const message = [401, 419].includes(response.status)
+                        ? 'La sesión expiró. Vuelve a iniciar sesión y recarga.'
+                        : data?.message || 'No se pudo archivar.';
+                    throw Object.assign(new Error(message), { status: response.status, uncertain: response.status >= 500 });
+                }
+                return data;
+            },
+        });
+        return;
+    }
 
     const container = document.querySelector('#questions-container');
     const addButton = document.querySelector('#add-question-button');
@@ -54,6 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let csrfNeedsRefresh = false;
     let contentLocked = false;
     let metadataEditor = null;
+    let publication = null;
     let selectedState = null;
     let draggedId = null;
     const structure = createStructureCoordinator({
@@ -123,7 +158,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function refreshSaveStatus() {
+        publication?.refresh();
         const items = [...states.values()];
+
+        if (publication?.busy) {
+            setStatus('Guardando publicación…', 'saving');
+            return;
+        }
 
         if (structure.busy) {
             setStatus('Organizando preguntas…', 'saving');
@@ -205,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function imageBlocked(state) {
-        return structure.busy || contentLocked || state.conflict || state.saving ||
+        return publication?.busy || structure.busy || contentLocked || state.conflict || state.saving ||
             Boolean(state.pendingSave) || state.mediaBusy || state.mediaUnconfirmed;
     }
 
@@ -239,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function structureBlocked() {
-        return contentLocked || [...states.values()].some(state => state.saving || state.mediaBusy);
+        return publication?.busy || contentLocked || [...states.values()].some(state => state.saving || state.mediaBusy);
     }
 
     function sourceUnavailable(state) {
@@ -422,7 +463,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setStructuralLock(state, locked, refresh = true) {
-        const readOnly = state.conflict || contentLocked || state.mediaBusy || state.mediaUnconfirmed || structure.busy;
+        const readOnly = state.conflict || contentLocked || state.mediaBusy || state.mediaUnconfirmed || structure.busy || Boolean(publication?.busy);
         const blocked = locked || Boolean(state.pendingSave) || readOnly;
         state.typeSelect.disabled = blocked;
         state.textarea.readOnly = readOnly;
@@ -1573,7 +1614,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasPendingChanges = [...states.values()]
             .some(state => state.dirty || state.saving || state.mediaBusy);
 
-        if (hasPendingChanges || structure.busy || metadataEditor?.state.dirty || metadataEditor?.state.saving) {
+        if (hasPendingChanges || structure.busy || publication?.busy || metadataEditor?.state.dirty || metadataEditor?.state.saving) {
             event.preventDefault();
             event.returnValue = '';
         }
@@ -1607,6 +1648,35 @@ document.addEventListener('DOMContentLoaded', () => {
         save: payload => requestJson(builder.dataset.metadataUrl, 'PUT', payload),
         refresh: refreshSaveStatus,
         onLocked: lockContent,
+    });
+    publication = initializePublication(builder, {
+        manifest: () => ({
+            metadata: metadataEditor.revision,
+            structure: structureRevision,
+            questions: orderIds().map(id => ({ id: Number(id), revision: states.get(id).revision })),
+        }),
+        blocked: () => Boolean(structure.busy || structure.requiresReview || metadataEditor.state.dirty ||
+            metadataEditor.state.saving || [...states.values()].some(state =>
+                state.dirty || state.saving || state.mediaBusy || state.mediaUnconfirmed || state.conflict)),
+        async send(url, payload) {
+            try {
+                return await requestJson(url, 'POST', payload);
+            } catch (error) {
+                if (error.fields?.includes('questionnaire')) lockContent();
+                throw error;
+            }
+        },
+        changed() {
+            const busy = Boolean(publication?.busy);
+            for (const field of builder.querySelectorAll('[data-metadata-field]')) {
+                const locked = busy || metadataEditor.state.locked || metadataEditor.state.conflict;
+                if (field.type === 'checkbox' || field.tagName === 'SELECT') field.disabled = locked;
+                else field.readOnly = locked;
+            }
+            states.forEach(state => setStructuralLock(state, state.saving, false));
+            refreshStructureControls();
+            refreshSaveStatus();
+        },
     });
     refreshStructureControls();
     refreshSaveStatus();

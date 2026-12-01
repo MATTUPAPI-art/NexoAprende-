@@ -27,6 +27,15 @@
                 L
             </a>
 
+            <a class="btn btn-secondary" href="{{ route('professional.questionnaires.preview', $questionnaire) }}"
+               target="_blank" rel="noopener" title="Abre el borrador guardado en otra pestaña">Vista previa</a>
+            @if ($versioningAvailable)
+                <a class="btn btn-secondary" href="{{ route('professional.questionnaires.versions.index', $questionnaire) }}">Historial</a>
+                <button class="btn btn-primary" type="button" id="publish-questionnaire" @if ($contentLocked) hidden @endif disabled>Publicar</button>
+                <button class="btn btn-secondary" type="button" id="archive-questionnaire"
+                        @if (!$latestPublication || $questionnaire->archived_at) hidden @endif disabled>Archivar publicación</button>
+            @endif
+
             <div>
                 <strong>Lúmina</strong>
                 <span>Editor de cuestionarios</span>
@@ -78,6 +87,14 @@
           data-metadata-url="{{ route('professional.questionnaires.update', $questionnaire) }}"
           data-metadata-revision="{{ $questionnaire->metadataRevision() }}"
           data-structure-revision="{{ $questionnaire->editorStructure()['revision'] }}"
+          @if ($versioningAvailable)
+          data-publication-revision="{{ $publicationRevision }}"
+          data-publication-url="{{ route('professional.questionnaires.versions.store', $questionnaire) }}"
+          data-archive-url="{{ route('professional.questionnaires.archive', $questionnaire) }}"
+          data-published="{{ $latestPublication ? 'true' : 'false' }}"
+          data-archived="{{ $questionnaire->archived_at ? 'true' : 'false' }}"
+          data-draft-differs="{{ $draftDiffers ? 'true' : 'false' }}"
+          @endif
           data-reorder-url="{{ route('professional.questionnaires.questions.reorder', $questionnaire) }}"
           data-duplicate-url="{{ route('professional.questionnaires.questions.duplicate', [$questionnaire, '__question__']) }}"
           data-question-image-url="{{ route(
@@ -95,6 +112,23 @@
           ) }}">
 
         <div class="builder-content">
+            <section class="builder-card publication-summary" aria-label="Estado de publicación">
+                <p id="publication-state">
+                    @if ($latestPublication)
+                        {{ $questionnaire->archived_at ? 'Publicación archivada' : 'Publicación vigente' }}
+                        · Versión {{ $latestPublication->number }} · {{ $latestPublication->published_at->utc()->format('d/m/Y H:i') }} UTC
+                    @else
+                        Borrador
+                    @endif
+                </p>
+                <p id="publication-draft" @if ($latestPublication && !$draftDiffers) hidden @endif>Borrador pendiente de publicar.</p>
+                @unless($versioningAvailable)
+                    <p>La publicación se habilitará cuando esté disponible el esquema de versiones.</p>
+                @endunless
+                <p id="publication-message" role="status" hidden></p>
+                <a id="publication-current" class="btn btn-secondary" href="{{ route('professional.questionnaires.builder', $questionnaire) }}"
+                   target="_blank" rel="noopener" hidden>Abrir versión vigente en otra pestaña</a>
+            </section>
             @if ($contentLocked)
                 <p class="builder-card">
                     Puedes consultar este cuestionario. Para editarlo, primero deben retirarse las asignaciones pendientes que corresponda.
@@ -465,17 +499,17 @@ data-options="{{ json_encode(
             <section id="settings-panel" role="tabpanel" aria-labelledby="settings-tab" class="builder-card settings-card" hidden>
                 <h2>Configuración</h2>
                 <h3>Publicación</h3>
-                <p>La publicación, el archivo y el versionado estarán disponibles en una subfase posterior.</p>
+                <p>El borrador es editable. Cada publicación conserva una versión independiente. Archivar impide nuevas asignaciones y conserva el historial.</p>
 
                 <h3>Audiencia prevista</h3>
-                <label for="builder-audience">Quién podrá acceder cuando se habilite la publicación</label>
+                <label for="builder-audience">Quién podrá acceder a la próxima versión</label>
                 <select id="builder-audience" class="builder-select" data-metadata-field="visibility"
                         aria-describedby="audience-help" disabled>
                     <option value="private" @selected($questionnaire->isPrivate())>Privada</option>
                     <option value="assigned" @selected($questionnaire->isAssigned())>Personalizada o asignada</option>
                     <option value="public" @selected($questionnaire->isPublic()) disabled>Pública para usuarios autenticados (pendiente)</option>
                 </select>
-                <p class="builder-help" id="audience-help">Guardar la audiencia no publica el cuestionario ni cambia los permisos de acceso actuales.</p>
+                <p class="builder-help" id="audience-help">La audiencia del borrador se fija al publicar. La audiencia pública autenticada sigue restringida.</p>
 
                 <h3>Disponibilidad para asignar</h3>
                 <label class="metadata-checkbox" for="builder-active">

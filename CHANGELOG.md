@@ -1,11 +1,23 @@
 # Historial técnico de Lúmina
 
+- Cierre manual de 1.5 informado por el propietario con 33 de 34 comprobaciones aprobadas y cero fallidas. La comprobación de ausencia de registros reales en vista previa quedó pendiente manualmente y se verifica mediante pruebas automatizadas.
+
+## 01/12/2026 · Subfase 1.5
+
+- Vista previa privada del borrador confirmado y de versiones históricas. Incluye los diez tipos, validación local y reinicio de respuestas de prueba.
+- Publicación y archivo con revisiones, historial y copias privadas independientes. Las asignaciones nuevas se vinculan a una versión apta. Las anteriores cuentan con una transición explícita.
+- Migración nueva probada en SQLite en memoria. 204 pruebas PHP, 1310 aserciones, 22 pruebas JavaScript y Vite con 68 módulos en 586 ms. Queda pendiente la validación de navegador.
+- Ensayo reproducible en PostgreSQL 18.6 y `lumina_testing`: esquema, transición de una asignación ficticia, restricciones y nueve carreras con sesiones independientes.
+- Respaldo de PostgreSQL de desarrollo y del almacenamiento privado restaurado y cotejado en un clúster separado. Aplicada la migración de versionado en el lote 11 con 18 migraciones totales. Se conservaron los datos existentes y los archivos privados. Cero asignaciones históricas pendientes de transición.
+- Metodología V3 en `DEVELOPMENT_WORKFLOW.md` para autorizaciones agrupadas, checkpoints y recuperación por hitos.
+
 ## 30/11/2026 · Subfase 1.4
 
 - Duplicación con opciones y copias privadas independientes, eliminación confirmada y reordenamiento con arrastre y controles de teclado.
 - Revisión estructural independiente, bloqueo transaccional del contenido asignado y rechazo de órdenes incompletos, ajenos, repetidos u obsoletos. La interfaz espera confirmación antes de cambiar la estructura visible.
 - 196 pruebas PHP y 1177 aserciones, 19 pruebas JavaScript, Vite con 66 módulos en 461 ms y sintaxis y diff aprobados. Pendientes la revisión de navegador y el respaldo autorizado.
 - El propietario aprobó las 23 comprobaciones manuales de duplicación, borrado, reordenamiento, concurrencia visual, recuperación, asignaciones y accesibilidad. El baseline para respaldo reprodujo 196 pruebas PHP, 1177 aserciones, 19 pruebas JavaScript y 66 módulos en 478 ms.
+- Checkpoint remoto verificado en `feat/questionnaire-builder` con SHA `6838189fabe3b25c98257fdc6e55ad6272cb8041`.
 
 ## 30/11/2026 · Subfase 1.3
 

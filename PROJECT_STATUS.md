@@ -1,7 +1,27 @@
-# Estado de Lúmina — 30/11/2026
+# Estado de Lúmina — 01/12/2026
+
+- **Metodología V3.** [Flujo por bloques, checkpoints y recuperación](DEVELOPMENT_WORKFLOW.md). AGENTS.md conserva las reglas permanentes y el Plan V2 conserva el alcance funcional.
+
+## Subfase 1.5 — vista previa, publicación e historial
+
+- **Implementado.** La vista previa privada muestra los diez tipos y los medios de una revisión guardada. Abre en otra pestaña y valida o reinicia respuestas de prueba localmente. El builder muestra estado, audiencia, número de versión, fecha, borrador pendiente y acceso a historial.
+- **Implementado.** Publicar comprueba revisiones de metadatos, orden, preguntas, opciones e imágenes bajo el mismo bloqueo de cuestionario que asignar. Un reintento idéntico puede confirmar la versión vigente. El archivo impide nuevas asignaciones, conserva historial y permite una nueva publicación explícita si el borrador es editable. Siguen el bloqueo de contenido asignado y la restricción de audiencia pública.
+- **Esquema preparado.** `2026_11_30_220104_create_questionnaire_versions.php` crea versiones numeradas con snapshot JSON y copias WebP privadas independientes. La clave foránea compuesta impide vincular una asignación a una versión de otro cuestionario. Tras activar el esquema, las nuevas asignaciones apuntan a la publicación vigente para audiencia asignada. Hasta entonces sigue disponible el flujo previo.
+- [Esquema, comandos, recuperación y guía de comprobación manual](QUESTIONNAIRE_VERSIONING.md).
+- **Transición histórica.** Los registros previos conservan sus IDs, fechas y versión nula. `php artisan questionnaires:transition ID` inspecciona el total y emite una huella. `--apply --expected=HUELLA` vincula la captura revisada, con procedencia y fecha de captura. El contenido puede diferir del original si cambió antes de los bloqueos actuales. La transición se probó con datos ficticios en SQLite.
+- **Verificado.** 204 pruebas PHP y 1310 aserciones en SQLite en memoria, 22 pruebas JavaScript y 68 módulos Vite en 586 ms. Pasaron sintaxis de 97 PHP y 13 JavaScript y `git diff --check`. La cobertura incluye permisos, audiencia, revisión obsoleta, reintentos, archivo, copias independientes, fallos simulados, transición e integridad referencial.
+- **PostgreSQL aprobado.** Clúster temporal 18.6, base efectiva `lumina_testing` y esquema dedicado. Se aplicaron 17 migraciones previas y la de 1.5 con un registro ficticio preexistente. Pasaron transición, claves foráneas, numeración única y nueve carreras con conexiones independientes y espera observada. Se verificaron también encabezado, edición de pregunta, orden y retiro de imagen. El clúster temporal quedó detenido. Ensayo reproducible en `tests/PostgreSQL/questionnaire-versioning.php`.
+- **Regresión tras el ensayo.** 204 pruebas PHP y 1310 aserciones en 10,27 s en SQLite en memoria. Pasaron 22 pruebas JavaScript, build de 68 módulos en 592 ms, sintaxis de 98 PHP y 13 JavaScript y revisión del diff.
+- **Migración de desarrollo aplicada.** Se verificaron el respaldo emparejado fuera de Git y su restauración en un clúster separado antes de aplicar la única migración pendiente. `proyecto_integrador_dev` quedó con 18 migraciones, versionado en lote 11 y cero asignaciones históricas pendientes. Coincidieron los datos previos y los ocho archivos privados. La ventana se cerró y HTTP volvió a 200. [Evidencia, recuperación y guía manual](QUESTIONNAIRE_VERSIONING.md).
+- **Regresión posterior a la migración.** 204 pruebas PHP y 1310 aserciones en 10,85 s sobre SQLite aislado. 22 pruebas JavaScript, build de 68 módulos en 683 ms, sintaxis y diff aprobados.
+- **Revisión manual del propietario.** 33 de 34 aprobadas, cero fallidas. Incluye los diez tipos, publicación, historial, medios históricos, asignaciones, archivo, permisos y accesibilidad. Quedó pendiente manualmente confirmar que la vista previa no registra respuestas reales. La verificación automatizada comprueba ausencia de formulario de envío, rechazo de POST y ausencia de asignaciones, versiones y resultados de actividad.
+- **Pruebas para el checkpoint 1.5.** 204 pruebas PHP y 1311 aserciones en SQLite aislado, 22 JavaScript, 68 módulos Vite en 590 ms, sintaxis y diff correctos. Las respuestas de prueba existen solo en los controles de la vista previa. El esquema de esta subfase carece de tabla de respuestas de cuestionarios y no cambia resultados de actividad.
+- **Pendiente.** Recuperación de huérfanos por avería física y política de retención para versiones que impiden eliminar su cuestionario. Cualquier transición histórica futura requiere autorización separada.
+- **Git.** Cambios locales de 1.5. El siguiente checkpoint requiere autorización. La subfase 1.6 sigue pendiente.
 
 ## Subfase 1.4 — estructura de preguntas en el builder
 
+- **Respaldo verificado.** Se publicó `feat/questionnaire-builder` en `MATTUPAPI-art/NexoAprende-`. SHA local y remoto `6838189fabe3b25c98257fdc6e55ad6272cb8041`. Se incluyeron 15 archivos. Árbol limpio al iniciar 1.5.
 - **Validación manual del propietario.** 23 de 23 aprobadas. Duplicación, texto/tipo, opciones/configuración, copia e independencia de imágenes, coordinación con autosave e inserción bajo el original. Cancelación y confirmación del borrado, contador, foco y numeración. Arrastre de escritorio, botones Subir/Bajar y orden tras recarga. Conflicto entre pestañas, recuperación tras perder conexión durante el borrado y bloqueo de las tres operaciones en asignados. Escritorio, tablet, 360 px y teclado.
 - **Baseline para respaldo.** 196 pruebas PHP y 1177 aserciones en 7,51 s, 19 pruebas JavaScript, 66 módulos en 478 ms, sintaxis y diff aprobados.
 

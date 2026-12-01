@@ -73,7 +73,7 @@ export function createMetadataAutosave({
         changed(state);
     }
 
-    return { state, edit, flush, lock };
+    return { state, edit, flush, lock, get revision() { return revision; } };
 }
 
 export function initializeBuilderTabs(builder) {

@@ -10,6 +10,7 @@ export default defineConfig({
     'resources/js/app.js',
     'resources/css/questionnaire-builder.css',
     'resources/js/questionnaire-builder.js',
+    'resources/js/questionnaire-preview.js',
 ],
             refresh: true,
         }),

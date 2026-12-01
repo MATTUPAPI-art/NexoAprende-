@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'questionnaire_id',
+    'questionnaire_version_id',
     'child_profile_id',
     'assigned_at',
     'completed_at',
@@ -22,6 +23,11 @@ class QuestionnaireAssignment extends Model
         return $this->belongsTo(
             Questionnaire::class
         );
+    }
+
+    public function version(): BelongsTo
+    {
+        return $this->belongsTo(QuestionnaireVersion::class, 'questionnaire_version_id');
     }
 
     /**

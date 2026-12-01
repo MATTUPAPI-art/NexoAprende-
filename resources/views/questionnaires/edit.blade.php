@@ -241,6 +241,8 @@
         </p>
     </div>
 
+@elseif ($assignmentPublicationRequired)
+    <p role="status">Para realizar nuevas asignaciones, se necesita una publicación vigente con audiencia asignada.</p>
 @elseif ($availableChildren->isNotEmpty())
 
             <form
@@ -406,6 +408,13 @@
     </div>
 
 </section>
+    @if ($hasVersions)
+        <section class="card">
+            <h2>Historial protegido</h2>
+            <p>Puedes archivar su publicación desde el editor visual y conservar las versiones.</p>
+            <a class="button button-secondary" href="{{ route('professional.questionnaires.versions.index', $questionnaire) }}">Historial de versiones</a>
+        </section>
+    @else
     <section class="card danger-zone">
         <div>
             <h2>Eliminar cuestionario</h2>
@@ -438,6 +447,7 @@
             </button>
         </form>
     </section>
+    @endif
 @endsection
 
 @push('styles')

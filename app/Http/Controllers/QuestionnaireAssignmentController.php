@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProfessionalProfile;
+use App\Models\Questionnaire;
 use App\Models\QuestionnaireAssignment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,10 +49,21 @@ class QuestionnaireAssignmentController extends Controller
                 ]);
             }
 
-            $lockedQuestionnaire->assignments()->create([
+            $attributes = [
                 'child_profile_id' => $childId,
                 'assigned_at' => now(),
-            ]);
+            ];
+            if (Questionnaire::versioningAvailable()) {
+                $version = $lockedQuestionnaire->latestPublication();
+                if ($lockedQuestionnaire->archived_at || $version?->audience !== Questionnaire::VISIBILITY_ASSIGNED) {
+                    throw ValidationException::withMessages([
+                        'child_profile_id' => 'Publica una versión para audiencia asignada antes de crear nuevas asignaciones.',
+                    ]);
+                }
+                $attributes['questionnaire_version_id'] = $version->id;
+            }
+
+            $lockedQuestionnaire->assignments()->create($attributes);
         });
 
         return redirect()

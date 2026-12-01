@@ -57,6 +57,10 @@ class QuestionnaireImageController extends Controller
             $question->hasImage(),
             404
         );
+        if ($request->query->has('preview_media')) {
+            $version = $request->query('preview_media');
+            abort_unless(is_string($version) && hash_equals(hash('sha256', $question->image_path), $version), 409);
+        }
 
         abort_unless(
             Storage::disk('local')->exists(
