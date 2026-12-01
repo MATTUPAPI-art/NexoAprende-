@@ -364,6 +364,7 @@
 
 <body>
     <main class="container">
+        @include('partials.consent-guard')
         <nav
             class="top-bar"
             aria-label="Navegación principal"

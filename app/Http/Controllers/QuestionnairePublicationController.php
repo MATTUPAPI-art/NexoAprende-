@@ -106,6 +106,7 @@ class QuestionnairePublicationController extends Controller
         [$version, $created, $lifecycle] = $this->publishing->publish($draft, $request->user()->id, $canonical, $validated['lifecycle']);
         return response()->json([
             'number' => $version->number,
+            'audience' => $version->audience,
             'lifecycle' => $lifecycle,
             'published_at' => $version->published_at->toISOString(),
             'url' => route('professional.questionnaires.versions.show', [$draft, $version]),

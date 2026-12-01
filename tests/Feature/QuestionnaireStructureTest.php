@@ -233,6 +233,7 @@ class QuestionnaireStructureTest extends TestCase
         $this->createAssignedPublication($form);
         $this->post(route('professional.questionnaires.assignments.store', $form), [
             'child_profile_id' => $child->id,
+            'publication_revision' => $form->publicationRevision($form->latestPublication()),
         ])->assertSessionHasNoErrors();
         $fresh = $this->preconditions($form, $source);
         $this->postJson($duplicate, $fresh)->assertUnprocessable()->assertJsonValidationErrors('questionnaire');

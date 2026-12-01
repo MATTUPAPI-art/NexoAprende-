@@ -8,10 +8,10 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1 | Panel profesional completo | Crear, asignar, responder y revisar resultados descriptivos con datos ficticios y permisos comprobados. |
 | 2 | Autenticación y seguridad de cuentas | Flujos de cuenta completos, validaciones de abuso y sesiones verificadas. |
 | 3 | Panel del padre o tutor | Perfiles, consentimiento, revocación, asignaciones, progreso y acceso supervisado. |
-| 4 | Panel del estudiante | Experiencias 5–8, 9–13 y 14–18 diferenciadas y transición a los 18 definida. |
-| 5 | Juegos y motor de niveles | 150 niveles base de atención, memoria y lectura, con variantes por etapa y resultados persistentes. |
+| 4 | Panel del estudiante | Acceso supervisado, experiencias 5–8, 9–13 y 14–18, progreso, logros, avatares del catálogo y transición a los 18. |
+| 5 | Juegos y motor de niveles | 150 niveles base de atención, memoria y lectura, con variantes por etapa, logros y resultados persistentes. |
 | 6 | Estadísticas y seguimiento | Gráficos, filtros, historial, informes descriptivos y notificaciones autorizadas. |
-| 7 | Rediseño integral | Referencia Experience evaluada, identidad Lúmina, landing pública accesible y temas claro, oscuro y de sistema. |
+| 7 | Rediseño integral | Referencia Experience evaluada, landing accesible, temas claro, oscuro y de sistema y paneles profesional, tutor y estudiante con navegación clara y accesos rápidos. Propuesta de foto profesional opcional y avatar de respaldo. |
 | 8 | Foxy e IA | Zorro animado a partir de la referencia aprobada, Llama mediante Ollama local y alternativa funcional sin IA. |
 | 9 | Administración | Gestión de usuarios, verificación profesional, contenidos y mínimo privilegio. |
 | 10 | Seguridad avanzada y rendimiento | Auditoría adicional, privacidad, sesiones, backups/restauración, rendimiento y accesibilidad. |
@@ -25,11 +25,11 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1.2 | Imágenes privadas en preguntas y opciones. Pruebas automatizadas, 20 comprobaciones manuales y respaldo `cd4a32c` confirmados. |
 | 1.3 | Encabezado editable y configuración de audiencia prevista y disponibilidad de asignaciones. Pruebas, 20 comprobaciones manuales y respaldo `36bcc0b` confirmados. |
 | 1.4 | Duplicación, eliminación y reordenamiento. 23 comprobaciones manuales aprobadas y respaldo en GitHub verificado. |
-| 1.5 | Vista previa, versiones inmutables, publicación y archivo implementados. Pruebas automatizadas y ensayo PostgreSQL aislado aprobados. Migración de desarrollo aplicada tras restaurar el respaldo. Pendientes revisión manual y autorización del checkpoint en GitHub. |
-| 1.6 | Respuestas, resultados y asignaciones autorizadas implementados y verificados en SQLite. Pendientes validación manual y aplicación del esquema. |
+| 1.5 | Vista previa, versiones inmutables, publicación y archivo implementados. Migración activa y checkpoint `584769c` confirmado. Una comprobación manual de vista previa quedó pendiente y pasó en automatización. |
+| 1.6 | Respuestas, resultados y asignaciones autorizadas implementados y verificados. Esquema activo en desarrollo. Pendiente revisión manual. |
 | 1.7 | Identificador, búsqueda exacta, consentimiento y perfil profesional verificados en SQLite. Revisión administrativa web reservada para la fase 9. |
-| 1.8 | Dashboard, gráficos descriptivos, seguimiento, asignación de actividades e indicaciones y avisos dentro del panel. Pendientes revisión manual y activación del esquema. |
-| 1.9 | Pruebas integrales, documentación y respaldo. |
+| 1.8 | Dashboard, gráficos descriptivos, seguimiento, asignación de actividades e indicaciones y avisos dentro del panel. Esquema activo en desarrollo. Pendiente revisión manual. |
+| 1.9 | Validación técnica y migraciones de desarrollo aprobadas. El propietario validó las 31 comprobaciones y cinco mejoras. La presentación de resolución añadida al cierre queda pendiente de revisión visual. |
 
 ## Reglas de priorización
 Cerrar la validación manual del esquema activo antes de habilitar respuestas reales. Mantener las restricciones de seguridad durante todas las fases. La IA queda planificada para la fase 8 con Llama mediante Ollama local, orientación educativa para adultos y ayuda infantil controlada. El runtime se comprobará al llegar a esa fase. Usar Kanban con estados pendiente, en curso, en revisión y verificado.

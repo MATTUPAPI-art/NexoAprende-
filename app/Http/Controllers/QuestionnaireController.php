@@ -133,6 +133,7 @@ class QuestionnaireController extends Controller
         ->whereNotIn('id', $assignedChildIds)
         ->values();
     $versioningAvailable = Questionnaire::versioningAvailable();
+    $publication = $versioningAvailable ? $questionnaire->latestPublication() : null;
 
     return view('questionnaires.edit', [
         'questionnaire' => $questionnaire,
@@ -140,9 +141,8 @@ class QuestionnaireController extends Controller
         'availableChildren' => $availableChildren,
         'contentLocked' => $questionnaire->assignments()->exists(),
         'hasVersions' => $versioningAvailable && $questionnaire->versions()->exists(),
-        'assignmentPublicationRequired' => $versioningAvailable && (
-            $questionnaire->archived_at || $questionnaire->latestPublication()?->audience !== Questionnaire::VISIBILITY_ASSIGNED
-        ),
+        'publication' => $publication,
+        'assignmentBlockReason' => $questionnaire->assignmentBlockReason($publication, $versioningAvailable),
     ]);
 }
 

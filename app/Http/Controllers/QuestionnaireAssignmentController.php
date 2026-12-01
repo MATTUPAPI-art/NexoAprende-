@@ -29,37 +29,41 @@ class QuestionnaireAssignmentController extends Controller
                 'required',
                 'integer',
             ],
+            'publication_revision' => ['sometimes', 'required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
         ]);
 
         DB::transaction(function () use ($questionnaire, $professional, $validated): void {
             $lockedQuestionnaire = $questionnaire->lockForMutation();
 
-            if (!$lockedQuestionnaire->is_active) {
-                throw ValidationException::withMessages([
-                    'child_profile_id' => 'No puedes asignar un cuestionario inactivo.',
-                ]);
-            }
-
             $childId = $validated['child_profile_id'];
             $this->lockAuthorization($professional, $childId);
+            $versioning = Questionnaire::versioningAvailable();
+            $version = $versioning ? $lockedQuestionnaire->latestPublication() : null;
+            if ($versioning && isset($validated['publication_revision'])) {
+                abort_unless(
+                    hash_equals($lockedQuestionnaire->publicationRevision($version), $validated['publication_revision']),
+                    409, 'La publicación cambió. Vuelve a abrir Asignaciones y confirma la versión vigente.',
+                );
+            }
+            if ($reason = $lockedQuestionnaire->assignmentBlockReason($version, $versioning)) {
+                throw ValidationException::withMessages(['child_profile_id' => $reason]);
+            }
 
             if ($lockedQuestionnaire->assignments()->where('child_profile_id', $childId)->exists()) {
                 throw ValidationException::withMessages([
                     'child_profile_id' => 'Este cuestionario ya fue asignado a ese perfil infantil.',
                 ]);
             }
+            abort_if(
+                $versioning && !isset($validated['publication_revision']),
+                409, 'Vuelve a abrir Asignaciones para confirmar la versión que vas a asignar.',
+            );
 
             $attributes = [
                 'child_profile_id' => $childId,
                 'assigned_at' => now(),
             ];
-            if (Questionnaire::versioningAvailable()) {
-                $version = $lockedQuestionnaire->latestPublication();
-                if ($lockedQuestionnaire->archived_at || $version?->audience !== Questionnaire::VISIBILITY_ASSIGNED) {
-                    throw ValidationException::withMessages([
-                        'child_profile_id' => 'Publica una versión para audiencia asignada antes de crear nuevas asignaciones.',
-                    ]);
-                }
+            if ($version) {
                 $attributes['questionnaire_version_id'] = $version->id;
             }
 

@@ -33,6 +33,7 @@ export function initializePublication(builder, { manifest, blocked, send, change
     const draft = builder.querySelector('#publication-draft');
     const message = builder.querySelector('#publication-message');
     const current = builder.querySelector('#publication-current');
+    const audience = builder.querySelector('#published-audience');
     let lifecycle = builder.dataset.publicationRevision;
     let archived = builder.dataset.archived === 'true';
     let published = builder.dataset.published === 'true';
@@ -68,7 +69,10 @@ export function initializePublication(builder, { manifest, blocked, send, change
     }
 
     publish.addEventListener('click', () => {
-        if (publish.disabled || !window.confirm('¿Publicar una versión inmutable del borrador guardado?')) return;
+        if (publish.disabled) return;
+        const assigned = builder.querySelector('#builder-audience').value === 'assigned';
+        const prompt = assigned ? '¿Publicar una versión para audiencia asignada?' : '¿Publicar una versión privada? Esta versión no se podrá asignar.';
+        if (!window.confirm(prompt)) return;
         const snapshot = manifest();
         message.hidden = false;
         message.textContent = 'Publicando…';
@@ -76,7 +80,7 @@ export function initializePublication(builder, { manifest, blocked, send, change
             () => send(builder.dataset.publicationUrl, { lifecycle, manifest: snapshot }),
             result => {
                 if (!validDigest(result?.lifecycle) || !Number.isInteger(result.number)
-                    || !Number.isFinite(Date.parse(result.published_at))) throw unconfirmed();
+                    || !Number.isFinite(Date.parse(result.published_at)) || !['private', 'assigned'].includes(result.audience)) throw unconfirmed();
                 lifecycle = result.lifecycle;
                 archived = false;
                 published = true;
@@ -85,7 +89,11 @@ export function initializePublication(builder, { manifest, blocked, send, change
                 const date = new Intl.DateTimeFormat('es', { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' })
                     .format(new Date(result.published_at));
                 state.textContent = `Publicación vigente · Versión ${result.number} · ${date} UTC`;
-                message.textContent = `Versión ${result.number} confirmada. Puedes consultarla en Historial.`;
+                audience.hidden = false;
+                audience.textContent = `Audiencia publicada · ${result.audience === 'assigned' ? 'Personalizada o asignada' : 'Privada'}`;
+                message.textContent = result.audience === 'assigned'
+                    ? `Versión ${result.number} confirmada. Abre Gestionar asignaciones para seleccionar un perfil autorizado.`
+                    : `Versión ${result.number} confirmada. Puedes consultarla en Historial.`;
             },
         );
     });

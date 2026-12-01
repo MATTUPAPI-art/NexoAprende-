@@ -528,6 +528,7 @@
     </header>
 
     <main class="container">
+        @if ($activityAssignmentId ?? null) @include('partials.consent-guard') @endif
         <section id="menuScreen">
             <div class="hero">
                 <p class="small-title">APRENDE A TU RITMO</p>

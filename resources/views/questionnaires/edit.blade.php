@@ -230,20 +230,17 @@
 
         <h3>Nueva asignación</h3>
 
-        @if (!$questionnaire->is_active)
-
-    <div class="error-summary" role="status">
-        <strong>Cuestionario inactivo</strong>
-
-        <p>
-            Activa el cuestionario y guarda los cambios
-            antes de realizar nuevas asignaciones.
-        </p>
-    </div>
-
-@elseif ($assignmentPublicationRequired)
-    <p role="status">Para realizar nuevas asignaciones, se necesita una publicación vigente con audiencia asignada.</p>
-@elseif ($availableChildren->isNotEmpty())
+        @if ($publication)
+            <p>Versión {{ $publication->number }} · {{ $questionnaire->archived_at ? 'Archivada' : 'Vigente' }}
+                · Audiencia {{ $publication->audience === 'assigned' ? 'asignada' : 'privada' }}</p>
+        @endif
+        @if ($assignmentBlockReason)
+            <p role="status">{{ $assignmentBlockReason }}</p>
+            @unless ($contentLocked)
+                <p>En Configuración, activa las asignaciones y elige la audiencia Personalizada o asignada. Publica el borrador guardado cuando cambie su audiencia o si la publicación está archivada.</p>
+                <a class="button button-secondary" href="{{ route('professional.questionnaires.builder', $questionnaire) }}#configuracion">Abrir configuración de publicación</a>
+            @endunless
+        @elseif ($availableChildren->isNotEmpty())
 
             <form
                 method="POST"
@@ -253,6 +250,9 @@
                 ) }}"
             >
                 @csrf
+                @if ($publication)
+                    <input type="hidden" name="publication_revision" value="{{ $questionnaire->publicationRevision($publication) }}">
+                @endif
 
                 <div class="field">
                     <label for="child_profile_id">
@@ -263,6 +263,7 @@
                         id="child_profile_id"
                         name="child_profile_id"
                         required
+                        @if ($errors->has('child_profile_id')) aria-describedby="child-profile-error" @endif
                         aria-invalid="{{ $errors->has('child_profile_id')
                             ? 'true'
                             : 'false' }}"
@@ -285,7 +286,7 @@
                     </select>
 
                     @error('child_profile_id')
-                        <p class="error-message">
+                        <p class="error-message" id="child-profile-error">
                             {{ $message }}
                         </p>
                     @enderror

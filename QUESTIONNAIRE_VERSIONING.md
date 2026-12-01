@@ -36,6 +36,8 @@ Desde la raíz, ejecutar `php tests/PostgreSQL/questionnaire-versioning.php` con
 
 Cada carrera usa dos procesos y dos sesiones PostgreSQL. Antes de confirmar la primera operación, se comprueba con `pg_blocking_pids` y `pg_stat_activity` que la segunda espera el bloqueo del cuestionario. Se verifican ambos resultados y el estado persistido. Los casos incluyen publicación repetida, encabezado y orden obsoletos, edición de pregunta con y sin asignación, publicación con asignación o retiro de imagen, y asignación y archivo en ambos órdenes.
 
+El ensayo también aplica las tres migraciones del Bloque 03. Además de las nueve carreras originales, cubre respuesta idéntica, revocación seguida de intento de respuesta, asignación de actividad duplicada y reintento de su resultado. Comprueba ambos órdenes de retiro frente a finalización, edición de credenciales frente a revisión y nuevo consentimiento frente a revocación. La carrera nueva demuestra que publicar otra versión invalida un formulario de asignación anterior. En total pasaron 20 carreras. [Guía integral del panel](PROFESSIONAL_PANEL_QA.md)
+
 ## Validación manual con datos ficticios
 
 1. En escritorio, tablet y móvil de 360 px, crear un borrador con los diez tipos, incluidas escala 0–10, calificación de 3 y 10 estrellas, imágenes y preguntas opcionales y obligatorias. Abrir Vista previa desde un editor con un cambio aún pendiente. Comprobar que se abre otra pestaña con el estado confirmado y que el borrador sigue en el editor.

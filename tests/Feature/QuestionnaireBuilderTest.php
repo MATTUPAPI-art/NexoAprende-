@@ -33,7 +33,7 @@ class QuestionnaireBuilderTest extends TestCase
         $this->actingAs($owner)->get($url)
             ->assertOk()
             ->assertViewIs('questionnaires.builder')
-            ->assertSee('Datos generales y asignaciones')
+            ->assertSee('Gestionar asignaciones')
             ->assertSee($question->question_text)
             ->assertSee('data-revision="'.$question->editorRevision().'"', false);
     }
@@ -96,6 +96,7 @@ class QuestionnaireBuilderTest extends TestCase
 
         $this->actingAs($owner)->post($this->url('assignments.store', $questionnaire), [
             'child_profile_id' => $child->id,
+            'publication_revision' => $questionnaire->publicationRevision($questionnaire->latestPublication()),
         ])->assertSessionHasNoErrors();
         $assignment = $questionnaire->assignments()->sole();
         $this->get($this->url('builder', $questionnaire))

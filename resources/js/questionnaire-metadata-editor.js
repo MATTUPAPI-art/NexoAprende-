@@ -104,7 +104,7 @@ export function initializeBuilderTabs(builder) {
         select(next);
         next.focus();
     });
-    select(tabs[0]);
+    select(window.location.hash === '#configuracion' ? tabs[1] : tabs[0]);
 }
 
 export function initializeMetadataEditor(builder, { save, refresh, onLocked }) {

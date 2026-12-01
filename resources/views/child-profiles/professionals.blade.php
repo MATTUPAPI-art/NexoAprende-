@@ -286,6 +286,7 @@
     </header>
 
     <main class="container">
+        @include('partials.consent-guard')
         <section class="hero">
             <p>Autorización profesional</p>
 

@@ -54,7 +54,7 @@
                    'professional.questionnaires.edit',
                    $questionnaire
                ) }}">
-                Datos generales y asignaciones
+                Gestionar asignaciones
             </a>
 
         </div>
@@ -119,6 +119,11 @@
                         · Versión {{ $latestPublication->number }} · {{ $latestPublication->published_at->utc()->format('d/m/Y H:i') }} UTC
                     @else
                         Borrador
+                    @endif
+                </p>
+                <p id="published-audience" @unless ($latestPublication) hidden @endunless>
+                    @if ($latestPublication)
+                        Audiencia publicada · {{ $latestPublication->audience === 'assigned' ? 'Personalizada o asignada' : 'Privada' }}
                     @endif
                 </p>
                 <p id="publication-draft" @if ($latestPublication && !$draftDiffers) hidden @endif>Borrador pendiente de publicar.</p>

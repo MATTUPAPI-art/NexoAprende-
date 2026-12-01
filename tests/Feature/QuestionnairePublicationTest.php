@@ -159,7 +159,9 @@ class QuestionnairePublicationTest extends TestCase
         $draft->update(['visibility' => 'assigned']);
         $this->postJson($this->url('versions.store', $draft), $this->publication($draft))->assertCreated();
         $version = $draft->latestPublication();
-        $this->post($assign, ['child_profile_id' => $first->id])->assertSessionHasNoErrors();
+        $this->post($assign, [
+            'child_profile_id' => $first->id, 'publication_revision' => $draft->publicationRevision($version),
+        ])->assertSessionHasNoErrors();
         $assignment = $draft->assignments()->sole();
         $this->assertTrue($version->is($assignment->version));
         $archival = $this->publication($draft);

@@ -3,13 +3,15 @@
 @section('title', $snapshot['title'])
 
 @section('content')
-    <a class="button button-secondary" href="{{ auth()->user()->isTutor()
+    @vite(['resources/css/questionnaire-reading.css', 'resources/js/questionnaire-progress.js'])
+    <div class="questionnaire-reading" data-questionnaire-reading>
+    <nav class="reading-actions" aria-label="Navegación del cuestionario"><a class="button button-secondary" href="{{ auth()->user()->isTutor()
         ? route('assigned-questionnaires.index', $assignment->child_profile_id)
-        : route('professional.questionnaires.edit', $assignment->questionnaire_id) }}">Regresar</a>
-    <h1>{{ $snapshot['title'] }}</h1>
-    <p>Versión {{ $assignment->version->number }}</p>
-    @if (filled($snapshot['description']))<p>{{ $snapshot['description'] }}</p>@endif
-    @if (filled($snapshot['instructions']))<p>{{ $snapshot['instructions'] }}</p>@endif
+        : route('professional.questionnaires.edit', $assignment->questionnaire_id) }}">Volver a cuestionarios</a></nav>
+    <header class="reading-intro">
+        <p class="eyebrow">Versión {{ $assignment->version->number }}</p>
+        @include('questionnaires.reading-intro')
+    </header>
 
     @if ($submission)
         <h2>Respuestas registradas</h2>
@@ -17,6 +19,7 @@
     @elseif ($assignment->isCompleted())
         <p>La asignación ya figura como completada.</p>
     @else
+        @include('questionnaires.reading-progress')
         <form method="POST" action="{{ route('assigned-questionnaires.store', $assignment) }}">
             @csrf
     @endif
@@ -32,8 +35,8 @@
             $answer = $submission?->answers[$question['id']] ?? null;
             $current = $attempt[$question['id']] ?? null;
         @endphp
-        <fieldset class="card" style="margin-block: 1rem">
-            <legend>{{ $question['text'] }} @if ($required)<small>· Obligatoria</small>@endif</legend>
+        <fieldset class="reading-question" data-answer-group>
+            <legend>{{ $loop->iteration }}. {{ $question['text'] }} @if ($required)<small>· Obligatoria</small>@endif</legend>
             @if ($question['image'])
                 <img width="160" src="{{ route('assigned-questionnaires.image', [$assignment, $question['image']]) }}" alt="Imagen de apoyo">
             @endif
@@ -45,11 +48,11 @@
                         @endforeach
                     </ul>
                 @else
-                    <p>{{ $answer ?? 'Sin respuesta' }}</p>
+                    <p class="reading-answer">{{ $answer ?? 'Sin respuesta' }}</p>
                 @endif
             @elseif (in_array($type, ['single_choice', 'image_choice', 'multiple_choice'], true))
                 @foreach ($question['options'] as $option)
-                    <label style="display: block; margin-block: .5rem">
+                    <label class="reading-choice">
                         <input type="{{ $type === 'multiple_choice' ? 'checkbox' : 'radio' }}"
                             name="{{ $name }}{{ $type === 'multiple_choice' ? '[]' : '' }}" value="{{ $option['id'] }}"
                             @checked(in_array($option['id'], array_map(fn ($value) => is_scalar($value) ? (int) $value : null, (array) $current), true))
@@ -69,6 +72,7 @@
                         default => $question['options'],
                     };
                 @endphp
+                @if ($type === 'dropdown')
                 <label for="{{ $id }}">Selecciona un valor</label>
                 <select id="{{ $id }}" name="{{ $name }}" @required($required)
                     @if ($errors->has($errorKey)) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
@@ -77,6 +81,21 @@
                         <option value="{{ $choice['id'] }}" @selected(is_scalar($current) && (string) $current === (string) $choice['id'])>{{ $choice['text'] }}</option>
                     @endforeach
                 </select>
+                @else
+                    @if ($type === 'linear_scale' && (filled($question['settings']['min_label'] ?? null) || filled($question['settings']['max_label'] ?? null)))
+                        <p>{{ $question['settings']['min_label'] ?? '' }} · {{ $question['settings']['max_label'] ?? '' }}</p>
+                    @endif
+                    <div class="reading-scale">
+                        @foreach ($choices as $choice)
+                            <label class="reading-choice">
+                                <input type="radio" name="{{ $name }}" value="{{ $choice['id'] }}" @required($required)
+                                    @checked(is_scalar($current) && (string) $current === (string) $choice['id'])
+                                    @if ($errors->has($errorKey)) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
+                                <span>{{ $choice['text'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
             @else
                 <label for="{{ $id }}">Respuesta</label>
                 @if ($type === 'long_text')
@@ -92,7 +111,8 @@
         </fieldset>
     @endforeach
     @if (!$submission && !$assignment->isCompleted())
-        <button class="button button-primary" type="submit">Guardar respuestas</button>
+        <div class="reading-actions"><button class="button button-primary" type="submit">Guardar respuestas</button></div>
         </form>
     @endif
+    </div>
 @endsection

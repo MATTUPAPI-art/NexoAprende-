@@ -91,7 +91,10 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', \App\Http\Middleware\PrivatePanel::class])->group(function () {
+    Route::get('/panel/estado-consentimiento', function (\Illuminate\Http\Request $request) {
+        return response()->json(['state' => \App\Http\Middleware\PrivatePanel::consentState($request->user())]);
+    })->middleware('throttle:90,1,consent-state')->name('private-consent.state');
     Route::controller(ActivityAssignmentController::class)->group(function (): void {
         Route::get('/perfiles/{childProfile}/actividades-asignadas', 'index')->whereNumber('childProfile')->name('activity-assignments.index');
         Route::post('/panel-profesional/perfiles/{childProfile}/actividades', 'store')->whereNumber('childProfile')->middleware('throttle:20,1')->name('professional.activity-assignments.store');

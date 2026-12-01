@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Services\ProgressInsights;
 use App\Services\ActivityCatalog;
 use App\Models\ActivityAssignment;
+use App\Models\ChildProfile;
 use App\Models\ProfessionalProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -78,9 +80,9 @@ class ProfessionalAccessController extends Controller
             $id = $validated['professional_profile_id'];
         }
 
-        $profile->professionals()->syncWithoutDetaching([
-            $id,
-        ]);
+        DB::transaction(function () use ($profile, $id): void {
+            $this->lockConsentProfile($profile)->professionals()->syncWithoutDetaching([$id]);
+        });
 
         return redirect()
             ->route(
@@ -107,8 +109,9 @@ class ProfessionalAccessController extends Controller
             ->childProfiles()
             ->findOrFail($childProfile);
 
-        $profile->professionals()
-            ->detach($professionalProfile);
+        DB::transaction(function () use ($profile, $professionalProfile): void {
+            $this->lockConsentProfile($profile)->professionals()->detach($professionalProfile);
+        });
 
         return redirect()
             ->route(
@@ -176,5 +179,13 @@ class ProfessionalAccessController extends Controller
             $request->user()->isTutor(),
             403
         );
+    }
+
+    private function lockConsentProfile(ChildProfile $profile): ChildProfile
+    {
+        $query = $profile->newQuery();
+        // Serialize consent changes while allowing foreign-key references to the profile.
+        $lock = $profile->getConnection()->getDriverName() === 'pgsql' ? 'for no key update' : true;
+        return $query->lock($lock)->findOrFail($profile->getKey());
     }
 }

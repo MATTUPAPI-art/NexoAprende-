@@ -330,6 +330,7 @@
     </header>
 
     <main class="container">
+        @if ($activityAssignmentId ?? null) @include('partials.consent-guard') @endif
         <section class="intro">
             <div>
                 <p class="eyebrow">Memoria visual · Nivel 1</p>

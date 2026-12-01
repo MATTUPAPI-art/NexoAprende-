@@ -2,24 +2,40 @@
 
 - **Metodología V3.** [Flujo por bloques, checkpoints y recuperación](DEVELOPMENT_WORKFLOW.md). AGENTS.md conserva las reglas permanentes y el Plan V2 conserva el alcance funcional.
 
+## Bloque 03 · Subfase 1.9
+
+- **Validación manual posterior.** El propietario confirmó las 31 comprobaciones del Bloque 03 y las cinco mejoras de usabilidad. Se añadió una presentación compartida de lectura, con progreso por pregunta y controles de escala y calificación. La revisión visual de este ajuste queda pendiente. El almacenamiento y la validación de respuestas conservan sus reglas. Cierre automatizado con 215 pruebas PHP, 1504 aserciones y 26 pruebas JavaScript.
+
+- **Revisión manual del propietario.** 21 aprobadas, 2 fallidas y 8 pendientes. Las fallidas corresponden a asignar un cuestionario publicado y bloquear el acceso tras revocar. La repetición en navegador sigue pendiente.
+- **Estabilización.** Se reprodujeron tres casos: el formulario no distinguía una publicación privada de otros bloqueos, el servidor aceptaba asignar una versión más reciente desde un formulario antiguo y progreso permitía conservar una copia en caché. Asignaciones ahora exige confirmar la publicación vigente, muestra su audiencia y explica cómo resolver cada bloqueo. Las vistas privadas se sirven con `no-store`, revalidan el consentimiento al volver a la pestaña y mientras está visible, y ocultan contenido si no pueden comprobarlo. El servidor sigue comprobando cada consulta y mutación.
+- **Usabilidad.** Identificador de solo lectura con copia y alternativa manual, ficha profesional y estados de verificación más legibles, y gráficos con etiquetas, valores y estado vacío. Se registraron foto profesional opcional, rediseño de paneles y catálogo de avatares infantiles en las fases correspondientes del Plan V2.
+- **Verificación de estabilización.** 215 pruebas PHP y 1504 aserciones en SQLite aislado, 25 pruebas JavaScript y 71 módulos Vite. El ensayo PostgreSQL 18.6 aislado aprobó 20 carreras reales, incluida la invalidación de una asignación por publicación concurrente. Sin migraciones nuevas.
+
+- **Validación integral.** Prueba HTTP con tutor y profesional ficticios. Recorre búsqueda, consentimiento, publicación, asignación, respuesta, actividad, dashboard y revocación.
+- **PostgreSQL 18.6 aislado.** Pasaron 21 migraciones y 19 carreras con conexiones independientes y espera observada. Se añadieron ambos órdenes de retiro y finalización, edición y revisión de credenciales y concesión y revocación del consentimiento. Se corrigió la carrera de consentimiento serializando ambos cambios por perfil.
+- **Regresión posterior a la migración.** 212 pruebas PHP y 1465 aserciones en SQLite aislado, 22 JavaScript, Vite de 68 módulos en 659 ms, sintaxis de 111 PHP y 13 JavaScript y diff correctos. Los paneles y rutas privadas comprobados redirigen a inicio de sesión para invitados en desarrollo. La prueba autenticada integral usa usuarios y perfiles ficticios de la suite.
+- **Desarrollo.** Se aplicaron las tres migraciones del bloque después de respaldar y restaurar la base y los archivos privados en un clúster separado. Se verificaron los SHA-256 fuera de Git, datos anteriores, restricciones, permisos y ocho archivos privados. Se generaron seis identificadores públicos distintos. Desarrollo quedó con 21 migraciones aplicadas y disponible por HTTP 200.
+- **Pendiente.** Revisión visual de la nueva presentación de resolución y vista previa. Permanecen pendientes la política de retención y la recuperación de huérfanos por averías físicas.
+
 ## Bloque 03 · Subfase 1.8
 
 - **Implementado.** Dashboard con sesiones completadas de perfiles autorizados, barras con valores textuales y seguimiento individual. El profesional asigna o retira actividades del catálogo actual con indicaciones educativas. El tutor ve pendientes, abre una actividad asignada y registra su resultado existente una sola vez. La revocación retira el acceso a la asignación y excluye el perfil del panel profesional.
-- **Verificado para checkpoint.** 211 pruebas PHP y 1441 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 501 ms, sintaxis y diff correctos. Pendiente revisión manual y comprobación de carreras de actividades en PostgreSQL. Migración `2026_12_01_130003_create_activity_assignments.php` pendiente de autorización en desarrollo.
+- **Verificado para checkpoint.** 211 pruebas PHP y 1441 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 501 ms, sintaxis y diff correctos. Pendiente revisión manual. Las carreras de asignación duplicada y reintento de resultado se comprobaron en 1.9. Migración `2026_12_01_130003_create_activity_assignments.php` aplicada en desarrollo en el lote 14.
+- **Checkpoint remoto.** `b54367090b7feda5674f21717f1095559927fd3e`.
 
 ## Bloque 03 · Subfase 1.7
 
 - **Implementado.** Identificador público aleatorio, único e inmutable, consulta exacta desde el perfil de un tutor y consentimiento separado. La búsqueda muestra nombre y resumen profesional. El profesional puede editar su perfil y solicitar verificación. Cambios de credenciales reinician el estado.
 - **Verificación.** Un operador con acceso autorizado a la consola puede consultar la solicitud con `php artisan professional:verification ID` y resolverla con `--decision=approve|reject --expected=HUELLA` después de comprobar credenciales. No existe autoservicio de aprobación ni revisión administrativa web en esta subfase.
-- **Verificado para checkpoint.** 208 pruebas PHP y 1396 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 666 ms, sintaxis y diff correctos. Pendiente revisión manual. Migración `2026_12_01_130002_add_public_identity_to_professional_profiles.php` pendiente de autorización.
+- **Verificado para checkpoint.** 208 pruebas PHP y 1396 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 666 ms, sintaxis y diff correctos. Pendiente revisión manual. Migración `2026_12_01_130002_add_public_identity_to_professional_profiles.php` aplicada en desarrollo en el lote 13.
 - **Checkpoint remoto.** `ab3637d547b5651e0c1e35ec181ff6779902a1dd`.
 
 ## Bloque 03 · Subfase 1.6
 
 - **Implementado.** Tutor propietario responde sobre la versión fijada, con consentimiento vigente y validación en servidor de los diez tipos. Profesional propietario consulta respuestas educativas mientras el vínculo conserve autorización. Los medios privados y todas las rutas de respuestas comprueban la misma autorización.
 - **Integridad.** Respuesta única por asignación, referencia compuesta a su versión, transacción con bloqueo compartido con asignación/retiro y reintento idéntico. La vista previa sigue sin crear respuestas, asignaciones, publicaciones o resultados de actividad. Los errores HTML conservan el intento en la respuesta privada sin copiarlo a la sesión.
-- **Verificado para checkpoint.** 206 pruebas PHP y 1362 aserciones en SQLite aislado en memoria. 22 JavaScript, 68 módulos Vite en 600 ms, sintaxis PHP y diff correctos. Pendiente comprobación manual y carrera PostgreSQL real de envío frente a revocación.
-- **Migración pendiente de autorización.** `2026_12_01_130001_create_questionnaire_responses.php`. Las rutas y enlaces nuevos se activan cuando exista el esquema.
+- **Verificado para checkpoint.** 206 pruebas PHP y 1362 aserciones en SQLite aislado en memoria. 22 JavaScript, 68 módulos Vite en 600 ms, sintaxis PHP y diff correctos. Pendiente comprobación manual. La carrera frente a revocación se comprobó en 1.9 cuando la revocación confirma primero.
+- **Migración aplicada.** `2026_12_01_130001_create_questionnaire_responses.php` está activa en desarrollo en el lote 12.
 - **Checkpoint remoto.** `e9fd88c8cb2238adce8a80fd0540becc537526a4`.
 
 ## Subfase 1.5 — vista previa, publicación e historial

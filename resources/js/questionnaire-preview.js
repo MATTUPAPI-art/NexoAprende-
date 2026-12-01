@@ -37,6 +37,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
             input.setCustomValidity('');
         }
         status.textContent = 'Respuestas de prueba reiniciadas.';
+        preview.dispatchEvent(new Event('questionnaire:reset'));
     });
     preview.addEventListener('input', event => {
         const group = event.target.closest('[data-type="multiple_choice"]');

@@ -3,15 +3,25 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\QuestionnaireAssignmentController;
+use App\Http\Controllers\QuestionnaireResponseController;
+use App\Http\Controllers\ActivityAssignmentController;
+use App\Http\Controllers\ActivityResultController;
+use App\Http\Controllers\ProfessionalAccessController;
+use App\Http\Controllers\ProfessionalProfileController;
 use App\Http\Controllers\QuestionnaireController;
 use App\Http\Controllers\QuestionnaireImageController;
 use App\Http\Controllers\QuestionnaireQuestionController;
 use App\Models\Questionnaire;
+use App\Models\ActivityAssignment;
+use App\Models\ProfessionalProfile;
+use App\Models\QuestionnaireAssignment;
 use App\Models\QuestionnaireVersion;
 use App\Models\User;
 use App\Services\QuestionnairePublishing;
+use App\Services\QuestionnaireAnswers;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -99,6 +109,11 @@ function publicationRequest(Questionnaire $draft): array
     return ['manifest' => $draft->draftManifest(), 'lifecycle' => $draft->publicationRevision($draft->latestPublication())];
 }
 
+function assignmentRequest(Questionnaire $draft, int $childId): array
+{
+    return ['child_profile_id' => $childId, 'publication_revision' => publicationRequest($draft)['lifecycle']];
+}
+
 function perform(array $command): array
 {
     ['name' => $name, 'owner' => $owner, 'draft' => $id, 'arguments' => $arguments] = $command;
@@ -118,9 +133,19 @@ function perform(array $command): array
             'question' => ['status' => app(QuestionnaireQuestionController::class)->update($request, $id, $arguments['question'])->getStatusCode()],
             'reorder' => ['status' => app(QuestionnaireQuestionController::class)->reorder($request, $id)->getStatusCode()],
             'remove-image' => ['status' => app(QuestionnaireImageController::class)->destroy($request, $id, $arguments['question'])->getStatusCode()],
+            'submit' => ['status' => app(QuestionnaireResponseController::class)->store($request, $arguments['assignment'], app(QuestionnaireAnswers::class))->getStatusCode()],
+            'revoke' => ['status' => app(ProfessionalAccessController::class)->destroy($request, $arguments['child_profile_id'], $draft->professional_profile_id)->getStatusCode()],
+            'assign-activity' => ['status' => app(ActivityAssignmentController::class)->store($request, $arguments['child_profile_id'])->getStatusCode()],
+            'activity-result' => ['status' => app(ActivityResultController::class)->store($request)->getStatusCode()],
+            'withdraw-activity' => ['status' => app(ActivityAssignmentController::class)->withdraw($request, $arguments['child_profile_id'], $arguments['activity_assignment_id'])->getStatusCode()],
+            'authorize' => ['status' => app(ProfessionalAccessController::class)->store($request, $arguments['child_profile_id'])->getStatusCode()],
+            'update-credentials' => ['status' => app(ProfessionalProfileController::class)->update($request)->getStatusCode()],
+            'review-credentials' => ['status' => Artisan::call('professional:verification', $arguments) === 0 ? 200 : 409],
         };
     } catch (ValidationException $error) {
         return ['status' => 422, 'fields' => array_keys($error->errors())];
+    } catch (ModelNotFoundException $error) {
+        return ['status' => 404];
     } catch (HttpResponseException $error) {
         return ['status' => $error->getResponse()->getStatusCode()];
     } catch (HttpExceptionInterface $error) {
@@ -128,14 +153,20 @@ function perform(array $command): array
     }
 }
 
-function race(string $schema, string $label, array $first, array $second, array $statuses): array
+function race(string $schema, string $label, array $first, array $second, array $statuses, ?array $consent = null, ?Closure $gate = null): array
 {
     $pipes = [];
     $worker = proc_open([PHP_BINARY, __FILE__, '--worker', $schema], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
     verify(is_resource($worker), 'No se pudo iniciar el segundo proceso.');
     try {
         DB::beginTransaction();
-        Questionnaire::findOrFail($first['draft'])->lockForMutation();
+        if ($gate !== null) {
+            $gate();
+        } elseif ($consent === null) {
+            Questionnaire::findOrFail($first['draft'])->lockForMutation();
+        } else {
+            ActivityAssignment::ensureConsent($consent[0], $consent[1], true);
+        }
         fwrite($pipes[0], json_encode($second, JSON_THROW_ON_ERROR));
         fclose($pipes[0]);
         $pid = filter_var(trim((string) fgets($pipes[1])), FILTER_VALIDATE_INT);
@@ -144,7 +175,7 @@ function race(string $schema, string $label, array $first, array $second, array 
         do {
             DB::selectOne('SELECT pg_stat_clear_snapshot()');
             $wait = DB::selectOne("SELECT CASE WHEN pg_backend_pid() = ANY(pg_blocking_pids(?))
-                AND wait_event_type = 'Lock' AND query LIKE '%for update%' THEN 1 ELSE 0 END AS confirmed
+                AND wait_event_type = 'Lock' AND lower(query) LIKE '%for%update%' THEN 1 ELSE 0 END AS confirmed
                 FROM pg_stat_activity WHERE pid = ?", [$pid, $pid]);
             if ((int) ($wait->confirmed ?? 0) === 1) {
                 break;
@@ -243,8 +274,10 @@ try {
     expectSqlState('23505', fn () => DB::table('questionnaire_versions')->insert($duplicate));
     echo "APROBADO · vínculo del mismo cuestionario, historial protegido y numeración única\n";
 
-    [$publication] = race($schema, 'publicar → asignar', commandFor('publish', $owner, $draft, publicationRequest($draft)),
-        commandFor('assign', $owner, $draft, ['child_profile_id' => $child->id]), [201, 302]);
+    [$publication] = race($schema, 'publicar → intentar asignar sin confirmar versión', commandFor('publish', $owner, $draft, publicationRequest($draft)),
+        commandFor('assign', $owner, $draft, ['child_profile_id' => $child->id]), [201, 409]);
+    verify($draft->assignments()->count() === 0
+        && perform(commandFor('assign', $owner, $draft, assignmentRequest($draft, $child->id)))['status'] === 302, 'Falló la confirmación de la publicación vigente.');
     verify($draft->assignments()->sole()->questionnaire_version_id === $publication['version'], 'La asignación quedó vinculada a otra versión.');
 
     [$owner, $draft] = fixture('doble publicación');
@@ -274,7 +307,7 @@ try {
 
     [$owner, $draft, , $child] = fixture('asignar y archivar', true);
     verify(perform(commandFor('publish', $owner, $draft, publicationRequest($draft)))['status'] === 201, 'No se preparó la publicación.');
-    $assign = commandFor('assign', $owner, $draft, ['child_profile_id' => $child->id]);
+    $assign = commandFor('assign', $owner, $draft, assignmentRequest($draft, $child->id));
     $archive = commandFor('archive', $owner, $draft, publicationRequest($draft));
     race($schema, 'asignar → archivar', $assign, $archive, [302, 200]);
     verify($draft->fresh()->archived_at !== null && $draft->assignments()->sole()->questionnaire_version_id === $draft->latestPublication()->id,
@@ -282,7 +315,7 @@ try {
 
     [$owner, $draft, $question, $child] = fixture('asignar y editar', true);
     verify(perform(commandFor('publish', $owner, $draft, publicationRequest($draft)))['status'] === 201, 'No se preparó la publicación.');
-    $assign = commandFor('assign', $owner, $draft, ['child_profile_id' => $child->id]);
+    $assign = commandFor('assign', $owner, $draft, assignmentRequest($draft, $child->id));
     $edit = commandFor('question', $owner, $draft, ['question' => $question->id, 'revision' => $question->editorRevision(),
         'question_text' => 'Cambio bloqueado', 'question_type' => 'written', 'options' => []]);
     [, $right] = race($schema, 'asignar → editar pregunta', $assign, $edit, [302, 422]);
@@ -307,6 +340,96 @@ try {
     $copy = $draft->latestPublication()->image_paths['q-'.$question->id];
     verify($question->fresh()->image_path === null && Storage::disk('local')->missing($asset)
         && $copy !== $asset && Storage::disk('local')->get($copy) === $bytes, 'Se perdió la imagen histórica.');
+
+    $beforeProfiles = ProfessionalProfile::count();
+    $blockMigrations = glob('database/migrations/2026_12_01_13000*.php');
+    verify(count($blockMigrations) === 3, 'Faltan migraciones del Bloque 03.');
+    migrateLab($blockMigrations);
+    verify(QuestionnaireAssignment::responsesAvailable() && ActivityAssignment::available() && ProfessionalProfile::identityAvailable()
+        && ProfessionalProfile::whereNotNull('public_id')->distinct()->count('public_id') === $beforeProfiles,
+        'El Bloque 03 no conservó los perfiles existentes con códigos únicos.');
+    echo "APROBADO · tres migraciones del Bloque 03 y generación de identificadores en perfiles preexistentes\n";
+
+    [$owner, $draft, $question, $child] = fixture('respuesta duplicada', true);
+    verify(perform(commandFor('publish', $owner, $draft, publicationRequest($draft)))['status'] === 201, 'Faltó la publicación.');
+    verify(perform(commandFor('assign', $owner, $draft, assignmentRequest($draft, $child->id)))['status'] === 302, 'Faltó la asignación.');
+    $assignment = $draft->assignments()->sole();
+    $submit = commandFor('submit', $child->user, $draft, ['assignment' => $assignment->id, 'answers' => [$question->id => 'Respuesta ficticia']]);
+    race($schema, 'responder → reintentar la misma respuesta', $submit, $submit, [302, 302]);
+    verify($assignment->response()->count() === 1 && $assignment->fresh()->isCompleted(), 'Se duplicó o perdió la respuesta.');
+
+    [$owner, $draft, $question, $child] = fixture('revocar antes de responder', true);
+    verify(perform(commandFor('publish', $owner, $draft, publicationRequest($draft)))['status'] === 201, 'Faltó la publicación.');
+    verify(perform(commandFor('assign', $owner, $draft, assignmentRequest($draft, $child->id)))['status'] === 302, 'Faltó la asignación.');
+    $assignment = $draft->assignments()->sole();
+    $submit = commandFor('submit', $child->user, $draft, ['assignment' => $assignment->id, 'answers' => [$question->id => 'Respuesta ficticia']]);
+    $revoke = commandFor('revoke', $child->user, $draft, ['child_profile_id' => $child->id]);
+    race($schema, 'revocar consentimiento → responder', $revoke, $submit, [302, 404], [$draft->professional_profile_id, $child->id]);
+    verify($assignment->response()->count() === 0, 'La revocación no impidió el envío concurrente.');
+
+    [$owner, $draft, , $child] = fixture('asignación de actividad');
+    $assignActivity = commandFor('assign-activity', $owner, $draft, ['child_profile_id' => $child->id, 'activity_code' => 'attention-dogs']);
+    race($schema, 'asignar actividad → repetir asignación', $assignActivity, $assignActivity, [302, 302], [$draft->professional_profile_id, $child->id]);
+    $activity = ActivityAssignment::where('child_profile_id', $child->id)->sole();
+    $activityResult = commandFor('activity-result', $child->user, $draft, [
+        'child_profile_id' => $child->id, 'activity_assignment_id' => $activity->id, 'activity_code' => 'attention-dogs',
+        'correct_answers' => 3, 'errors' => 1, 'duration_seconds' => 30, 'level' => 1,
+    ]);
+    race($schema, 'guardar resultado → repetir resultado', $activityResult, $activityResult, [201, 200], [$draft->professional_profile_id, $child->id]);
+    verify($activity->fresh()->wasCompleted() && $child->activityResults()->count() === 1, 'Se duplicó o perdió el resultado.');
+
+    verify(perform($assignActivity)['status'] === 302, 'No se preparó la segunda asignación.');
+    $pending = ActivityAssignment::where('child_profile_id', $child->id)->whereNull('completed_at')->sole();
+    $withdraw = commandFor('withdraw-activity', $owner, $draft, ['child_profile_id' => $child->id, 'activity_assignment_id' => $pending->id]);
+    $finish = $activityResult;
+    $finish['arguments']['activity_assignment_id'] = $pending->id;
+    race($schema, 'retirar actividad → finalizar', $withdraw, $finish, [302, 404], [$draft->professional_profile_id, $child->id]);
+    verify($pending->fresh()->withdrawn_at !== null && !$pending->fresh()->wasCompleted() && $child->activityResults()->count() === 1,
+        'Se guardó un resultado para una actividad retirada.');
+
+    verify(perform($assignActivity)['status'] === 302, 'No se preparó la tercera asignación.');
+    $pending = ActivityAssignment::where('child_profile_id', $child->id)->whereNull('completed_at')->whereNull('withdrawn_at')->sole();
+    $withdraw['arguments']['activity_assignment_id'] = $pending->id;
+    $finish['arguments']['activity_assignment_id'] = $pending->id;
+    race($schema, 'finalizar actividad → retirar', $finish, $withdraw, [201, 409], [$draft->professional_profile_id, $child->id]);
+    verify($pending->fresh()->withdrawn_at === null && $pending->fresh()->wasCompleted() && $child->activityResults()->count() === 2,
+        'El retiro afectó a una actividad completada.');
+
+    $professional = $owner->professionalProfile()->firstOrFail();
+    $credentialGate = fn () => ProfessionalProfile::query()->lockForUpdate()->findOrFail($professional->id);
+    $professional->forceFill(['verification_requested_at' => now()])->save();
+    $review = commandFor('review-credentials', $owner, $draft, [
+        'publicId' => $professional->public_id, '--decision' => 'approve', '--expected' => $professional->fresh()->verificationRevision(),
+    ]);
+    $editCredentials = commandFor('update-credentials', $owner, $draft, [
+        'specialty' => 'Área ficticia revisada', 'license_number' => 'TEST-NUEVA', 'years_experience' => 3,
+    ]);
+    race($schema, 'cambiar credenciales → aprobar solicitud anterior', $editCredentials, $review, [302, 409], gate: $credentialGate);
+    verify(!$professional->fresh()->verified && $professional->fresh()->verification_requested_at === null, 'Se aprobaron credenciales distintas de las revisadas.');
+
+    $professional->refresh()->forceFill(['verification_requested_at' => now()])->save();
+    $review['arguments']['--expected'] = $professional->fresh()->verificationRevision();
+    $editCredentials['arguments']['license_number'] = 'TEST-POSTERIOR';
+    race($schema, 'aprobar credenciales → cambiar matrícula', $review, $editCredentials, [200, 302], gate: $credentialGate);
+    verify(!$professional->fresh()->verified && $professional->fresh()->verification_reviewed_at === null, 'El cambio conservó la aprobación anterior.');
+
+    $childGate = fn () => $child->newQuery()->lock('for no key update')->findOrFail($child->id);
+    $authorize = commandFor('authorize', $child->user, $draft, ['child_profile_id' => $child->id, 'public_id' => $professional->public_id]);
+    $revoke = commandFor('revoke', $child->user, $draft, ['child_profile_id' => $child->id]);
+    race($schema, 'revocar vínculo → conceder consentimiento nuevo', $revoke, $authorize, [302, 302], gate: $childGate);
+    verify($child->professionals()->whereKey($professional->id)->exists(), 'El consentimiento nuevo se perdió frente a una revocación anterior.');
+    $child->professionals()->detach($professional->id);
+    race($schema, 'conceder consentimiento nuevo → revocar vínculo', $authorize, $revoke, [302, 302], gate: $childGate);
+    verify(!$child->professionals()->whereKey($professional->id)->exists(), 'La revocación no retiró el consentimiento concurrente.');
+
+    [$owner, $draft, , $child] = fixture('versión visible en asignaciones', true);
+    verify(perform(commandFor('publish', $owner, $draft, publicationRequest($draft)))['status'] === 201, 'Faltó la primera publicación.');
+    $expected = $draft->fresh()->publicationRevision($draft->latestPublication());
+    $draft->update(['description' => 'Contenido ficticio de la segunda versión']);
+    $assignOld = commandFor('assign', $owner, $draft, ['child_profile_id' => $child->id, 'publication_revision' => $expected]);
+    race($schema, 'publicar versión nueva → asignar mediante formulario antiguo',
+        commandFor('publish', $owner, $draft, publicationRequest($draft)), $assignOld, [201, 409]);
+    verify($draft->assignments()->count() === 0 && $draft->latestPublication()->number === 2, 'Se asignó otra versión desde el formulario antiguo.');
 } catch (Throwable $failure) {
     $detail = $failure instanceof RuntimeException && get_class($failure) === RuntimeException::class
         ? ': '.$failure->getMessage() : '';

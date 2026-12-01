@@ -68,6 +68,37 @@ class QuestionnaireAssignmentTest extends TestCase
         $this->assertDatabaseCount('questionnaire_assignments', 0);
     }
 
+    public function test_assignment_rejects_a_form_from_an_older_publication(): void
+    {
+        [, $child, $professional, , $questionnaire] = $this->createScenario();
+        $old = $questionnaire->latestPublication();
+        $new = $questionnaire->versions()->create(array_replace($old->getAttributes(), [
+            'number' => 2, 'snapshot' => ['title' => 'Segunda versión', 'questions' => []], 'image_paths' => [],
+        ]));
+        $url = route('professional.questionnaires.assignments.store', $questionnaire);
+        $this->actingAs($professional)->postJson($url, [
+            'child_profile_id' => $child->id, 'publication_revision' => $questionnaire->publicationRevision($old),
+        ])->assertConflict();
+        $this->post($url, ['child_profile_id' => $child->id])->assertConflict();
+        $this->assertDatabaseCount('questionnaire_assignments', 0);
+        $this->post($url, [
+            'child_profile_id' => $child->id, 'publication_revision' => $questionnaire->publicationRevision($new),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($new->id, $questionnaire->assignments()->sole()->questionnaire_version_id);
+    }
+
+    public function test_management_identifies_a_private_publication_and_how_to_make_it_assignable(): void
+    {
+        [, , $professional, , $questionnaire] = $this->createScenario();
+        $old = $questionnaire->latestPublication();
+        $questionnaire->versions()->create(array_replace($old->getAttributes(), [
+            'number' => 2, 'audience' => 'private', 'snapshot' => ['title' => 'Versión privada', 'questions' => []], 'image_paths' => [],
+        ]));
+        $this->actingAs($professional)->get(route('professional.questionnaires.edit', $questionnaire))
+            ->assertOk()->assertSee('La versión vigente tiene audiencia privada.')
+            ->assertSee('Abrir configuración de publicación');
+    }
+
     public function test_professional_can_assign_questionnaire(): void
     {
         [, $child, $professional, , $questionnaire] =
@@ -79,7 +110,10 @@ class QuestionnaireAssignmentTest extends TestCase
                     'professional.questionnaires.assignments.store',
                     $questionnaire
                 ),
-                ['child_profile_id' => $child->id]
+                [
+                    'child_profile_id' => $child->id,
+                    'publication_revision' => $questionnaire->publicationRevision($questionnaire->latestPublication()),
+                ]
             )
             ->assertSessionHasNoErrors()
             ->assertRedirect(

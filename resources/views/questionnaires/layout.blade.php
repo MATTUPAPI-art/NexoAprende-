@@ -374,6 +374,7 @@
     </header>
 
     <main class="container">
+        @include('partials.consent-guard')
         @if (session('success'))
             <div class="success-message" role="status">
                 {{ session('success') }}

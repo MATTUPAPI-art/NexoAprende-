@@ -5,17 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Vista previa | Lúmina</title>
     @vite(['resources/css/questionnaire-builder.css', 'resources/js/questionnaire-preview.js'])
+    @vite(['resources/css/questionnaire-reading.css', 'resources/js/questionnaire-progress.js'])
 </head>
 <body>
-<main class="preview-page" id="questionnaire-preview">
-    <header class="builder-card title-card">
+<main class="preview-page questionnaire-reading" id="questionnaire-preview" data-questionnaire-reading>
+    <header class="reading-intro">
         <p class="section-label">Vista previa educativa</p>
-        <h1>{{ $snapshot['title'] }}</h1>
-        <p class="preview-copy">{{ $snapshot['description'] }}</p>
-        @if (filled($snapshot['instructions']))
-            <h2>Instrucciones</h2>
-            <p class="preview-copy">{{ $snapshot['instructions'] }}</p>
-        @endif
+        @include('questionnaires.reading-intro')
         <p class="preview-notice">
             Modo de prueba. Las respuestas permanecen en esta página.
             @if ($version)
@@ -29,6 +25,7 @@
             <a class="btn btn-secondary" href="{{ route('professional.questionnaires.versions.index', $questionnaire) }}">Historial</a>
         @endif
     </header>
+    @include('questionnaires.reading-progress')
 
     @forelse ($snapshot['questions'] as $question)
         @php
@@ -37,7 +34,7 @@
             $settings = $question['settings'] ?? [];
             $optional = !$question['required'];
         @endphp
-        <fieldset class="builder-card preview-question" data-type="{{ $type }}" data-required="{{ $optional ? 'false' : 'true' }}">
+        <fieldset class="builder-card preview-question reading-question" data-type="{{ $type }}" data-required="{{ $optional ? 'false' : 'true' }}" data-answer-group>
             <legend>{{ $loop->iteration }}. {{ $question['text'] }}
                 @unless ($optional)<span class="preview-required">Obligatoria</span>@endunless
             </legend>

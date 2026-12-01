@@ -111,6 +111,19 @@ class Questionnaire extends Model
         return $this->versions()->where('origin', QuestionnaireVersion::PUBLICATION)->latest('number')->first();
     }
 
+    public function assignmentBlockReason(?QuestionnaireVersion $publication, bool $versioning): ?string
+    {
+        return match (true) {
+            !$this->is_active => 'Las nuevas asignaciones están pausadas.',
+            !$versioning => null,
+            $this->archived_at !== null => 'La publicación está archivada.',
+            $publication === null => 'Todavía no hay una versión publicada.',
+            $publication->audience === self::VISIBILITY_PRIVATE => 'La versión vigente tiene audiencia privada.',
+            $publication->audience !== self::VISIBILITY_ASSIGNED => 'La audiencia de la versión vigente no admite asignaciones.',
+            default => null,
+        };
+    }
+
     public function publicationRevision(?QuestionnaireVersion $latest): string
     {
         return hash('sha256', json_encode([$this->id, $latest?->id, $this->archived_at?->toISOString()], JSON_THROW_ON_ERROR));

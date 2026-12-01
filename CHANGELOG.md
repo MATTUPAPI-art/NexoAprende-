@@ -1,5 +1,12 @@
 # Historial técnico de Lúmina
 
+## Bloque 03 · Subfase 1.9
+
+- El propietario aprobó las 31 comprobaciones originales y las cinco mejoras de usabilidad. La resolución y la vista previa comparten presentación y progreso local por pregunta. Pendiente revisión visual del ajuste.
+
+- Tras la revisión manual de 21 aprobadas, 2 fallidas y 8 pendientes, se aclaró la disponibilidad de asignaciones y se exige confirmar la versión publicada. Se añadió revalidación del consentimiento en vistas privadas y copia del identificador profesional con alternativa manual. Se ajustaron el perfil y los gráficos. Pendiente repetir los casos manuales seleccionados.
+- Validación integrada del panel y guía manual única. Ensayo aislado de 21 migraciones y 19 carreras en PostgreSQL. Se serializan cambios de consentimiento por perfil. Aplicadas las tres migraciones de desarrollo tras restauración aislada del respaldo emparejado. Checkpoint final pendiente de validación manual.
+
 ## Bloque 03 · Subfase 1.8
 
 - Dashboard y seguimiento con datos de perfiles autorizados. Asignación, retiro y finalización integrada con las tres actividades existentes. 211 pruebas PHP y 1441 aserciones. Pendientes validación manual y autorización del esquema en desarrollo.

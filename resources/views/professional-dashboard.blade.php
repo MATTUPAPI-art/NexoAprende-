@@ -301,6 +301,7 @@
     </header>
 
     <main class="container">
+        @include('partials.consent-guard')
         @if (session('success'))
             <div class="success-message">
                 {{ session('success') }}
@@ -343,12 +344,22 @@
 
         <section class="card">
             <h2>Sesiones completadas por actividad</h2>
+            @if ($activityCounts->isEmpty())
+                <p>Aún no hay sesiones completadas en los perfiles autorizados.</p>
+            @endif
             @php $maximum = max(1, (int) $activityCounts->max()); @endphp
-            @foreach ($activityCatalog as $code => $activity)
-                @php $count = (int) $activityCounts->get($code, 0); @endphp
-                <p id="sessions-{{ $code }}">{{ $activity['name'] }} · {{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}</p>
-                <meter min="0" max="{{ $maximum }}" value="{{ $count }}" aria-labelledby="sessions-{{ $code }}"></meter>
-            @endforeach
+            <ul style="list-style: none; padding: 0; display: grid; gap: .65rem">
+                @foreach ($activityCatalog as $code => $activity)
+                    @php $count = (int) $activityCounts->get($code, 0); @endphp
+                    <li>
+                        <span id="sessions-{{ $code }}">{{ $activity['name'] }} · {{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}</span>
+                        @unless ($activityCounts->isEmpty())
+                            <meter style="display: block; width: min(100%, 28rem); min-height: 1rem"
+                                min="0" max="{{ $maximum }}" value="{{ $count }}" aria-labelledby="sessions-{{ $code }}"></meter>
+                        @endunless
+                    </li>
+                @endforeach
+            </ul>
             @if ($pendingActivities !== null)
                 <p>Actividades asignadas pendientes: {{ $pendingActivities }}</p>
             @endif
@@ -358,7 +369,7 @@
             <section class="card">
                 <h2>Información profesional</h2>
                 @if ($professional->public_id)
-                    <p>Identificador público <code style="overflow-wrap: anywhere">{{ $professional->public_id }}</code></p>
+                    @include('partials.public-id')
                     <a href="{{ route('professional.profile.edit') }}">Editar perfil y gestionar verificación</a>
                 @endif
 
@@ -385,11 +396,11 @@
                         <dt>Estado de verificación</dt>
                         <dd>
                             @if ($professional->verified)
-                                <span class="status">
+                                <span class="profile-verification" data-verified="true">
                                     Perfil verificado
                                 </span>
                             @else
-                                <span class="status">
+                                <span class="profile-verification" data-verified="false">
                                     {{ $professional->verificationLabel() }}
                                 </span>
                             @endif

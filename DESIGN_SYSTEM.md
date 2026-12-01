@@ -34,9 +34,21 @@ La tarjeta seleccionada conserva su indicador visual y ofrece Duplicar, Eliminar
 
 ## Vista previa, publicación e historial
 
+La resolución y la vista previa comparten estructura de título, descripción e instrucciones, tarjetas y progreso por pregunta respondida. La resolución adapta escalas y estrellas a opciones de teclado con valores textuales. La revisión visual queda pendiente. Las fases 4 y 7 añadirán personalización por edades, avatares del catálogo, animación controlable y una experiencia educativa diferenciada. La fase 8 integra a Foxy cuando esté disponible la referencia aprobada.
+
 Vista previa abre otra pestaña, avisa que muestra el último borrador confirmado y ofrece regresar al editor. Las preguntas indican obligatoriedad con texto y agrupan opciones con una leyenda. Comprobar y Reiniciar actúan en la página de prueba. El historial abre versiones de solo lectura y distingue una captura de transición de una publicación.
 
 El builder muestra el estado actual por separado de la audiencia elegida. Publicar y Archivar piden confirmación, esperan la respuesta del servidor y ofrecen consultar el estado vigente ante un conflicto o una confirmación incierta. Quedan pendientes las comprobaciones de teclado, foco, contraste y tamaños de escritorio, tablet y 360 px en estas pantallas.
+
+## Perfil profesional y paneles
+
+El identificador existente se presenta como texto de solo lectura, con acción Copiar ID y confirmación textual. Si falla el portapapeles, se enfoca y selecciona el valor. Los campos usan etiquetas y alturas coherentes. La verificación tiene un estado legible. Los gráficos mantienen sus valores textuales y muestran un estado vacío cuando corresponde.
+
+En la fase 7, reorganizar los paneles profesional, tutor y estudiante con navegación visible, accesos rápidos, menos pasos y una identidad común. La ficha profesional debe dar prioridad a identidad, especialidad, experiencia y verificación. La foto será opcional, con avatar predeterminado, previsualización o recorte, sustitución y eliminación. Proponer primero referencia nullable al archivo, procesamiento privado y seguro sin metadatos, autorización de lectura y ciclo de reemplazo y borrado. Someter cualquier migración, dependencia o cambio de acceso a revisión antes de implementar.
+
+## Personalización del estudiante
+
+En la fase 4, diseñar panel propio con acceso supervisado según autenticación y consentimiento, diferenciado para 5–8, 9–13 y 14–18 años. Integrar juegos, etapas, niveles, progreso y logros según las fases 5 y 6. El catálogo de avatares incluye animales, héroes originales, princesas, robots, exploradores, fantasía, deportes y diseños juveniles, elegibles sin restricciones de género. El servidor acepta solo identificadores del catálogo. Los avatares infantiles se eligen del catálogo, que usa recursos originales o de licencia compatible. Incorporar Foxy en la fase 8 según la referencia aprobada y prever el paso a control y consentimiento propios al cumplir 18 años.
 
 ## Alcance de lenguaje
 Acompañamiento educativo, no diagnóstico. Ejemplo: “Completó 8 aciertos y 2 errores en 94 segundos”. No inferir condiciones, no comparar niños mediante rankings, no prometer tratamiento. Usar ejemplos ficticios y evitar nombres reales en capturas.

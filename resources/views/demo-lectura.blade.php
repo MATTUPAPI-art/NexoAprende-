@@ -472,6 +472,7 @@
     </header>
 
     <main class="container">
+        @if ($activityAssignmentId ?? null) @include('partials.consent-guard') @endif
         <section class="hero">
             <div>
                 <p class="eyebrow">Lectura · Nivel 1</p>
