@@ -234,7 +234,7 @@ class QuestionnaireController extends Controller
         $images = app(QuestionnaireImageService::class);
 
         foreach ($paths as $path) {
-            $images->delete($path);
+            $images->deleteIfUnreferenced($path);
         }
     });
 });

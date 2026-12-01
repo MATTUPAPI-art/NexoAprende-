@@ -32,11 +32,12 @@ class QuestionOptionImageControllerTest extends TestCase
                 [
                     'image' => UploadedFile::fake()
                         ->image('animal.jpg', 1920, 1080),
+                    'revision' => $question->fresh()->editorRevision(),
                 ]
             )
             ->assertCreated()
             ->assertJsonPath('option_id', $option->id)
-            ->assertJsonStructure(['image_url']);
+            ->assertJsonStructure(['image_url', 'revision']);
 
         $path = $option->fresh()->image_path;
 
@@ -124,7 +125,8 @@ class QuestionOptionImageControllerTest extends TestCase
             ->deleteJson(
                 $this->imageRoute(
                     'destroy', $questionnaire, $question, $option
-                )
+                ),
+                ['revision' => $question->fresh()->editorRevision()],
             )
             ->assertOk()
             ->assertJsonPath('image_url', null);
@@ -246,6 +248,7 @@ class QuestionOptionImageControllerTest extends TestCase
                             'invalid.jpg',
                             'Not an image.'
                         ),
+                    'revision' => $question->fresh()->editorRevision(),
                 ]
             )
             ->assertUnprocessable()
@@ -311,6 +314,69 @@ class QuestionOptionImageControllerTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_image_revision_coordinates_with_autosave_and_rejects_stale_media_mutations(): void
+    {
+        $this->withoutVite();
+        [$professional, $questionnaire, $question, $option] = $this->createScenario();
+        $second = $question->options()->create(['option_text' => 'Segunda opción', 'position' => 2]);
+        $initial = $question->fresh()->editorRevision();
+        $url = $this->imageRoute('store', $questionnaire, $question, $option);
+        $updateUrl = route('professional.questionnaires.questions.update', [$questionnaire, $question]);
+        $this->actingAs($professional);
+
+        $this->deleteJson($url)->assertUnprocessable()->assertJsonValidationErrors('revision');
+        $upload = $this->post($url, [
+            'revision' => $initial,
+            'image' => UploadedFile::fake()->image('private-original.jpg'),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('option_id', $option->id);
+        $afterUpload = $upload->json('revision');
+        $path = $option->fresh()->image_path;
+        $this->assertNotSame($initial, $afterUpload);
+        $this->assertSame($afterUpload, $question->fresh()->editorRevision());
+        $this->assertSame(hash('sha256', $path), $upload->json('image_version'));
+
+        $this->deleteJson($url, ['revision' => $initial])->assertConflict();
+        $this->post($url, [
+            'revision' => $initial,
+            'image' => UploadedFile::fake()->image('stale.png'),
+        ], ['Accept' => 'application/json'])->assertConflict();
+        $this->assertSame([$path], Storage::disk('local')->allFiles());
+
+        $payload = [
+            'question_text' => 'Pregunta editada',
+            'question_type' => 'image_choice',
+            'options' => ['Texto editado', 'Segunda opción'],
+            'option_ids' => [$option->id, $second->id],
+        ];
+        $this->putJson($updateUrl, [...$payload, 'revision' => $initial])->assertConflict();
+        $save = $this->putJson($updateUrl, [...$payload, 'revision' => $afterUpload])
+            ->assertOk()
+            ->assertJsonPath('question.options.0.id', $option->id)
+            ->assertJsonPath('media.options.'.$option->id, hash('sha256', $path))
+            ->assertJsonMissingPath('question.image_path')
+            ->assertJsonMissingPath('question.options.0.image_path');
+        $this->assertSame($path, $option->fresh()->image_path);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get(route('professional.questionnaires.builder', $questionnaire))
+            ->assertOk()
+            ->assertSee('src="'.$url.'"', false)
+            ->assertDontSee($path);
+
+        $this->post($url, [
+            'revision' => $afterUpload,
+            'image' => UploadedFile::fake()->image('stale-after-option-edit.png'),
+        ], ['Accept' => 'application/json'])->assertConflict();
+        $this->deleteJson($url, ['revision' => $afterUpload])->assertConflict();
+        $this->assertSame([$path], Storage::disk('local')->allFiles());
+        $this->assertSame($path, $option->fresh()->image_path);
+        $delete = $this->deleteJson($url, ['revision' => $save->json('revision')])->assertOk()
+            ->assertJsonPath('image_url', null)
+            ->assertJsonPath('image_version', null);
+        $this->assertSame($question->fresh()->editorRevision(), $delete->json('revision'));
+        $this->assertNull($option->fresh()->image_path);
+        Storage::disk('local')->assertMissing($path);
+    }
+
     private function uploadImage(
         $professional,
         $questionnaire,
@@ -323,6 +389,7 @@ class QuestionOptionImageControllerTest extends TestCase
                     'store', $questionnaire, $question, $option
                 ),
                 [
+                    'revision' => $question->fresh()->editorRevision(),
                     'image' => UploadedFile::fake()
                         ->image('option.jpg', 800, 600),
                 ]

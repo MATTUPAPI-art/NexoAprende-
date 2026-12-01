@@ -89,6 +89,7 @@ class QuestionnaireBuilderTest extends TestCase
         $tutor = User::factory()->tutor()->create();
         $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 10]);
         $child->professionals()->attach($questionnaire->professional_profile_id);
+        $revisionBeforeAssignment = $question->fresh()->editorRevision();
 
         $this->actingAs($owner)->post($this->url('assignments.store', $questionnaire), [
             'child_profile_id' => $child->id,
@@ -103,7 +104,7 @@ class QuestionnaireBuilderTest extends TestCase
         $this->postJson($this->url('questions.store', $questionnaire), $payload)
             ->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
         $this->putJson($this->url('questions.update', $questionnaire, $question), [
-            ...$payload, 'revision' => $question->editorRevision(),
+            ...$payload, 'revision' => $revisionBeforeAssignment,
         ])->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
         $this->deleteJson($this->url('questions.destroy', $questionnaire, $question))
             ->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
@@ -116,10 +117,14 @@ class QuestionnaireBuilderTest extends TestCase
             $this->url('questions.image.store', $questionnaire, $question),
             $this->url('questions.options.image.store', $questionnaire, $question, $option),
         ] as $imageUrl) {
-            $this->post($imageUrl, ['image' => UploadedFile::fake()->image('sustituto.png')], [
+            $this->post($imageUrl, [
+                'image' => UploadedFile::fake()->image('sustituto.png'),
+                'revision' => $revisionBeforeAssignment,
+            ], [
                 'Accept' => 'application/json',
             ])->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
-            $this->deleteJson($imageUrl)->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
+            $this->deleteJson($imageUrl, ['revision' => $revisionBeforeAssignment])
+                ->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
             $this->get($imageUrl)->assertOk();
         }
 
@@ -150,10 +155,11 @@ class QuestionnaireBuilderTest extends TestCase
         $firstResponse = $this->actingAs($owner)->putJson($url, $payload)->assertOk();
         $newId = $firstResponse->json('question.options.2.id');
         $this->assertIsInt($newId);
-        $this->putJson($url, $payload)->assertOk()
+        $this->putJson($url, $payload)->assertConflict();
+        $this->putJson($url, [...$payload, 'reconcile' => true])->assertOk()
             ->assertJsonPath('question.options.2.id', $newId)
             ->assertJsonPath('revision', $firstResponse->json('revision'));
-        $this->putJson($url, [...$payload, 'question_text' => 'Edición de otra pestaña'])
+        $this->putJson($url, [...$payload, 'reconcile' => true, 'question_text' => 'Edición de otra pestaña'])
             ->assertConflict();
         $this->deleteJson($this->url('questions.destroy', $questionnaire, $question), [
             'revision' => $payload['revision'],

@@ -345,6 +345,58 @@ textarea:focus-visible {
     margin-top: 10px;
 }
 
+.editor-image-control {
+    min-width: 0;
+    margin-top: 12px;
+}
+
+.image-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.image-action {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--primary-dark);
+    font-size: 13px;
+    text-align: left;
+}
+
+.image-action-danger,
+.image-status[data-error="true"] {
+    color: #911b16;
+}
+
+.image-action:focus-visible {
+    outline: 2px solid var(--primary-dark);
+    outline-offset: 2px;
+}
+
+.image-status {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.image-progress {
+    display: block;
+    width: min(100%, 260px);
+    margin-top: 6px;
+    accent-color: var(--primary);
+}
+
+.editor-image-control .option-image,
+.editor-image-control .question-image {
+    margin: 0 0 8px;
+}
+
 .answer-placeholder {
     margin-top: 20px;
     padding: 14px 0;

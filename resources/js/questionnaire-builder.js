@@ -1,3 +1,5 @@
+import { sendImageRequest } from './questionnaire-image-editor.js';
+
 document.addEventListener('DOMContentLoaded', () => {
     const builder = document.querySelector('#questionnaire-builder');
 
@@ -7,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.querySelector('#questions-container');
     const addButton = document.querySelector('#add-question-button');
     const toolbarAddButton = document.querySelector('#toolbar-add-question');
+    const toolbarImageButton = document.querySelector('#toolbar-question-image');
     const counter = document.querySelector('#question-counter');
     const status = document.querySelector('.save-status');
 
@@ -43,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let creationError = '';
     let csrfNeedsRefresh = false;
     let contentLocked = false;
+    let selectedState = null;
 
     function usesOptions(type) {
         return choiceTypes.includes(type);
@@ -92,6 +96,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function refreshSaveStatus() {
         const items = [...states.values()];
 
+        if (items.some(state => state.mediaBusy)) {
+            setStatus('Guardando imagen…', 'saving');
+            return;
+        }
+
         if (isCreating || items.some(state => state.saving)) {
             setStatus('Guardando cambios...', 'saving');
             return;
@@ -115,6 +124,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        if (items.some(state => state.mediaUnconfirmed)) {
+            setStatus('Hay un cambio de imagen sin confirmar', 'error');
+            return;
+        }
+
+        if (items.some(state => state.conflict)) {
+            setStatus('Hay un conflicto de edición. Revisa la versión actual.', 'error');
+            return;
+        }
+
         if (items.some(state => state.error)) {
             setStatus('Hay cambios sin guardar', 'error');
             return;
@@ -129,6 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function selectQuestion(card) {
+        selectedState = states.get(card.dataset.questionId) ?? null;
+        refreshImageToolbar();
         container.querySelectorAll('.question-card')
             .forEach(item => {
                 item.classList.toggle(
@@ -136,6 +157,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     item === card
                 );
             });
+    }
+
+    function validImageVersion(version) {
+        return version === null || (typeof version === 'string' && /^[a-f0-9]{64}$/.test(version));
+    }
+
+    function refreshImageToolbar() {
+        toolbarImageButton.disabled = !selectedState || imageBlocked(selectedState);
+    }
+
+    function imageBlocked(state) {
+        return contentLocked || state.conflict || state.saving ||
+            Boolean(state.pendingSave) || state.mediaBusy || state.mediaUnconfirmed;
     }
 
     function updateCounter() {
@@ -181,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshSaveStatus();
     }
 
-    async function request(url, method, payload) {
+    async function refreshCsrfToken() {
         if (csrfNeedsRefresh) {
             const page = await fetch(window.location.href, {
                 credentials: 'same-origin',
@@ -198,6 +232,10 @@ document.addEventListener('DOMContentLoaded', () => {
             csrfNeedsRefresh = false;
         }
 
+    }
+
+    async function request(url, method, payload) {
+        await refreshCsrfToken();
         let response;
         try {
             response = await fetch(url, {
@@ -254,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function scheduleSave(state, delay = 900) {
-        if (contentLocked || state.conflict) return;
+        if (contentLocked || state.conflict || state.mediaBusy || state.mediaUnconfirmed) return;
         clearTimeout(state.timer);
 
         state.dirty = true;
@@ -272,24 +310,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function setStructuralLock(state, locked) {
-        const readOnly = state.conflict || contentLocked;
+        const readOnly = state.conflict || contentLocked || state.mediaBusy || state.mediaUnconfirmed;
         const blocked = locked || Boolean(state.pendingSave) || readOnly;
         state.typeSelect.disabled = blocked;
         state.textarea.readOnly = readOnly;
         state.required.disabled = readOnly;
         state.answerArea.querySelectorAll('input').forEach(node => { node.readOnly = readOnly; });
         state.answerArea.querySelectorAll('select').forEach(node => { node.disabled = readOnly; });
-        if (readOnly) state.retryButton.hidden = true;
+        state.retryButton.hidden = !state.error || readOnly;
+        state.recoveryLink.hidden = !(state.conflict || state.mediaUnconfirmed);
 
         state.answerArea
             .querySelectorAll('button')
             .forEach(node => {
                 node.disabled = blocked || node.dataset.limit === 'true';
             });
+        if (state.questionImage) state.questionImage.setDisabled(imageBlocked(state));
+        refreshImageToolbar();
     }
 
     async function persistQuestion(state) {
-        if (state.saving || !state.dirty || state.conflict || contentLocked) return;
+        if (state.saving || !state.dirty || state.conflict || contentLocked || state.mediaUnconfirmed) return;
 
         const text = state.textarea.value.trim();
 
@@ -315,6 +356,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const options = usesOptions(state.type) ? state.options.slice() : [];
+        const reconcile = Boolean(state.pendingSave);
         const attempt = state.pendingSave ?? {
             version: state.version,
             options,
@@ -336,26 +378,30 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshSaveStatus();
 
         try {
-            const { question, revision } = await request(
+            const { question, revision, media } = await request(
                 state.updateUrl,
                 'PUT',
-                attempt.payload
+                reconcile ? { ...attempt.payload, reconcile: true } : attempt.payload
             );
 
             const serverOptions = question.options;
-            if (String(question.id) !== state.id ||
+            if (String(question.id) !== state.id || !media || !validImageVersion(media.question) ||
+                !media.options ||
                 question.question_type !== attempt.payload.question_type ||
                 question.is_required !== attempt.payload.is_required ||
                 serverOptions.length !== attempt.options.length ||
                 serverOptions.some((option, index) =>
                     !Number.isSafeInteger(option.id) ||
+                    !validImageVersion(media.options[option.id]) ||
                     (attempt.options[index].id !== null && option.id !== attempt.options[index].id))) {
                 throw Object.assign(new Error('No se pudieron confirmar las opciones guardadas.'), { uncertain: true });
             }
 
             attempt.options.forEach((option, index) => {
                 option.id = serverOptions[index].id;
+                syncImage(state, option, option, media.options[option.id], option.imageControl);
             });
+            syncImage(state, state, null, media.question, state.questionImage);
 
             state.revision = revision;
             state.pendingSave = null;
@@ -402,6 +448,182 @@ document.addEventListener('DOMContentLoaded', () => {
             ) {
                 persistQuestion(state);
             }
+        }
+    }
+
+    function imageUrl(state, option) {
+        return (option ? builder.dataset.optionImageUrl : builder.dataset.questionImageUrl)
+            .replace('__question__', state.id)
+            .replace('__option__', String(option?.id));
+    }
+
+    function syncImage(state, target, option, version, view) {
+        const url = version ? `${imageUrl(state, option)}?v=${version}` : null;
+        if (url !== target.imageUrl) {
+            target.imageUrl = url;
+            view?.update();
+        }
+    }
+
+    function imageControl(state, target, label, option = null) {
+        const group = element('div', 'editor-image-control');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', label);
+
+        const image = element('img', option ? 'option-image' : 'question-image');
+        image.alt = option ? `Imagen de ${label.toLowerCase()}` : 'Imagen de apoyo de la pregunta';
+        image.hidden = true;
+        image.loading = 'lazy';
+        const input = element('input');
+        input.type = 'file';
+        input.accept = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
+        input.hidden = true;
+        input.setAttribute('aria-label', `Seleccionar imagen para ${label.toLowerCase()}`);
+
+        const statusText = element('p', 'image-status');
+        statusText.id = `image-status-${state.id}-${label.replace(/[^0-9]/g, '') || 'question'}`;
+        statusText.setAttribute('role', 'status');
+        const progress = element('progress', 'image-progress');
+        progress.max = 1;
+        progress.hidden = true;
+        progress.setAttribute('aria-label', `Estado de carga de ${label.toLowerCase()}`);
+        const choose = button('Agregar imagen', 'image-action', () => input.click());
+        const remove = button('Eliminar imagen', 'image-action image-action-danger', () => {
+            if (imageBlocked(state)) return;
+            if (window.confirm(`¿Eliminar la imagen de ${label.toLowerCase()}?`)) {
+                changeImage(state, target, option, null, view);
+            }
+        });
+        for (const control of [choose, remove]) {
+            control.setAttribute('aria-describedby', statusText.id);
+        }
+        remove.setAttribute('aria-label', `Eliminar imagen de ${label.toLowerCase()}`);
+
+        const view = {
+            element: group,
+            choose,
+            open: () => input.click(),
+            setDisabled(disabled) {
+                choose.disabled = disabled;
+                remove.disabled = disabled;
+                input.disabled = disabled;
+            },
+            preview(url) {
+                image.hidden = !url;
+                if (url && image.getAttribute('src') !== url) image.src = url;
+                if (!url) image.removeAttribute('src');
+            },
+            update() {
+                this.preview(target.imageUrl);
+                choose.textContent = target.imageUrl ? 'Reemplazar imagen' : 'Agregar imagen';
+                choose.setAttribute('aria-label', `${choose.textContent} de ${label.toLowerCase()}`);
+                remove.hidden = !target.imageUrl;
+            },
+            message(text, error = false) {
+                statusText.textContent = text;
+                statusText.dataset.error = String(error);
+            },
+            progress(value) {
+                progress.hidden = value === null;
+                if (typeof value === 'number') progress.value = value;
+                else progress.removeAttribute('value');
+            },
+        };
+
+        input.addEventListener('change', () => {
+            const file = input.files[0];
+            input.value = '';
+            if (file) changeImage(state, target, option, file, view);
+        });
+
+        const actions = element('div', 'image-actions');
+        actions.append(choose, remove);
+        group.append(image, input, actions, progress, statusText);
+        view.update();
+        view.message('JPG, PNG o WebP estático · Hasta 5 MB');
+        return view;
+    }
+
+    async function changeImage(state, target, option, file, view) {
+        if (imageBlocked(state)) {
+            if (state.saving) view.message('Espera a que se guarde la pregunta y selecciona el archivo otra vez.', true);
+            return;
+        }
+        if (file && file.size > 5 * 1024 * 1024) {
+            view.message('La imagen supera los 5 MB.', true);
+            return;
+        }
+        if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) &&
+            (file.type || !/\.(jpe?g|png|webp)$/i.test(file.name))) {
+            view.message('Selecciona un archivo JPG, PNG o WebP.', true);
+            return;
+        }
+
+        state.mediaBusy = true;
+        setStructuralLock(state, true);
+        refreshSaveStatus();
+        clearTimeout(state.timer);
+        state.timer = null;
+
+        let temporaryUrl;
+        try {
+            if (state.dirty) {
+                view.message('Guardando la pregunta antes de cambiar su imagen…');
+                await persistQuestion(state);
+            }
+            if (state.dirty || state.conflict || contentLocked ||
+                (option && (!state.options.includes(option) || !Number.isSafeInteger(option.id)))) {
+                view.message(state.conflict
+                    ? 'La imagen no se envió porque la pregunta cambió en otra sesión.'
+                    : 'Corrige o reintenta el guardado de la pregunta antes de cambiar su imagen.', true);
+                return;
+            }
+
+            await refreshCsrfToken();
+            const url = imageUrl(state, option);
+
+            if (file) {
+                temporaryUrl = URL.createObjectURL(file);
+                view.preview(temporaryUrl);
+                view.progress(undefined);
+            }
+            view.message(file ? 'Subiendo imagen…' : 'Eliminando imagen…');
+            const result = await sendImageRequest(url, file ? 'POST' : 'DELETE', state.revision, file, csrfToken, progress => {
+                view.progress(progress);
+                view.message(progress < 1 ? `Subiendo imagen · ${Math.round(progress * 100)} %` : 'Procesando imagen…');
+            });
+            if (String(result.question_id) !== state.id || (option && result.option_id !== option.id) ||
+                (file ? result.image_url !== url || !/^[a-f0-9]{64}$/.test(result.image_version ?? '')
+                    : result.image_url !== null || result.image_version !== null)) {
+                throw Object.assign(new Error('No se confirmó el cambio de imagen. Recarga para verificarlo.'), { uncertain: true });
+            }
+
+            state.revision = result.revision;
+            syncImage(state, target, option, result.image_version, view);
+            view.message(file ? 'Imagen guardada.' : 'Imagen eliminada.');
+        } catch (error) {
+            if (error.status === 401 || error.status === 419) csrfNeedsRefresh = true;
+            if (error.errors?.questionnaire) contentLocked = true;
+            if ([404, 409].includes(error.status) || error.errors?.revision) {
+                state.conflict = true;
+            } else if (error.uncertain) {
+                state.mediaUnconfirmed = true;
+            }
+            view.message(error.message, true);
+        } finally {
+            view.update();
+            view.progress(null);
+            if (temporaryUrl) URL.revokeObjectURL(temporaryUrl);
+            state.mediaBusy = false;
+            if (contentLocked) {
+                addButton.disabled = true;
+                toolbarAddButton.disabled = true;
+                states.forEach(item => setStructuralLock(item, item.saving));
+            } else {
+                setStructuralLock(state, false);
+            }
+            refreshSaveStatus();
+            if (!view.choose.disabled && document.activeElement === document.body) view.choose.focus();
         }
     }
 
@@ -454,15 +676,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             content.append(input);
 
-            if (option.imageUrl) {
-                const image = element('img', 'option-image');
-
-                image.src = option.imageUrl;
-                image.alt = option.text;
-                image.loading = 'lazy';
-
-                content.append(image);
-            }
+            option.imageControl = imageControl(state, option, `Opción ${index + 1}`, option);
+            content.append(option.imageControl.element);
 
             const removeButton = button(
                 '×',
@@ -538,16 +753,6 @@ document.addEventListener('DOMContentLoaded', () => {
             area.append(notice);
         }
 
-        if (state.type === 'image_choice') {
-            area.append(
-                element(
-                    'p',
-                    'builder-help',
-                    'La carga de nuevas imágenes se habilitará '
-                    + 'en el siguiente paso.'
-                )
-            );
-        }
     }
 
     function settingsSelect(
@@ -862,6 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
         errorElement.setAttribute('role', 'alert');
 
         const footer = card.querySelector('.question-footer');
+        const initialQuestionImage = card.querySelector('.question-image');
 
         const state = {
             id,
@@ -878,6 +1084,9 @@ document.addEventListener('DOMContentLoaded', () => {
             revision: card.dataset.revision,
             pendingSave: null,
             conflict: false,
+            mediaBusy: false,
+            mediaUnconfirmed: false,
+            imageUrl: initialQuestionImage?.getAttribute('src') ?? null,
 
             settings:
                 existingSettings ??
@@ -907,11 +1116,21 @@ document.addEventListener('DOMContentLoaded', () => {
         retryButton.hidden = true;
 
         state.retryButton = retryButton;
+        const recoveryLink = element('a', 'btn btn-secondary', 'Abrir versión actual en otra pestaña');
+        recoveryLink.href = window.location.href;
+        recoveryLink.target = '_blank';
+        recoveryLink.rel = 'noopener';
+        recoveryLink.hidden = true;
+        state.recoveryLink = recoveryLink;
+        state.questionImage = imageControl(state, state, 'Pregunta');
+        initialQuestionImage?.remove();
 
         footer.before(
+            state.questionImage.element,
             answerArea,
             errorElement,
-            retryButton
+            retryButton,
+            recoveryLink
         );
 
         states.set(id, state);
@@ -1111,7 +1330,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('beforeunload', event => {
         const hasPendingChanges = [...states.values()]
-            .some(state => state.dirty || state.saving);
+            .some(state => state.dirty || state.saving || state.mediaBusy);
 
         if (hasPendingChanges || isCreating) {
             event.preventDefault();
@@ -1125,6 +1344,10 @@ document.addEventListener('DOMContentLoaded', () => {
         'click',
         createQuestion
     );
+
+    toolbarImageButton.addEventListener('click', () => {
+        if (selectedState && !imageBlocked(selectedState)) selectedState.questionImage.open();
+    });
 
     const firstQuestion = container.querySelector('.question-card');
 

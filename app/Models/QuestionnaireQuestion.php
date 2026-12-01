@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class QuestionnaireQuestion extends Model
 {
+    protected $hidden = ['image_path'];
+
     public const TYPE_WRITTEN = 'written';
 
     public const TYPE_LONG_TEXT = 'long_text';

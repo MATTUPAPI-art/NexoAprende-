@@ -230,4 +230,82 @@ class QuestionnaireImageServiceTest extends TestCase
 
         $this->service->store($file);
     }
+
+    public function test_jpeg_orientation_is_applied_and_metadata_is_not_copied(): void
+    {
+        $image = imagecreatetruecolor(80, 40);
+        imagefilledrectangle($image, 0, 0, 39, 39, 0xE52020);
+        imagefilledrectangle($image, 40, 0, 79, 39, 0x2040E5);
+
+        foreach ([2, 6] as $orientation) {
+            // A minimal little-endian TIFF IFD with the orientation tag.
+            $tiff = 'II'.pack('vV', 42, 8).pack('v', 1)
+                .pack('vvVvvV', 0x0112, 3, 1, $orientation, 0, 0);
+            $metadata = "Exif\0\0".$tiff;
+            $original = $this->encodeFixture($image, 'jpeg');
+            $withExif = substr($original, 0, 2)."\xFF\xE1"
+                .pack('n', strlen($metadata) + 2).$metadata.substr($original, 2);
+
+            $path = $this->service->store(UploadedFile::fake()->createWithContent('orientation.jpg', $withExif));
+            $output = Storage::disk('local')->get($path);
+            $this->assertStringNotContainsString('Exif', $output);
+            $optimized = imagecreatefromstring($output);
+            if ($orientation === 6) {
+                $this->assertSame([40, 80], [imagesx($optimized), imagesy($optimized)]);
+                $top = imagecolorsforindex($optimized, imagecolorat($optimized, 20, 10));
+                $bottom = imagecolorsforindex($optimized, imagecolorat($optimized, 20, 70));
+                $this->assertGreaterThan($top['blue'], $top['red']);
+                $this->assertGreaterThan($bottom['red'], $bottom['blue']);
+            } else {
+                $this->assertSame([80, 40], [imagesx($optimized), imagesy($optimized)]);
+                $left = imagecolorsforindex($optimized, imagecolorat($optimized, 10, 20));
+                $this->assertGreaterThan($left['red'], $left['blue']);
+            }
+        }
+    }
+
+    public function test_animated_png_and_webp_are_explicitly_rejected(): void
+    {
+        $image = imagecreatetruecolor(20, 20);
+        $png = $this->encodeFixture($image, 'png');
+        $animation = 'acTL'.pack('NN', 1, 0);
+        $animatedPng = substr($png, 0, 33).pack('N', 8).$animation
+            .pack('N', crc32($animation)).substr($png, 33);
+
+        $webp = $this->encodeFixture($image, 'webp');
+        $chunks = "VP8X".pack('V', 10)."\x02\0\0\0\x13\0\0\x13\0\0".substr($webp, 12);
+        $animatedWebp = 'RIFF'.pack('V', strlen($chunks) + 4).'WEBP'.$chunks;
+
+        foreach (['animated.png' => $animatedPng, 'animated.webp' => $animatedWebp] as $name => $bytes) {
+            try {
+                $this->service->store(UploadedFile::fake()->createWithContent($name, $bytes));
+                $this->fail('La imagen animada fue aceptada.');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString('animadas', $exception->errors()['image'][0]);
+            }
+        }
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_truncated_jpeg_with_valid_header_is_rejected(): void
+    {
+        $jpeg = $this->encodeFixture(imagecreatetruecolor(20, 20), 'jpeg');
+        $truncated = UploadedFile::fake()->createWithContent('truncated.jpg', substr($jpeg, 0, -2));
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('El archivo JPEG está incompleto o dañado.');
+        $this->service->store($truncated);
+    }
+
+    private function encodeFixture(\GdImage $image, string $format): string
+    {
+        ob_start();
+        match ($format) {
+            'jpeg' => imagejpeg($image),
+            'png' => imagepng($image),
+            'webp' => imagewebp($image),
+        };
+
+        return ob_get_clean();
+    }
 }

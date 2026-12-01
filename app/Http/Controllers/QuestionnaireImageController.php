@@ -7,10 +7,8 @@ use App\Models\QuestionnaireQuestion;
 use App\Services\QuestionnaireImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class QuestionnaireImageController extends Controller
 {
@@ -29,44 +27,13 @@ class QuestionnaireImageController extends Controller
         $parent = $this->ownedQuestionnaire($request, $questionnaire);
         $question = $this->ownedQuestion($parent, $question);
 
-        $request->validate([
-            'image' => [
-                'required',
-                'file',
-                'mimes:jpg,jpeg,png,webp',
-                'max:5120',
-            ],
-        ]);
-
-        $newPath = null;
-
-        try {
-            $previousPath = DB::transaction(
-                function () use ($parent, $question, $request, &$newPath) {
-                    $parent->lockForMutation()->assertContentEditable();
-                    $lockedQuestion = QuestionnaireQuestion::query()
-                        ->lockForUpdate()
-                        ->findOrFail($question->id);
-
-                    $previousPath = $lockedQuestion->image_path;
-                    $newPath = $this->images->store($request->file('image'));
-
-                    $lockedQuestion->update([
-                        'image_path' => $newPath,
-                    ]);
-
-                    return $previousPath;
-                }
-            );
-        } catch (Throwable $exception) {
-            $this->images->delete($newPath);
-
-            throw $exception;
-        }
-
-        $this->images->delete($previousPath);
+        $result = $this->images->change(
+            $parent, $question->id, null, $request->input('revision'), $this->images->uploadedImage($request),
+        );
 
         return response()->json([
+            'question_id' => $question->id,
+            ...$result,
             'message' => 'Imagen guardada correctamente.',
             'image_url' => route(
                 'professional.questionnaires.questions.image.show',
@@ -120,26 +87,13 @@ class QuestionnaireImageController extends Controller
         $parent = $this->ownedQuestionnaire($request, $questionnaire);
         $question = $this->ownedQuestion($parent, $question);
 
-        $previousPath = DB::transaction(
-            function () use ($parent, $question) {
-                $parent->lockForMutation()->assertContentEditable();
-                $lockedQuestion = QuestionnaireQuestion::query()
-                    ->lockForUpdate()
-                    ->findOrFail($question->id);
-
-                $previousPath = $lockedQuestion->image_path;
-
-                $lockedQuestion->update([
-                    'image_path' => null,
-                ]);
-
-                return $previousPath;
-            }
+        $result = $this->images->change(
+            $parent, $question->id, null, $request->input('revision'), null,
         );
 
-        $this->images->delete($previousPath);
-
         return response()->json([
+            'question_id' => $question->id,
+            ...$result,
             'message' => 'Imagen eliminada correctamente.',
             'image_url' => null,
         ]);

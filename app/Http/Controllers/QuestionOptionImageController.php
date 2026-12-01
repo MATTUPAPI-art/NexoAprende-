@@ -7,10 +7,8 @@ use App\Models\Questionnaire;
 use App\Services\QuestionnaireImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class QuestionOptionImageController extends Controller
 {
@@ -30,44 +28,13 @@ class QuestionOptionImageController extends Controller
         $parent = $this->ownedQuestionnaire($request, $questionnaire);
         $ownedOption = $this->ownedOption($parent, $question, $option);
 
-        $request->validate([
-            'image' => [
-                'required',
-                'file',
-                'mimes:jpg,jpeg,png,webp',
-                'max:5120',
-            ],
-        ]);
-
-        $newPath = null;
-
-        try {
-            $previousPath = DB::transaction(
-                function () use ($parent, $ownedOption, $request, &$newPath) {
-                    $parent->lockForMutation()->assertContentEditable();
-                    $lockedOption = QuestionOption::query()
-                        ->lockForUpdate()
-                        ->findOrFail($ownedOption->id);
-
-                    $previousPath = $lockedOption->image_path;
-                    $newPath = $this->images->store($request->file('image'));
-
-                    $lockedOption->update([
-                        'image_path' => $newPath,
-                    ]);
-
-                    return $previousPath;
-                }
-            );
-        } catch (Throwable $exception) {
-            $this->images->delete($newPath);
-
-            throw $exception;
-        }
-
-        $this->images->delete($previousPath);
+        $result = $this->images->change(
+            $parent, $question, $ownedOption->id, $request->input('revision'), $this->images->uploadedImage($request),
+        );
 
         return response()->json([
+            'question_id' => $question,
+            ...$result,
             'message' => 'Imagen de opción guardada correctamente.',
             'option_id' => $ownedOption->id,
             'image_url' => route(
@@ -128,26 +95,13 @@ class QuestionOptionImageController extends Controller
         $parent = $this->ownedQuestionnaire($request, $questionnaire);
         $ownedOption = $this->ownedOption($parent, $question, $option);
 
-        $previousPath = DB::transaction(
-            function () use ($parent, $ownedOption) {
-                $parent->lockForMutation()->assertContentEditable();
-                $lockedOption = QuestionOption::query()
-                    ->lockForUpdate()
-                    ->findOrFail($ownedOption->id);
-
-                $previousPath = $lockedOption->image_path;
-
-                $lockedOption->update([
-                    'image_path' => null,
-                ]);
-
-                return $previousPath;
-            }
+        $result = $this->images->change(
+            $parent, $question, $ownedOption->id, $request->input('revision'), null,
         );
 
-        $this->images->delete($previousPath);
-
         return response()->json([
+            'question_id' => $question,
+            ...$result,
             'message' => 'Imagen de opción eliminada correctamente.',
             'option_id' => $ownedOption->id,
             'image_url' => null,

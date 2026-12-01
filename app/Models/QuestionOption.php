@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class QuestionOption extends Model
 {
+    protected $hidden = ['image_path'];
+
     public function question(): BelongsTo
     {
         return $this->belongsTo(

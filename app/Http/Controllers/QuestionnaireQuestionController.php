@@ -68,6 +68,7 @@ class QuestionnaireQuestionController extends Controller
             'message' => 'Pregunta agregada correctamente.',
             'question' => $question,
             'revision' => $question->editorRevision(),
+            'media' => $this->editorMedia($question),
         ], 201);
     }
 
@@ -118,8 +119,10 @@ class QuestionnaireQuestionController extends Controller
         ];
 
         if (!hash_equals($question->editorRevision(), $revision)) {
-            // An unacknowledged save can be confirmed without applying it again.
-            if ($this->matchesEditorContent($question, $attributes, $validated['options'])) {
+            // Only an explicit retry may acknowledge an already applied save.
+            // A fresh request must not adopt the revision of another tab's changes.
+            if ($request->isJson() && $request->input('reconcile') === true &&
+                $this->matchesEditorContent($question, $attributes, $validated['options'])) {
                 return $question;
             }
 
@@ -140,6 +143,7 @@ class QuestionnaireQuestionController extends Controller
             'message' => 'Pregunta actualizada correctamente.',
             'question' => $savedQuestion,
             'revision' => $savedQuestion->editorRevision(),
+            'media' => $this->editorMedia($savedQuestion),
         ]);
     }
 
@@ -192,7 +196,7 @@ DB::transaction(function () use ($questionnaire, $question, $request): void {
         $images = app(QuestionnaireImageService::class);
 
         foreach ($paths as $path) {
-            $images->delete($path);
+            $images->deleteIfUnreferenced($path);
         }
     });
 });
@@ -215,6 +219,18 @@ DB::transaction(function () use ($questionnaire, $question, $request): void {
         );
 }
 
+    private function editorMedia(QuestionnaireQuestion $question): array
+    {
+        $version = static fn (?string $path): ?string => $path ? hash('sha256', $path) : null;
+
+        return [
+            'question' => $version($question->image_path),
+            'options' => $question->options->mapWithKeys(fn ($option) => [
+                $option->id => $version($option->image_path),
+            ])->all(),
+        ];
+    }
+
     private function validateRevision(Request $request): string
     {
         return $request->validate([
@@ -224,7 +240,7 @@ DB::transaction(function () use ($questionnaire, $question, $request): void {
 
     private function revisionConflict(Request $request): never
     {
-        $message = 'La pregunta cambió en otra sesión. Copia tus cambios y recarga para revisar la versión actual.';
+        $message = 'La pregunta cambió en otra sesión. Abre la versión actual y conserva tu borrador antes de recargar.';
         if ($request->expectsJson()) {
             throw new HttpResponseException(response()->json(['message' => $message], 409));
         }
@@ -460,7 +476,7 @@ DB::transaction(function () use ($questionnaire, $question, $request): void {
             DB::afterCommit(function () use ($imagePath): void {
                 app(
                     \App\Services\QuestionnaireImageService::class
-                )->delete($imagePath);
+                )->deleteIfUnreferenced($imagePath);
             });
         }
     }

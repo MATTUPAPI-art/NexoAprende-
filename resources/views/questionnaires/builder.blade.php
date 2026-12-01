@@ -86,6 +86,14 @@
     <main class="builder-workspace"
           id="questionnaire-builder"
           data-content-locked="{{ $contentLocked ? 'true' : 'false' }}"
+          data-question-image-url="{{ route(
+              'professional.questionnaires.questions.image.show',
+              [$questionnaire, '__question__']
+          ) }}"
+          data-option-image-url="{{ route(
+              'professional.questionnaires.questions.options.image.show',
+              [$questionnaire, '__question__', '__option__']
+          ) }}"
           data-questionnaire-id="{{ $questionnaire->id }}"
           data-store-url="{{ route(
               'professional.questionnaires.questions.store',
@@ -457,6 +465,7 @@ data-options="{{ json_encode(
 
 
             <button type="button"
+                    id="toolbar-question-image"
                     title="Agregar imagen"
                     aria-label="Agregar imagen"
                     disabled>

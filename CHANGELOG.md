@@ -1,5 +1,16 @@
 # Historial técnico de Lúmina
 
+## 30/11/2026 · Subfase 1.2
+
+- El editor integra previsualización, progreso de transferencia, reemplazo y borrado confirmado de imágenes de preguntas y opciones. La barra flotante abre el selector de la pregunta activa.
+- Los endpoints validan la revisión compartida con el autosave. El cliente usa el ID confirmado de la opción y conserva la última imagen confirmada ante fallos. Los resultados ambiguos requieren comprobar el estado antes de reintentar.
+- El servicio WebP existente aplica orientación JPEG, rechaza animaciones, elimina escrituras parciales y conserva la imagen activa si falla un reemplazo. La limpieza normal se realiza tras el commit de base de datos y comprueba si el archivo sigue en uso.
+- Resultado aislado de 181 pruebas PHP y 896 aserciones, tres pruebas JavaScript de transporte y build de 64 módulos en 417 ms. Sintaxis PHP/JS y diff aprobados. Validación visual y nuevo checkpoint pendientes.
+- El propietario reportó 19 de 20 verificaciones manuales aprobadas. Falló el conflicto entre pestañas. La lista completa figura en `PROJECT_STATUS.md`.
+- Se reprodujo por HTTP un autosave obsoleto que devolvía 200 al coincidir el texto con el servidor aunque hubiera cambiado la imagen. Ahora responde 409 en el primer intento y reserva la reconciliación para reintentos explícitos de autosaves sin confirmar. El editor ofrece abrir la versión actual en otra pestaña conservando el borrador.
+- Regresión de estabilización: 184 pruebas PHP, 927 aserciones, cuatro pruebas JavaScript y build de 64 módulos en 417 ms. Sintaxis y diff correctos. Pendientes repetir el caso visual entre pestañas y la concurrencia real en PostgreSQL aislado.
+- El propietario repitió el conflicto y confirmó el rechazo con conservación de la imagen vigente. Aprobadas las 20 comprobaciones manuales de 1.2. Antes del respaldo se reprodujeron 184 pruebas PHP, 927 aserciones, cuatro pruebas JavaScript y 64 módulos en 551 ms. La concurrencia física de PostgreSQL sigue pendiente.
+
 ## 30/11/2026 · Subfase 1.1
 
 - Se retiraron los formularios incompatibles de preguntas del editor anterior. Se mantienen el resumen de preguntas, los metadatos y las asignaciones compatibles.

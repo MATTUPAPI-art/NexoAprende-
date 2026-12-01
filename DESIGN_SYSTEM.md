@@ -20,5 +20,9 @@ Labels visibles o accesibles, focus visible, navegación teclado, contraste, tex
 
 En la subfase 1.1 se añadieron asociación de errores a controles con `aria-describedby` y `aria-invalid`, foco visible de mayor contraste, devolución de foco al agregar o retirar opciones, bloqueo con texto comprensible y respeto a la preferencia de movimiento reducido al crear preguntas. La revisión de teclado, legibilidad y tamaños de pantalla en navegador sigue pendiente.
 
+## Imágenes del editor
+
+Cada pregunta u opción muestra control de agregar o reemplazar, borrado con confirmación y una previsualización proporcionada. El estado textual distingue transferencia, procesamiento, confirmación y error. El progreso solo muestra porcentaje cuando el navegador conoce los bytes totales. Los controles permanecen bloqueados durante la operación. Las opciones de selección de imágenes usan cuadrícula adaptable y las demás una lista compacta. La revisión visual a 360 px, tablet y escritorio está pendiente.
+
 ## Alcance de lenguaje
 Acompañamiento educativo, no diagnóstico. Ejemplo: “Completó 8 aciertos y 2 errores en 94 segundos”. No inferir condiciones, no comparar niños mediante rankings, no prometer tratamiento. Usar ejemplos ficticios y evitar nombres reales en capturas.

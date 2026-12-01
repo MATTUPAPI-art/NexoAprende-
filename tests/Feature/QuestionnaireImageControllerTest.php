@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\QuestionnaireQuestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -32,12 +33,14 @@ class QuestionnaireImageControllerTest extends TestCase
                 [
                     'image' => UploadedFile::fake()
                         ->image('question.jpg', 1920, 1080),
+                    'revision' => $question->fresh()->editorRevision(),
                 ]
             )
             ->assertCreated()
             ->assertJsonStructure([
                 'message',
                 'image_url',
+                'revision',
             ]);
 
         $path = $question->fresh()->image_path;
@@ -99,6 +102,7 @@ class QuestionnaireImageControllerTest extends TestCase
                 [
                     'image' => UploadedFile::fake()
                         ->image('replacement.png', 800, 600),
+                    'revision' => $question->fresh()->editorRevision(),
                 ]
             )
             ->assertCreated();
@@ -122,7 +126,8 @@ class QuestionnaireImageControllerTest extends TestCase
 
         $this->actingAs($professional)
             ->deleteJson(
-                $this->imageRoute('destroy', $questionnaire, $question)
+                $this->imageRoute('destroy', $questionnaire, $question),
+                ['revision' => $question->fresh()->editorRevision()],
             )
             ->assertOk()
             ->assertJsonPath('image_url', null);
@@ -244,6 +249,7 @@ class QuestionnaireImageControllerTest extends TestCase
                             'invalid.jpg',
                             'Not a valid image.'
                         ),
+                    'revision' => $question->fresh()->editorRevision(),
                 ]
             )
             ->assertUnprocessable()
@@ -494,6 +500,162 @@ class QuestionnaireImageControllerTest extends TestCase
 
         Storage::disk('local')->assertMissing($path);
     }
+    public function test_failed_replacement_preserves_previous_image_and_cleans_partial_write(): void
+    {
+        [$professional, $questionnaire, $question] = $this->createScenario();
+        $this->uploadImage($professional, $questionnaire, $question);
+        $oldPath = $question->fresh()->image_path;
+        $oldRevision = $question->fresh()->editorRevision();
+        $disk = Storage::disk('local');
+        $failingDisk = \Mockery::mock(\Illuminate\Filesystem\FilesystemAdapter::class);
+        $failingDisk->shouldReceive('put')->once()->andReturnUsing(function ($path) use ($disk) {
+            $disk->put($path, 'partial file');
+            return false;
+        });
+        $failingDisk->shouldReceive('delete')->once()->andReturnUsing(fn ($path) => $disk->delete($path));
+        Storage::set('local', $failingDisk);
+
+        try {
+            $this->actingAs($professional)->post($this->imageRoute('store', $questionnaire, $question), [
+                'revision' => $oldRevision,
+                'image' => UploadedFile::fake()->image('replacement.png'),
+            ], ['Accept' => 'application/json'])->assertUnprocessable()
+                ->assertJsonPath('errors.image.0', 'No se pudo guardar la imagen.');
+        } finally {
+            Storage::set('local', $disk);
+        }
+
+        $this->assertSame($oldPath, $question->fresh()->image_path);
+        $this->assertSame($oldRevision, $question->fresh()->editorRevision());
+        $this->assertSame([$oldPath], $disk->allFiles());
+        $this->uploadImage($professional, $questionnaire, $question);
+        $disk->assertMissing($oldPath);
+    }
+
+    public function test_unverified_professional_cannot_access_image_and_upload_is_rate_limited(): void
+    {
+        [$professional, $questionnaire, $question] = $this->createScenario();
+        $professional->forceFill(['email_verified_at' => null])->save();
+        $url = $this->imageRoute('store', $questionnaire, $question);
+
+        $this->actingAs($professional)->getJson($url)->assertForbidden();
+        $this->postJson($url)->assertForbidden();
+        $this->deleteJson($url)->assertForbidden();
+
+        $this->travel(61)->seconds();
+        $professional->forceFill(['email_verified_at' => now()])->save();
+        for ($i = 0; $i < 20; $i++) {
+            $this->actingAs($professional)->postJson($url)->assertUnprocessable();
+        }
+        $this->postJson($url)->assertTooManyRequests();
+    }
+
+    public function test_image_mutations_require_csrf_in_web_middleware(): void
+    {
+        $this->app->bind(PreventRequestForgery::class, fn ($app) => new class(
+            $app, $app['encrypter'],
+        ) extends PreventRequestForgery
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        });
+
+        [$professional, $questionnaire, $question] = $this->createScenario();
+        $url = $this->imageRoute('store', $questionnaire, $question);
+        $revision = $question->fresh()->editorRevision();
+        $this->actingAs($professional)->withSession(['_token' => 'fixture-token']);
+        $this->post($url, [
+            'revision' => $revision,
+            'image' => UploadedFile::fake()->image('fixture.png'),
+        ], ['Accept' => 'application/json'])->assertStatus(419);
+        $this->deleteJson($url, ['revision' => $revision])->assertStatus(419);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->post($url, [
+            'revision' => $revision,
+            'image' => UploadedFile::fake()->image('fixture.png'),
+        ], ['Accept' => 'application/json', 'X-CSRF-TOKEN' => 'fixture-token'])->assertCreated();
+    }
+
+    public function test_first_stale_autosave_cannot_adopt_another_tabs_image_revision(): void
+    {
+        [$professional, $questionnaire, $question] = $this->createScenario();
+        $initial = $question->fresh();
+        $this->uploadImage($professional, $questionnaire, $question);
+        $saved = $question->fresh();
+
+        $this->putJson(route('professional.questionnaires.questions.update', [$questionnaire, $question]), [
+            'revision' => $initial->editorRevision(),
+            'question_text' => $initial->question_text,
+            'question_type' => $initial->question_type,
+            'is_required' => $initial->is_required,
+        ])->assertConflict();
+
+        $this->assertSame($saved->image_path, $question->fresh()->image_path);
+        $this->assertSame([$saved->image_path], Storage::disk('local')->allFiles());
+    }
+
+    public function test_stale_replace_after_replace_or_delete_does_not_touch_storage(): void
+    {
+        [$professional, $questionnaire, $question] = $this->createScenario();
+        $url = $this->imageRoute('store', $questionnaire, $question);
+        $this->uploadImage($professional, $questionnaire, $question);
+        $original = $question->fresh();
+        $upload = fn (string $revision) => $this->post($url, [
+            'revision' => $revision,
+            'image' => UploadedFile::fake()->image('fixture.png'),
+        ], ['Accept' => 'application/json']);
+
+        $replacement = $upload($original->editorRevision())->assertCreated();
+        $current = $question->fresh();
+        $this->assertSame($current->editorRevision(), $replacement->json('revision'));
+        $this->assertNotSame($original->editorRevision(), $current->editorRevision());
+        $upload($original->editorRevision())->assertConflict(); // Includes a replay after a lost success response.
+        $this->assertSame([$current->image_path], Storage::disk('local')->allFiles());
+        $this->assertSame($current->image_path, $question->fresh()->image_path);
+        $this->get($url)->assertOk();
+
+        $removed = $this->deleteJson($url, ['revision' => $current->editorRevision()])
+            ->assertOk()->assertJsonPath('image_url', null);
+        $this->assertNotSame($current->editorRevision(), $removed->json('revision'));
+        $upload($current->editorRevision())->assertConflict();
+        $this->get($url)->assertNotFound();
+        $this->assertNull($question->fresh()->image_path);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_stale_upload_after_text_save_conflicts_but_other_question_remains_editable(): void
+    {
+        [$professional, $questionnaire, $question] = $this->createScenario();
+        $other = $questionnaire->questions()->create([
+            'question_text' => 'Pregunta independiente',
+            'question_type' => 'written',
+            'position' => 2,
+            'is_required' => false,
+        ]);
+        $revision = $question->fresh()->editorRevision();
+        $otherRevision = $other->fresh()->editorRevision();
+        $this->actingAs($professional)->putJson(route('professional.questionnaires.questions.update', [$questionnaire, $question]), [
+            'revision' => $revision,
+            'question_text' => 'Texto de otra pestaña',
+            'question_type' => 'written',
+        ])->assertOk();
+        $this->post($this->imageRoute('store', $questionnaire, $question), [
+            'revision' => $revision,
+            'image' => UploadedFile::fake()->image('fixture.png'),
+        ], ['Accept' => 'application/json'])->assertConflict();
+        $this->assertSame('Texto de otra pestaña', $question->fresh()->question_text);
+        $this->assertNull($question->fresh()->image_path);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        $this->post($this->imageRoute('store', $questionnaire, $other), [
+            'revision' => $otherRevision,
+            'image' => UploadedFile::fake()->image('other.png'),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('question_id', $other->id);
+        $this->assertSame([$other->fresh()->image_path], Storage::disk('local')->allFiles());
+    }
+
     private function uploadImage(
         User $professional,
         $questionnaire,
@@ -505,6 +667,7 @@ class QuestionnaireImageControllerTest extends TestCase
                 [
                     'image' => UploadedFile::fake()
                         ->image('question.jpg', 800, 600),
+                    'revision' => $question->fresh()->editorRevision(),
                 ]
             )
             ->assertCreated();
