@@ -1,5 +1,18 @@
 # Estado de Lúmina — 30/11/2026
 
+## Subfase 1.3 — encabezado y configuración del editor
+
+- **Validación manual final del propietario.** Recuperación de conexión y edición simultánea de encabezado y pregunta aprobadas. Total 20 de 20.
+- **Baseline para respaldo.** 189 pruebas PHP y 997 aserciones en 7,67 s sobre SQLite en memoria, 14 pruebas JavaScript y Vite de 65 módulos en 530 ms. Sintaxis y diff aprobados.
+
+- **Implementado.** Edición directa de título, descripción e instrucciones. Límites de 120, 1000 y 1500 caracteres. La pestaña Configuración guarda la audiencia prevista privada o personalizada y el permiso para nuevas asignaciones a perfiles autorizados. La audiencia pública solo se conserva si ya estaba almacenada. La publicación, sus estados y el versionado siguen en 1.5.
+- **Implementado y probado.** La revisión de metadatos se calcula a partir de los campos editables, sin mezclarla con las revisiones de preguntas e imágenes. El builder y el formulario anterior bloquean sobrescrituras obsoletas. El servidor comprueba propiedad e inmutabilidad por asignaciones bajo el mismo bloqueo de cuestionario usado desde 1.1. El autosave serializa solicitudes, conserva el borrador y permite confirmar un intento ambiguo e inspeccionar conflictos en otra pestaña.
+- **Verificado.** Baseline 184 pruebas PHP y 927 aserciones, cuatro pruebas JavaScript. Suite posterior de 188 pruebas y 983 aserciones en 6,98 s sobre SQLite en memoria, ocho pruebas JavaScript en Node. Pasaron sintaxis PHP/JS, diff y build Vite de 65 módulos en 459 ms. La subfase utiliza el esquema y las dependencias existentes.
+- **Validación manual del propietario.** 18 aprobadas: título, descripción, instrucciones, título vacío, audiencia prevista, pausa de nuevas asignaciones, persistencia tras recarga, escritura con conexión lenta, recuperación de sesión, conflicto de encabezado entre pestañas, conservación del borrador, edición simultánea de encabezado e imagen, bloqueo de metadatos y de configuración en asignados, escritorio, tablet, móvil 360 px y teclado.
+- **Fallida en navegador.** Recuperación después de perder la conexión. La secuencia exacta del fallo reportado no está disponible. Se reprodujo en una prueba el reenvío repetido de una copia anterior inválida tras perder la respuesta, aun cuando el borrador visible se había corregido.
+- **Estabilización verificada en pruebas.** Si el navegador indica que está sin conexión, queda pendiente el último borrador. Tras una respuesta ambigua, Reintentar primero comprueba el estado del servidor sin escribir. Si la revisión base sigue vigente, envía directamente el borrador más reciente. Si la copia coincide con lo guardado, confirma su revisión. Si los cambios difieren, rechaza con 409 y conserva el borrador. La comprobación y la escritura siguen bloqueadas para asignados. 189 pruebas PHP y 997 aserciones en 7,66 s con SQLite en memoria, 14 pruebas JavaScript y Vite con 65 módulos en 520 ms. Sintaxis PHP/JS y diff aprobados.
+- **Pendientes generales.** Verificación manual individual de los diez tipos, concurrencia real en PostgreSQL aislado y recuperación de huérfanos tras fallos físicos de almacenamiento.
+
 ## Subfase 1.2 — imágenes del editor visual
 
 - **Implementado.** Las preguntas y las opciones de selección única, múltiple, desplegable y de imágenes tienen controles para agregar, reemplazar y eliminar imágenes. La barra flotante actúa sobre la pregunta seleccionada. Hay previsualización local temporal, progreso de transferencia, estado de procesamiento y confirmación. Las opciones nuevas requieren un ID confirmado por autosave antes de enviar el archivo.
@@ -13,7 +26,7 @@
 - **Validación manual final del propietario, 20 de 20 aprobadas.** Al repetir el conflicto entre pestañas, el editor lo detectó y conservó la imagen previamente guardada.
 - **Verificación previa al respaldo.** 184 pruebas PHP y 927 aserciones en 7,74 s con SQLite en memoria, cuatro pruebas JavaScript, sintaxis de 90 archivos PHP y seis JavaScript, y Vite con 64 módulos en 551 ms. Diff sin errores.
 - **Pendientes generales.** Revisión manual individual de los diez tipos (1.1), concurrencia real en PostgreSQL aislado y recuperación de posibles archivos huérfanos ante fallos físicos de almacenamiento.
-- **Git.** Respaldo de 1.2 autorizado para `feat/questionnaire-builder` a partir de `f52ee0c9eda885b114ea68339759b89eaf3a4d8e`. La subfase usa el esquema y las dependencias existentes.
+- **Git.** Respaldo confirmado en `MATTUPAPI-art/NexoAprende-`, rama `feat/questionnaire-builder`. SHA local, upstream y remoto consultado directamente coincidieron en `cd4a32c0fb8ca24422fdacbbb1674de926820ff9`. Los 20 archivos revisados se publicaron con el árbol limpio después del push. La subfase usa el esquema y las dependencias existentes.
 
 ## Subfase 1.1 — estabilización del paso 46
 

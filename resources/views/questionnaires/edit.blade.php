@@ -33,6 +33,10 @@
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
+            @error('revision')
+                <a href="{{ route('professional.questionnaires.edit', $questionnaire) }}"
+                   target="_blank" rel="noopener">Abrir versión actual en otra pestaña</a>
+            @enderror
         </div>
     @endif
 
@@ -52,6 +56,7 @@
     >
         @csrf
         @method('PUT')
+        <input type="hidden" name="revision" value="{{ old('revision', $questionnaire->metadataRevision()) }}">
 
         <div class="field">
             <label for="title">
@@ -146,12 +151,11 @@
 
             <div>
                 <label for="is_active">
-                    Cuestionario activo
+                    Permitir nuevas asignaciones
                 </label>
 
                 <p class="field-help">
-                    Desmarca esta opción para mantener el cuestionario
-                    guardado sin dejarlo disponible.
+                    Desmarca esta opción para impedir nuevas asignaciones.
                 </p>
             </div>
         </div>

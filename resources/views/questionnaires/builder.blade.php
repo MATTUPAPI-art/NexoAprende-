@@ -48,36 +48,25 @@
                 Datos generales y asignaciones
             </a>
 
-            <button class="btn btn-secondary"
-                    id="preview-button"
-                    type="button"
-                    disabled>
-                Vista previa
-            </button>
-
-            <button class="btn btn-primary"
-                    id="publish-button"
-                    type="button"
-                    disabled>
-                Publicar
-            </button>
-
         </div>
 
     </header>
 
     <nav class="builder-tabs"
-         aria-label="Secciones del editor">
+         role="tablist" aria-label="Secciones del editor">
 
-        <button type="button" class="tab active">
+        <button type="button" class="tab active" id="questions-tab" role="tab"
+                aria-controls="questions-panel" aria-selected="true">
             Preguntas
         </button>
 
-        <button type="button" class="tab" disabled>
+        <button type="button" class="tab" id="answers-tab" role="tab"
+                aria-controls="answers-panel" aria-selected="false" tabindex="-1" disabled>
             Respuestas
         </button>
 
-        <button type="button" class="tab" disabled>
+        <button type="button" class="tab" id="settings-tab" role="tab"
+                aria-controls="settings-panel" aria-selected="false" tabindex="-1" disabled>
             Configuración
         </button>
 
@@ -86,6 +75,8 @@
     <main class="builder-workspace"
           id="questionnaire-builder"
           data-content-locked="{{ $contentLocked ? 'true' : 'false' }}"
+          data-metadata-url="{{ route('professional.questionnaires.update', $questionnaire) }}"
+          data-metadata-revision="{{ $questionnaire->metadataRevision() }}"
           data-question-image-url="{{ route(
               'professional.questionnaires.questions.image.show',
               [$questionnaire, '__question__']
@@ -107,53 +98,65 @@
                 </p>
             @endif
 
-            <section class="builder-card title-card">
+            <div class="metadata-feedback" id="metadata-feedback" hidden>
+                <p id="metadata-error" role="alert"></p>
+                <button type="button" class="btn btn-secondary" id="metadata-retry" hidden>Reintentar datos generales</button>
+                <a class="btn btn-secondary" id="metadata-recovery" href="{{ route('professional.questionnaires.builder', $questionnaire) }}"
+                   target="_blank" rel="noopener" hidden>Abrir versión actual en otra pestaña</a>
+            </div>
 
-                <span class="section-label">
+            <div id="questions-panel" role="tabpanel" aria-labelledby="questions-tab">
+            <section class="builder-card title-card" aria-labelledby="builder-header-label">
+
+                <span class="section-label" id="builder-header-label">
                     INFORMACIÓN GENERAL
                 </span>
 
-                <label class="sr-only" for="builder-title">
+                <label class="metadata-label" for="builder-title">
                     Título del cuestionario
                 </label>
 
                 <input
                     id="builder-title"
+                    data-metadata-field="title"
                     class="questionnaire-title"
                     type="text"
-                    maxlength="120"
+                    maxlength="{{ $questionnaire::TITLE_LIMIT }}"
                     value="{{ $questionnaire->title }}"
                     readonly
+                    required
                 >
 
-                <label class="sr-only" for="builder-description">
+                <label class="metadata-label" for="builder-description">
                     Descripción
                 </label>
 
                 <textarea
                     id="builder-description"
+                    data-metadata-field="description"
                     class="questionnaire-description"
                     placeholder="Descripción del cuestionario"
-                    maxlength="1000"
+                    maxlength="{{ $questionnaire::DESCRIPTION_LIMIT }}"
                     readonly
                 >{{ $questionnaire->description }}</textarea>
 
-                <label class="sr-only" for="builder-instructions">
-                    Instrucciones
+                <label class="metadata-label" for="builder-instructions">
+                    Instrucciones para el estudiante
                 </label>
 
                 <textarea
                     id="builder-instructions"
+                    data-metadata-field="instructions"
                     class="questionnaire-description"
                     placeholder="Instrucciones para responder"
-                    maxlength="1500"
+                    maxlength="{{ $questionnaire::INSTRUCTIONS_LIMIT }}"
                     readonly
                 >{{ $questionnaire->instructions }}</textarea>
 
                 <div class="title-footer">
 
-                    <span class="visibility-status">
-                        {{ $questionnaire->visibilityLabel() }}
+                    <span class="visibility-status" id="metadata-visibility">
+                        {{ $questionnaire->isPublic() ? 'Público previsto' : $questionnaire->visibilityLabel() }}
                     </span>
 
                     <span id="question-counter">
@@ -446,6 +449,32 @@ data-options="{{ json_encode(
                 Lúmina · Herramienta de acompañamiento
                 educativo. No realiza diagnósticos clínicos.
             </p>
+
+            </div>
+            <div id="answers-panel" role="tabpanel" aria-labelledby="answers-tab" hidden></div>
+            <section id="settings-panel" role="tabpanel" aria-labelledby="settings-tab" class="builder-card settings-card" hidden>
+                <h2>Configuración</h2>
+                <h3>Publicación</h3>
+                <p>La publicación, el archivo y el versionado estarán disponibles en una subfase posterior.</p>
+
+                <h3>Audiencia prevista</h3>
+                <label for="builder-audience">Quién podrá acceder cuando se habilite la publicación</label>
+                <select id="builder-audience" class="builder-select" data-metadata-field="visibility"
+                        aria-describedby="audience-help" disabled>
+                    <option value="private" @selected($questionnaire->isPrivate())>Privada</option>
+                    <option value="assigned" @selected($questionnaire->isAssigned())>Personalizada o asignada</option>
+                    <option value="public" @selected($questionnaire->isPublic()) disabled>Pública para usuarios autenticados (pendiente)</option>
+                </select>
+                <p class="builder-help" id="audience-help">Guardar la audiencia no publica el cuestionario ni cambia los permisos de acceso actuales.</p>
+
+                <h3>Disponibilidad para asignar</h3>
+                <label class="metadata-checkbox" for="builder-active">
+                    <input id="builder-active" type="checkbox" data-metadata-field="is_active"
+                           aria-describedby="active-help" @checked($questionnaire->is_active) disabled>
+                    Permitir nuevas asignaciones
+                </label>
+                <p class="builder-help" id="active-help">Esta opción controla las nuevas asignaciones a perfiles autorizados. El cuestionario sigue siendo privado para visitantes.</p>
+            </section>
 
         </div>
 

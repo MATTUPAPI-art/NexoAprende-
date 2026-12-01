@@ -1,5 +1,15 @@
 # Historial técnico de Lúmina
 
+## 30/11/2026 · Subfase 1.3
+
+- El builder edita título, descripción e instrucciones con autosave. Configuración guarda audiencia privada o personalizada y permiso para nuevas asignaciones. La publicación y sus estados quedan para 1.5.
+- Los metadatos usan su propia revisión. La ruta con formulario anterior y la escritura JSON conservan el bloqueo por asignaciones y rechazan sobrescrituras obsoletas. El cliente conserva el borrador y serializa solicitudes.
+- Resultado aislado de 188 pruebas PHP y 983 aserciones, ocho pruebas JavaScript y Vite de 65 módulos en 459 ms. Sintaxis y diff aprobados. Pendientes verificación visual y respaldo autorizado.
+- El propietario reportó 18 comprobaciones aprobadas, una fallida al recuperar conexión y una pendiente al editar encabezado y pregunta en dos pestañas. La lista detallada figura en `PROJECT_STATUS.md`.
+- Se reprodujo el bloqueo cuando un reintento reenviaba una copia inválida anterior a la corrección del borrador. La recuperación primero confirma el estado del servidor sin escribir y después guarda el último borrador si corresponde. Se mantienen el 409 para cambios incompatibles y el bloqueo por asignaciones.
+- Regresión: 189 pruebas PHP, 997 aserciones, 14 pruebas JavaScript, sintaxis y diff correctos y Vite de 65 módulos en 520 ms. Queda la repetición manual de las dos comprobaciones abiertas.
+- El propietario aprobó la recuperación de conexión y la edición de encabezado y pregunta en dos pestañas. Quedaron aprobadas las 20 comprobaciones manuales. El baseline para respaldo reprodujo 189 pruebas PHP, 997 aserciones, 14 pruebas JS y 65 módulos en 530 ms.
+
 ## 30/11/2026 · Subfase 1.2
 
 - El editor integra previsualización, progreso de transferencia, reemplazo y borrado confirmado de imágenes de preguntas y opciones. La barra flotante abre el selector de la pregunta activa.
@@ -10,6 +20,7 @@
 - Se reprodujo por HTTP un autosave obsoleto que devolvía 200 al coincidir el texto con el servidor aunque hubiera cambiado la imagen. Ahora responde 409 en el primer intento y reserva la reconciliación para reintentos explícitos de autosaves sin confirmar. El editor ofrece abrir la versión actual en otra pestaña conservando el borrador.
 - Regresión de estabilización: 184 pruebas PHP, 927 aserciones, cuatro pruebas JavaScript y build de 64 módulos en 417 ms. Sintaxis y diff correctos. Pendientes repetir el caso visual entre pestañas y la concurrencia real en PostgreSQL aislado.
 - El propietario repitió el conflicto y confirmó el rechazo con conservación de la imagen vigente. Aprobadas las 20 comprobaciones manuales de 1.2. Antes del respaldo se reprodujeron 184 pruebas PHP, 927 aserciones, cuatro pruebas JavaScript y 64 módulos en 551 ms. La concurrencia física de PostgreSQL sigue pendiente.
+- Checkpoint de 1.2 confirmado en GitHub con SHA local y remoto `cd4a32c0fb8ca24422fdacbbb1674de926820ff9` y árbol limpio antes de iniciar 1.3.
 
 ## 30/11/2026 · Subfase 1.1
 

@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\ProfessionalProfile;
 use App\Models\Questionnaire;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use App\Services\QuestionnaireImageService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class QuestionnaireController extends Controller
 {
@@ -54,17 +58,17 @@ class QuestionnaireController extends Controller
             'title' => [
                 'required',
                 'string',
-                'max:120',
+                'max:'.Questionnaire::TITLE_LIMIT,
             ],
             'description' => [
                 'nullable',
                 'string',
-                'max:1000',
+                'max:'.Questionnaire::DESCRIPTION_LIMIT,
             ],
             'instructions' => [
                 'nullable',
                 'string',
-                'max:1500',
+                'max:'.Questionnaire::INSTRUCTIONS_LIMIT,
             ],
         ]);
 
@@ -140,39 +144,86 @@ class QuestionnaireController extends Controller
     public function update(
         Request $request,
         int $questionnaire
-    ): RedirectResponse {
+    ): RedirectResponse|JsonResponse {
         $professional = $this->professional($request);
 
         $questionnaire = $professional
             ->questionnaires()
             ->findOrFail($questionnaire);
 
-        $validated = $request->validate([
-            'title' => [
-                'required',
-                'string',
-                'max:120',
-            ],
-            'description' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
-            'instructions' => [
-                'nullable',
-                'string',
-                'max:1500',
-            ],
-        ]);
+        [$saved, $reconciled] = DB::transaction(function () use ($questionnaire, $request): array {
+            $locked = $questionnaire->lockForMutation();
+            $locked->assertContentEditable();
 
-        DB::transaction(function () use ($questionnaire, $validated, $request): void {
-            $lockedQuestionnaire = $questionnaire->lockForMutation();
-            $lockedQuestionnaire->assertContentEditable();
-            $lockedQuestionnaire->update([
-                ...$validated,
+            $revision = $request->validate([
+                'revision' => ['required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
+            ], ['revision.required' => 'Recarga el cuestionario para confirmar su revisión antes de guardar.'])['revision'];
+            $sameRevision = hash_equals($locked->metadataRevision(), $revision);
+            $reconcile = $request->isJson() && $request->input('reconcile') === true;
+            if ($sameRevision && $reconcile) {
+                // The original snapshot did not change the server. Confirm without writing it.
+                return [$locked, false];
+            }
+            if (!$sameRevision && !$reconcile) {
+                $this->metadataConflict($request);
+            }
+
+            try {
+                $validated = $request->validate([
+                    'title' => ['required', 'string', 'max:'.Questionnaire::TITLE_LIMIT],
+                    'description' => ['nullable', 'string', 'max:'.Questionnaire::DESCRIPTION_LIMIT],
+                    'instructions' => ['nullable', 'string', 'max:'.Questionnaire::INSTRUCTIONS_LIMIT],
+                    'visibility' => ['sometimes', 'required', Rule::in([
+                        Questionnaire::VISIBILITY_PRIVATE,
+                        Questionnaire::VISIBILITY_ASSIGNED,
+                        Questionnaire::VISIBILITY_PUBLIC,
+                    ])],
+                    'is_active' => [$request->isJson() ? 'required' : 'sometimes', 'boolean'],
+                ], [
+                    'title.required' => 'Escribe un título para el cuestionario.',
+                    'title.max' => 'El título admite hasta :max caracteres.',
+                    'description.max' => 'La descripción admite hasta :max caracteres.',
+                    'instructions.max' => 'Las instrucciones admiten hasta :max caracteres.',
+                    'visibility.in' => 'Selecciona una audiencia disponible. La publicación se habilitará en otra fase.',
+                    'is_active.boolean' => 'Elige si se permiten nuevas asignaciones.',
+                ]);
+            } catch (ValidationException $exception) {
+                if ($reconcile) {
+                    $this->metadataConflict($request);
+                }
+                throw $exception;
+            }
+
+            $current = $locked->editorMetadata();
+            $next = array_replace($current, $validated, [
                 'is_active' => $request->boolean('is_active'),
             ]);
+
+            if ($reconcile) {
+                if ($current === $next) {
+                    return [$locked, true];
+                }
+                $this->metadataConflict($request);
+            }
+
+            if ($next['visibility'] === Questionnaire::VISIBILITY_PUBLIC && !$locked->isPublic()) {
+                throw ValidationException::withMessages([
+                    'visibility' => 'La audiencia pública se habilitará cuando esté disponible la publicación.',
+                ]);
+            }
+
+            $locked->update($next);
+
+            return [$locked, null];
         });
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'metadata' => $saved->editorMetadata(),
+                'revision' => $saved->metadataRevision(),
+                'reconciled' => $reconciled,
+            ]);
+        }
 
         return redirect()
             ->route(
@@ -183,6 +234,16 @@ class QuestionnaireController extends Controller
                 'success',
                 'Cuestionario actualizado correctamente.'
             );
+    }
+
+    private function metadataConflict(Request $request): never
+    {
+        $message = 'Los datos generales cambiaron en otra sesión. Abre la versión actual antes de volver a editar.';
+        if ($request->expectsJson()) {
+            throw new HttpResponseException(response()->json(['message' => $message], 409));
+        }
+
+        throw ValidationException::withMessages(['revision' => $message]);
     }
 
     /**

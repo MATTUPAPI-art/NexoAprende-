@@ -137,12 +137,11 @@
 
             <div>
                 <label for="is_active">
-                    Cuestionario activo
+                    Permitir nuevas asignaciones
                 </label>
 
                 <p class="field-help">
-                    Los cuestionarios activos estarán disponibles
-                    para su uso cuando se habilite su asignación.
+                    Los profesionales pueden asignar este cuestionario a perfiles autorizados.
                 </p>
             </div>
         </div>

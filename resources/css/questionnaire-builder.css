@@ -167,6 +167,51 @@ textarea:focus-visible {
     border-bottom-color: var(--primary);
 }
 
+.builder-workspace.settings-open {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.metadata-label {
+    display: block;
+    margin-top: 16px;
+    font-weight: 600;
+}
+
+.metadata-feedback {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border: 1px solid #b42318;
+    border-radius: 10px;
+    background: #fff1f0;
+    color: #911b16;
+    overflow-wrap: anywhere;
+}
+
+.metadata-feedback p {
+    margin: 0 0 8px;
+}
+
+[data-metadata-field][aria-invalid="true"] {
+    border-color: #b42318;
+}
+
+.settings-card .builder-select {
+    display: block;
+    max-width: 100%;
+    margin-top: 8px;
+}
+
+.settings-card h3 {
+    margin-top: 20px;
+}
+
+.metadata-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+}
+
 .builder-workspace {
     position: relative;
     width: min(850px, calc(100% - 40px));

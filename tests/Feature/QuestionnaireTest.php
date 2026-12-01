@@ -7,6 +7,8 @@ use App\Models\Questionnaire;
 use App\Models\QuestionnaireQuestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class QuestionnaireTest extends TestCase
@@ -226,6 +228,7 @@ class QuestionnaireTest extends TestCase
                 ),
                 [
                     'title' => 'Título actualizado',
+                    'revision' => $questionnaire->metadataRevision(),
                     'description' =>
                         'Descripción actualizada.',
                     'instructions' =>
@@ -373,6 +376,153 @@ class QuestionnaireTest extends TestCase
         $this->assertDatabaseMissing('question_options', [
             'id' => $option->id,
         ]);
+    }
+
+    public function test_builder_metadata_persists_without_invalidating_question_or_image_revisions(): void
+    {
+        $this->withoutVite();
+        Storage::fake('local');
+        [$owner, $profile] = $this->createProfessional();
+        $form = $profile->questionnaires()->create(['title' => 'Inicial', 'is_active' => true]);
+        $question = $form->questions()->create([
+            'question_text' => 'Pregunta ficticia',
+            'question_type' => 'single_choice',
+            'is_required' => false,
+        ]);
+        $path = 'questionnaires/images/00000000-0000-4000-8000-000000000001.webp';
+        Storage::disk('local')->put($path, 'fixture');
+        $first = $question->options()->create(['option_text' => 'Uno', 'position' => 1, 'image_path' => $path]);
+        $second = $question->options()->create(['option_text' => 'Dos', 'position' => 2]);
+        $questionRevision = $question->fresh()->editorRevision();
+        $url = route('professional.questionnaires.update', $form);
+        $builder = route('professional.questionnaires.builder', $form);
+        $this->actingAs($owner)->get($builder)->assertOk()
+            ->assertSee('data-metadata-revision="'.$form->metadataRevision().'"', false)
+            ->assertSee('Audiencia prevista');
+
+        $saved = $this->putJson($url, [
+            'revision' => $form->metadataRevision(),
+            'title' => 'Práctica de lectura',
+            'description' => 'Lee la descripción.',
+            'instructions' => 'Completa las preguntas.',
+            'visibility' => 'assigned',
+            'is_active' => false,
+        ])->assertOk()->assertJsonPath('metadata.is_active', false)
+            ->assertJsonPath('metadata.visibility', 'assigned');
+        $savedRevision = $saved->json('revision');
+        $this->assertSame($form->fresh()->metadataRevision(), $savedRevision);
+        $this->get($builder)->assertOk()->assertSee('Práctica de lectura')
+            ->assertSee('Lee la descripción.')->assertSee('Completa las preguntas.');
+        $this->assertSame($questionRevision, $question->fresh()->editorRevision());
+        $this->assertSame($path, $first->fresh()->image_path);
+        Storage::disk('local')->assertExists($path);
+
+        $questionSave = $this->putJson(route('professional.questionnaires.questions.update', [$form, $question]), [
+            'revision' => $questionRevision,
+            'question_text' => 'Pregunta editada',
+            'question_type' => 'single_choice',
+            'options' => ['Uno', 'Dos'],
+            'option_ids' => [$first->id, $second->id],
+        ])->assertOk();
+        $this->post(route('professional.questionnaires.questions.image.store', [$form, $question]), [
+            'revision' => $questionSave->json('revision'),
+            'image' => UploadedFile::fake()->image('fixture.png'),
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $this->assertSame($savedRevision, $form->fresh()->metadataRevision());
+        $this->putJson($url, [
+            'revision' => $savedRevision, 'title' => 'Título después de la imagen',
+            'description' => null, 'instructions' => null, 'is_active' => true,
+        ])->assertOk()->assertJsonPath('metadata.description', null)->assertJsonPath('metadata.instructions', null);
+        $this->assertSame('Pregunta editada', $question->fresh()->question_text);
+        $this->assertSame($path, $first->fresh()->image_path);
+        Storage::disk('local')->assertExists($question->fresh()->image_path);
+    }
+
+    public function test_builder_metadata_validates_fields_and_defers_public_audience(): void
+    {
+        [$owner, $profile] = $this->createProfessional();
+        $form = $profile->questionnaires()->create(['title' => 'Inicial', 'is_active' => true]);
+        $url = route('professional.questionnaires.update', $form);
+        $payload = ['revision' => $form->metadataRevision(), 'title' => 'Título válido', 'is_active' => true];
+        $this->actingAs($owner)->putJson($url, [...$payload, 'title' => '  '])
+            ->assertUnprocessable()->assertJsonValidationErrors('title');
+        $this->putJson($url, [
+            ...$payload,
+            'title' => str_repeat('a', 121),
+            'description' => str_repeat('b', 1001),
+            'instructions' => str_repeat('c', 1501),
+        ])->assertUnprocessable()->assertJsonValidationErrors(['title', 'description', 'instructions']);
+        $this->putJson($url, [...$payload, 'visibility' => 'public'])
+            ->assertUnprocessable()->assertJsonValidationErrors('visibility');
+        $this->assertSame('private', $form->fresh()->visibility);
+        $this->assertSame('Inicial', $form->fresh()->title);
+    }
+
+    public function test_stale_metadata_conflicts_in_builder_and_legacy_but_lost_confirmation_can_be_reconciled(): void
+    {
+        [$owner, $profile] = $this->createProfessional();
+        $form = $profile->questionnaires()->create(['title' => 'Inicial', 'is_active' => true]);
+        $url = route('professional.questionnaires.update', $form);
+        $payload = ['revision' => $form->metadataRevision(), 'title' => 'Confirmado', 'is_active' => true];
+        $this->actingAs($owner)->putJson($url, $payload)->assertOk();
+        $this->putJson($url, $payload)->assertConflict();
+        $this->putJson($url, [...$payload, 'reconcile' => true, 'title' => 'Otro cambio'])->assertConflict();
+        $this->putJson($url, [...$payload, 'reconcile' => true])->assertOk()
+            ->assertJsonPath('reconciled', true)
+            ->assertJsonPath('revision', $form->fresh()->metadataRevision());
+        $edit = route('professional.questionnaires.edit', $form);
+        $this->from($edit)->put($url, [...$payload, 'title' => 'Formulario antiguo'])
+            ->assertSessionHasErrors('revision')
+            ->assertSessionHasInput('revision', $payload['revision']);
+        $this->get($edit)
+            ->assertSee('name="revision" value="'.$payload['revision'].'"', false);
+        $this->assertSame('Confirmado', $form->fresh()->title);
+    }
+
+    public function test_reconciliation_at_base_revision_does_not_write_the_older_snapshot(): void
+    {
+        [$owner, $profile] = $this->createProfessional();
+        $form = $profile->questionnaires()->create(['title' => 'Original', 'is_active' => true]);
+        $url = route('professional.questionnaires.update', $form);
+        $revision = $form->metadataRevision();
+        $snapshot = ['revision' => $revision, 'title' => str_repeat('a', 121), 'is_active' => false];
+        $this->actingAs($owner)->putJson($url, [...$snapshot, 'reconcile' => true])
+            ->assertOk()->assertJsonPath('reconciled', false)
+            ->assertJsonPath('revision', $revision)
+            ->assertJsonPath('metadata.title', 'Original');
+        $this->assertTrue($form->fresh()->is_active);
+        $this->assertSame($revision, $form->fresh()->metadataRevision());
+
+        $this->putJson($url, [...$snapshot, 'title' => 'Última edición válida'])
+            ->assertOk()->assertJsonPath('reconciled', null);
+        $this->putJson($url, [...$snapshot, 'reconcile' => true])->assertConflict();
+        $this->assertSame('Última edición válida', $form->fresh()->title);
+    }
+
+    public function test_builder_metadata_requires_owner_and_blocks_both_write_formats_after_assignment(): void
+    {
+        [$owner, $profile] = $this->createProfessional();
+        [$other] = $this->createProfessional('otro@example.com', 'PSP-OTRO');
+        $form = $profile->questionnaires()->create(['title' => 'Inicial', 'is_active' => true]);
+        $url = route('professional.questionnaires.update', $form);
+        $payload = [
+            'revision' => $form->metadataRevision(), 'title' => 'Cambiar',
+            'description' => 'Descripción', 'instructions' => 'Instrucciones',
+            'visibility' => 'assigned', 'is_active' => false,
+        ];
+        $this->putJson($url, $payload)->assertUnauthorized();
+        $this->actingAs($other)->putJson($url, $payload)->assertNotFound();
+        $tutor = User::factory()->tutor()->create();
+        $this->actingAs($tutor)->putJson($url, $payload)->assertForbidden();
+        $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 10]);
+        $form->assignments()->create(['child_profile_id' => $child->id]);
+        $this->actingAs($owner)->putJson($url, $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
+        $this->putJson($url, [...$payload, 'reconcile' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('questionnaire');
+        $this->put($url, $payload)->assertSessionHasErrors('questionnaire');
+        $this->assertSame('Inicial', $form->fresh()->title);
+        $this->assertTrue($form->fresh()->is_active);
     }
 
     /**

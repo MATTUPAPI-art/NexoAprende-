@@ -22,8 +22,8 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | Subfase | Entrega |
 |---|---|
 | 1.1 | Estabilización y verificación del paso 46. Evidencia en [estado del proyecto](PROJECT_STATUS.md). |
-| 1.2 | Imágenes privadas en preguntas y opciones. Pruebas automatizadas y 20 comprobaciones manuales aprobadas. |
-| 1.3 | Edición de encabezados, metadatos y configuración. Definir campos, validación, guardado y bloqueo por asignaciones. Pendiente de autorización. |
+| 1.2 | Imágenes privadas en preguntas y opciones. Pruebas automatizadas, 20 comprobaciones manuales y respaldo `cd4a32c` confirmados. |
+| 1.3 | Encabezado editable y configuración de audiencia prevista y disponibilidad de asignaciones. Pruebas y 20 comprobaciones manuales aprobadas. |
 | 1.4 | Duplicación, eliminación y reordenamiento de preguntas. |
 | 1.5 | Vista previa, versionado y publicación. Definir versiones inmutables vinculadas a asignaciones y respuestas, con imágenes que permanezcan disponibles para su versión. |
 | 1.6 | Respuestas, resultados y asignaciones autorizadas. |

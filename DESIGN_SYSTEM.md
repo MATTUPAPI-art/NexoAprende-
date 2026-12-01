@@ -24,5 +24,9 @@ En la subfase 1.1 se añadieron asociación de errores a controles con `aria-des
 
 Cada pregunta u opción muestra control de agregar o reemplazar, borrado con confirmación y una previsualización proporcionada. El estado textual distingue transferencia, procesamiento, confirmación y error. El progreso solo muestra porcentaje cuando el navegador conoce los bytes totales. Los controles permanecen bloqueados durante la operación. Las opciones de selección de imágenes usan cuadrícula adaptable y las demás una lista compacta. La revisión visual a 360 px, tablet y escritorio está pendiente.
 
+## Encabezado y configuración del editor
+
+El título destaca sobre la descripción y las instrucciones para el estudiante. Los campos conservan el borrador al mostrar errores asociados. El indicador global refleja el autosave aunque el profesional cambie de pestaña dentro del editor. Preguntas y Configuración admiten flechas, Inicio y Fin. Respuestas permanece deshabilitada. Configuración separa publicación futura, audiencia prevista y disponibilidad para nuevas asignaciones. La revisión visual en escritorio, tablet y 360 px está pendiente.
+
 ## Alcance de lenguaje
 Acompañamiento educativo, no diagnóstico. Ejemplo: “Completó 8 aciertos y 2 errores en 94 segundos”. No inferir condiciones, no comparar niños mediante rankings, no prometer tratamiento. Usar ejemplos ficticios y evitar nombres reales en capturas.

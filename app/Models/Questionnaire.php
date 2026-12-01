@@ -17,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 ])]
 class Questionnaire extends Model
 {
+    public const TITLE_LIMIT = 120;
+    public const DESCRIPTION_LIMIT = 1000;
+    public const INSTRUCTIONS_LIMIT = 1500;
+
     public const VISIBILITY_PRIVATE = 'private';
 
     public const VISIBILITY_PUBLIC = 'public';
@@ -26,6 +30,16 @@ class Questionnaire extends Model
     protected $attributes = [
         'visibility' => self::VISIBILITY_PRIVATE,
     ];
+
+    public function editorMetadata(): array
+    {
+        return $this->only(['title', 'description', 'instructions', 'visibility', 'is_active']);
+    }
+
+    public function metadataRevision(): string
+    {
+        return hash('sha256', json_encode([$this->getKey(), $this->editorMetadata()], JSON_THROW_ON_ERROR));
+    }
 
     // Call inside a transaction, before locking any questions or options.
     public function lockForMutation(): self

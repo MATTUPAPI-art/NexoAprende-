@@ -164,8 +164,8 @@
                                 "
                             >
                                 {{ $questionnaire->is_active
-                                    ? 'Activo'
-                                    : 'Borrador' }}
+                                    ? 'Asignable'
+                                    : 'Asignaciones pausadas' }}
                             </span>
                         </div>
 

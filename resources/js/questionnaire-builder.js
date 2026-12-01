@@ -1,9 +1,11 @@
 import { sendImageRequest } from './questionnaire-image-editor.js';
+import { initializeBuilderTabs, initializeMetadataEditor } from './questionnaire-metadata-editor.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const builder = document.querySelector('#questionnaire-builder');
 
     if (!builder) return;
+    initializeBuilderTabs(builder);
     if (builder.dataset.contentLocked === 'true') return;
 
     const container = document.querySelector('#questions-container');
@@ -46,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let creationError = '';
     let csrfNeedsRefresh = false;
     let contentLocked = false;
+    let metadataEditor = null;
     let selectedState = null;
 
     function usesOptions(type) {
@@ -101,7 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (isCreating || items.some(state => state.saving)) {
+        if (isCreating || metadataEditor?.state.saving || items.some(state => state.saving)) {
             setStatus('Guardando cambios...', 'saving');
             return;
         }
@@ -129,22 +132,33 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (items.some(state => state.conflict)) {
+        if (metadataEditor?.state.conflict || items.some(state => state.conflict)) {
             setStatus('Hay un conflicto de edición. Revisa la versión actual.', 'error');
             return;
         }
 
-        if (items.some(state => state.error)) {
+        if (metadataEditor?.state.error || items.some(state => state.error)) {
             setStatus('Hay cambios sin guardar', 'error');
             return;
         }
 
-        if (items.some(state => state.dirty)) {
+        if (metadataEditor?.state.dirty || items.some(state => state.dirty)) {
             setStatus('Cambios pendientes...', 'saving');
             return;
         }
 
         setStatus('Guardado en el servidor');
+    }
+
+    function lockContent() {
+        if (contentLocked) return;
+        contentLocked = true;
+        builder.dataset.contentLocked = 'true';
+        builder.querySelector('.floating-toolbar').hidden = true;
+        addButton.disabled = true;
+        toolbarAddButton.disabled = true;
+        states.forEach(item => setStructuralLock(item, item.saving));
+        if (metadataEditor && !metadataEditor.state.locked) metadataEditor.lock();
     }
 
     function selectQuestion(card) {
@@ -234,7 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     }
 
-    async function request(url, method, payload) {
+    async function requestJson(url, method, payload) {
         await refreshCsrfToken();
         let response;
         try {
@@ -282,6 +296,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        return data;
+    }
+
+    async function request(url, method, payload) {
+        const data = await requestJson(url, method, payload);
         if (!Number.isSafeInteger(data?.question?.id) ||
             !Array.isArray(data.question.options) ||
             !/^[a-f0-9]{64}$/.test(data.revision ?? '')) {
@@ -423,10 +442,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 state.pendingSave = null;
             }
             if (error.fields?.includes('questionnaire')) {
-                contentLocked = true;
-                addButton.disabled = true;
-                toolbarAddButton.disabled = true;
-                states.forEach(item => setStructuralLock(item, item.saving));
+                lockContent();
             }
             const message = error.status === 404
                 ? 'La pregunta ya no está disponible. Copia tus cambios antes de recargar.'
@@ -603,7 +619,7 @@ document.addEventListener('DOMContentLoaded', () => {
             view.message(file ? 'Imagen guardada.' : 'Imagen eliminada.');
         } catch (error) {
             if (error.status === 401 || error.status === 419) csrfNeedsRefresh = true;
-            if (error.errors?.questionnaire) contentLocked = true;
+            if (error.errors?.questionnaire) lockContent();
             if ([404, 409].includes(error.status) || error.errors?.revision) {
                 state.conflict = true;
             } else if (error.uncertain) {
@@ -1299,8 +1315,7 @@ document.addEventListener('DOMContentLoaded', () => {
             creationUnconfirmed = Boolean(error.uncertain);
             creationError = error.message;
             if (error.fields?.includes('questionnaire')) {
-                contentLocked = true;
-                states.forEach(item => setStructuralLock(item, item.saving));
+                lockContent();
             }
 
         } finally {
@@ -1332,7 +1347,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const hasPendingChanges = [...states.values()]
             .some(state => state.dirty || state.saving || state.mediaBusy);
 
-        if (hasPendingChanges || isCreating) {
+        if (hasPendingChanges || isCreating || metadataEditor?.state.dirty || metadataEditor?.state.saving) {
             event.preventDefault();
             event.returnValue = '';
         }
@@ -1357,6 +1372,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     updateCounter();
 
+    metadataEditor = initializeMetadataEditor(builder, {
+        save: payload => requestJson(builder.dataset.metadataUrl, 'PUT', payload),
+        refresh: refreshSaveStatus,
+        onLocked: lockContent,
+    });
     addButton.disabled = false;
     toolbarAddButton.disabled = false;
     refreshSaveStatus();
