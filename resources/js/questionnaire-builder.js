@@ -1,5 +1,6 @@
 import { sendImageRequest } from './questionnaire-image-editor.js';
 import { initializeBuilderTabs, initializeMetadataEditor } from './questionnaire-metadata-editor.js';
+import { confirmStructure, createStructureCoordinator, moveQuestion } from './questionnaire-structure-editor.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const builder = document.querySelector('#questionnaire-builder');
@@ -12,6 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const addButton = document.querySelector('#add-question-button');
     const toolbarAddButton = document.querySelector('#toolbar-add-question');
     const toolbarImageButton = document.querySelector('#toolbar-question-image');
+    const toolbarDuplicate = document.querySelector('#toolbar-duplicate-question');
+    const toolbarUp = document.querySelector('#toolbar-move-up');
+    const toolbarDown = document.querySelector('#toolbar-move-down');
+    const structureFeedback = builder.querySelector('#structure-feedback');
+    const structureMessage = builder.querySelector('#structure-message');
+    const structureRecovery = builder.querySelector('#structure-recovery');
     const counter = document.querySelector('#question-counter');
     const status = document.querySelector('.save-status');
 
@@ -43,13 +50,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const states = new Map();
 
-    let isCreating = false;
-    let creationUnconfirmed = false;
-    let creationError = '';
+    let structureRevision = builder.dataset.structureRevision;
     let csrfNeedsRefresh = false;
     let contentLocked = false;
     let metadataEditor = null;
     let selectedState = null;
+    let draggedId = null;
+    const structure = createStructureCoordinator({
+        blocked: structureBlocked,
+        changed() {
+            states.forEach(state => setStructuralLock(state, state.saving, false));
+            refreshStructureControls();
+            refreshSaveStatus();
+            if (!structure.busy && !structure.requiresReview && !contentLocked) {
+                for (const state of states.values()) {
+                    if (state.dirty && !state.timer && !state.error) persistQuestion(state);
+                }
+            }
+        },
+        failed(error, requiresReview) {
+            if (error.fields?.includes('questionnaire')) lockContent();
+            setStructureMessage(error.uncertain
+                ? 'El servidor no confirmó la operación. Abre la versión actual antes de repetirla.'
+                : error.message, true, requiresReview);
+            if (requiresReview) structureRecovery.focus();
+        },
+    });
 
     function usesOptions(type) {
         return choiceTypes.includes(type);
@@ -99,12 +125,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function refreshSaveStatus() {
         const items = [...states.values()];
 
+        if (structure.busy) {
+            setStatus('Organizando preguntas…', 'saving');
+            return;
+        }
+
         if (items.some(state => state.mediaBusy)) {
             setStatus('Guardando imagen…', 'saving');
             return;
         }
 
-        if (isCreating || metadataEditor?.state.saving || items.some(state => state.saving)) {
+        if (metadataEditor?.state.saving || items.some(state => state.saving)) {
             setStatus('Guardando cambios...', 'saving');
             return;
         }
@@ -114,16 +145,8 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        if (creationUnconfirmed) {
-            setStatus(
-                'No se confirmó la creación. Verifica recargando.',
-                'error'
-            );
-            return;
-        }
-
-        if (creationError) {
-            setStatus(creationError, 'error');
+        if (structure.requiresReview) {
+            setStatus('Revisa la versión actual del cuestionario.', 'error');
             return;
         }
 
@@ -162,8 +185,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function selectQuestion(card) {
-        selectedState = states.get(card.dataset.questionId) ?? null;
-        refreshImageToolbar();
+        selectedState = states.get(card?.dataset.questionId) ?? null;
+        refreshStructureControls();
         container.querySelectorAll('.question-card')
             .forEach(item => {
                 item.classList.toggle(
@@ -182,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function imageBlocked(state) {
-        return contentLocked || state.conflict || state.saving ||
+        return structure.busy || contentLocked || state.conflict || state.saving ||
             Boolean(state.pendingSave) || state.mediaBusy || state.mediaUnconfirmed;
     }
 
@@ -201,7 +224,77 @@ document.addEventListener('DOMContentLoaded', () => {
             if (label) {
                 label.textContent = `Pregunta ${index + 1}`;
             }
+            const controls = states.get(card.dataset.questionId)?.structureControls;
+            if (controls) {
+                controls.duplicate.setAttribute('aria-label', `Duplicar pregunta ${index + 1}`);
+                controls.remove.setAttribute('aria-label', `Eliminar pregunta ${index + 1}`);
+                controls.up.setAttribute('aria-label', `Subir pregunta ${index + 1}`);
+                controls.down.setAttribute('aria-label', `Bajar pregunta ${index + 1}`);
+            }
         });
+    }
+
+    function orderIds() {
+        return [...container.querySelectorAll('.question-card')].map(card => card.dataset.questionId);
+    }
+
+    function structureBlocked() {
+        return contentLocked || [...states.values()].some(state => state.saving || state.mediaBusy);
+    }
+
+    function sourceUnavailable(state) {
+        return !state || state.conflict || state.mediaUnconfirmed || Boolean(state.pendingSave);
+    }
+
+    function refreshStructureControls() {
+        const ids = orderIds();
+        const blocked = structure.busy || structure.requiresReview || structureBlocked();
+        addButton.disabled = blocked;
+        toolbarAddButton.disabled = blocked;
+        for (const state of states.values()) {
+            const { duplicate, remove, up, down, handle } = state.structureControls;
+            const index = ids.indexOf(state.id);
+            duplicate.disabled = blocked || sourceUnavailable(state);
+            remove.disabled = duplicate.disabled;
+            up.disabled = blocked || index <= 0;
+            down.disabled = blocked || index < 0 || index >= ids.length - 1;
+            handle.draggable = !blocked && ids.length > 1;
+        }
+        toolbarDuplicate.disabled = selectedState?.structureControls.duplicate.disabled ?? true;
+        toolbarUp.disabled = selectedState?.structureControls.up.disabled ?? true;
+        toolbarDown.disabled = selectedState?.structureControls.down.disabled ?? true;
+        refreshImageToolbar();
+    }
+
+    function setStructureMessage(message, error = false, requiresReview = false) {
+        structureFeedback.hidden = false;
+        structureFeedback.dataset.error = String(error);
+        structureMessage.textContent = message;
+        structureRecovery.hidden = !requiresReview;
+    }
+
+    function applyOrder(expected, result) {
+        const revision = confirmStructure(result.structure, expected);
+        for (const [index, id] of expected.entries()) {
+            const card = states.get(id).card;
+            const current = container.children[index];
+            if (card !== current) container.insertBefore(card, current ?? null);
+        }
+        structureRevision = revision;
+        updateCounter();
+    }
+
+    function focusQuestion(state, scroll = false) {
+        selectQuestion(state?.card ?? null);
+        if (!state) {
+            addButton.focus();
+            return;
+        }
+        if (scroll) state.card.scrollIntoView({
+            block: 'nearest',
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        });
+        state.textarea.focus({ preventScroll: scroll });
     }
 
     function setError(state, message = '', fields = []) {
@@ -328,8 +421,8 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshSaveStatus();
     }
 
-    function setStructuralLock(state, locked) {
-        const readOnly = state.conflict || contentLocked || state.mediaBusy || state.mediaUnconfirmed;
+    function setStructuralLock(state, locked, refresh = true) {
+        const readOnly = state.conflict || contentLocked || state.mediaBusy || state.mediaUnconfirmed || structure.busy;
         const blocked = locked || Boolean(state.pendingSave) || readOnly;
         state.typeSelect.disabled = blocked;
         state.textarea.readOnly = readOnly;
@@ -345,11 +438,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 node.disabled = blocked || node.dataset.limit === 'true';
             });
         if (state.questionImage) state.questionImage.setDisabled(imageBlocked(state));
-        refreshImageToolbar();
+        if (refresh) refreshStructureControls();
     }
 
-    async function persistQuestion(state) {
-        if (state.saving || !state.dirty || state.conflict || contentLocked || state.mediaUnconfirmed) return;
+    async function persistQuestion(state, duringStructure = false) {
+        if ((structure.busy && !duringStructure) || state.saving || !state.dirty ||
+            state.conflict || contentLocked || state.mediaUnconfirmed) return;
 
         const text = state.textarea.value.trim();
 
@@ -1007,7 +1101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scheduleSave(state, 100);
     }
 
-    function initializeCard(card) {
+    function initializeCard(card, media = null) {
         const id = card.dataset.questionId;
 
         const textarea = card.querySelector('.question-text');
@@ -1138,8 +1232,20 @@ document.addEventListener('DOMContentLoaded', () => {
         recoveryLink.rel = 'noopener';
         recoveryLink.hidden = true;
         state.recoveryLink = recoveryLink;
+        if (media) {
+            syncImage(state, state, null, media.question);
+            for (const option of options) syncImage(state, option, option, media.options[option.id]);
+        }
         state.questionImage = imageControl(state, state, 'Pregunta');
         initialQuestionImage?.remove();
+        const duplicate = footer.querySelector('[data-structure-action="duplicate"]');
+        const remove = footer.querySelector('[data-structure-action="delete"]');
+        duplicate.addEventListener('click', () => duplicateQuestion(state));
+        remove.addEventListener('click', () => removeQuestion(state));
+        const up = button('↑ Subir', 'icon-button', () => moveBy(state, -1));
+        const down = button('↓ Bajar', 'icon-button', () => moveBy(state, 1));
+        footer.prepend(up, down);
+        state.structureControls = { duplicate, remove, up, down, handle: card.querySelector('.drag-handle') };
 
         footer.before(
             state.questionImage.element,
@@ -1197,8 +1303,8 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         card.innerHTML = `
-            <div class="drag-handle" aria-hidden="true">
-                ⠿
+            <div class="drag-handle" aria-hidden="true" title="Arrastra para reordenar">
+                ⠿ Arrastrar
             </div>
 
             <div class="question-top">
@@ -1227,6 +1333,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <footer class="question-footer">
                 <button
                     class="icon-button"
+                    data-structure-action="duplicate"
                     type="button"
                     disabled
                 >
@@ -1235,6 +1342,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <button
                     class="icon-button"
+                    data-structure-action="delete"
                     type="button"
                     disabled
                 >
@@ -1266,70 +1374,147 @@ document.addEventListener('DOMContentLoaded', () => {
         return card;
     }
 
-    async function createQuestion() {
-        if (isCreating || creationUnconfirmed || contentLocked) return;
-
-        isCreating = true;
-        creationError = '';
-
-        addButton.disabled = true;
-        toolbarAddButton.disabled = true;
-
-        refreshSaveStatus();
-
-        try {
-            const { question, revision } = await request(
-                storeUrl,
-                'POST',
-                {
-                    question_text: 'Pregunta sin título',
-                    question_type: 'written',
-                    is_required: false,
-                    options: [],
-                }
-            );
-
-            document.querySelector('#empty-questions')
-                ?.remove();
-
-            const card = renderQuestion(question, revision);
-
-            container.append(card);
-
-            initializeCard(card);
-
-            selectQuestion(card);
-
-            updateCounter();
-
-            card.scrollIntoView({
-                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-                block: 'center',
-            });
-
-            card.querySelector('.question-text').focus({
-                preventScroll: true,
-            });
-
-        } catch (error) {
-            creationUnconfirmed = Boolean(error.uncertain);
-            creationError = error.message;
-            if (error.fields?.includes('questionnaire')) {
-                lockContent();
-            }
-
-        } finally {
-            isCreating = false;
-
-            addButton.disabled = creationUnconfirmed || contentLocked;
-            toolbarAddButton.disabled = creationUnconfirmed || contentLocked;
-
-            refreshSaveStatus();
+    function insertQuestion(result, index) {
+        const { question, revision, media } = result;
+        const id = String(question.id);
+        const expected = orderIds();
+        if (states.has(id) || !Object.hasOwn(types, question.question_type) ||
+            typeof question.question_text !== 'string' || !validImageVersion(media?.question) ||
+            question.options.some(option => !Number.isSafeInteger(option?.id)
+                || !validImageVersion(media?.options?.[option.id]))) {
+            throw Object.assign(new Error('No se confirmó la pregunta nueva.'), { uncertain: true });
         }
+        expected.splice(index, 0, id);
+        confirmStructure(result.structure, expected);
+
+        const card = renderQuestion(question, revision);
+        container.querySelector('#empty-questions')?.remove();
+        container.append(card);
+        const state = initializeCard(card, media);
+        applyOrder(expected, result);
+        return state;
+    }
+
+    async function prepareSource(state, message) {
+        if (sourceUnavailable(state) || !states.has(state.id)) return false;
+        setStructureMessage(message);
+        if (state.dirty) {
+            clearTimeout(state.timer);
+            state.timer = null;
+            await persistQuestion(state, true);
+        }
+        if (state.dirty || sourceUnavailable(state) || contentLocked) {
+            setStructureMessage('La operación se canceló. Revisa el guardado de la pregunta e inténtalo de nuevo.', true);
+            return false;
+        }
+        return true;
+    }
+
+    async function createQuestion() {
+        let created;
+        const ok = await structure.run({
+            prepare() {
+                setStructureMessage('Agregando pregunta…');
+                return true;
+            },
+            send: () => request(storeUrl, 'POST', {
+                question_text: 'Pregunta sin título',
+                question_type: 'written',
+                is_required: false,
+                options: [],
+                structure_revision: structureRevision,
+            }),
+            confirm(result) {
+                created = insertQuestion(result, orderIds().length);
+                setStructureMessage('Pregunta agregada.');
+            },
+        });
+        if (ok) focusQuestion(created, true);
+    }
+
+    async function duplicateQuestion(state) {
+        let created;
+        const ok = await structure.run({
+            prepare: () => prepareSource(state, 'Duplicando pregunta…'),
+            send: () => request(builder.dataset.duplicateUrl.replace('__question__', state.id), 'POST', {
+                revision: state.revision,
+                structure_revision: structureRevision,
+            }),
+            confirm(result) {
+                created = insertQuestion(result, orderIds().indexOf(state.id) + 1);
+                setStructureMessage('Pregunta duplicada.');
+            },
+        });
+        if (ok) focusQuestion(created, true);
+    }
+
+    async function removeQuestion(state) {
+        if (structure.busy || structure.requiresReview || structureBlocked() || sourceUnavailable(state)) return;
+        if (!window.confirm('¿Eliminar esta pregunta y su contenido? Esta acción es permanente.')) return;
+
+        let next;
+        const ok = await structure.run({
+            prepare: () => prepareSource(state, 'Eliminando pregunta…'),
+            send: () => requestJson(state.updateUrl, 'DELETE', {
+                revision: state.revision,
+                structure_revision: structureRevision,
+            }),
+            confirm(result) {
+                const ids = orderIds();
+                const index = ids.indexOf(state.id);
+                const remaining = ids.filter(id => id !== state.id);
+                confirmStructure(result?.structure, remaining);
+                if (String(result.question_id) !== state.id) {
+                    throw Object.assign(new Error('No se confirmó qué pregunta se eliminó.'), { uncertain: true });
+                }
+
+                states.delete(state.id);
+                state.card.remove();
+                applyOrder(remaining, result);
+                next = states.get(remaining[index] ?? remaining.at(-1));
+                selectQuestion(next?.card ?? null);
+                if (!remaining.length) {
+                    const empty = element('div', 'builder-card empty-state');
+                    empty.id = 'empty-questions';
+                    empty.append(element('h2', '', 'Comienza tu cuestionario'),
+                        element('p', '', 'Aquí aparecerán las preguntas de tu actividad educativa.'));
+                    container.append(empty);
+                }
+                setStructureMessage('Pregunta eliminada.');
+            },
+        });
+        if (ok) focusQuestion(next);
+    }
+
+    async function saveOrder(ids, moved) {
+        const current = orderIds();
+        if (ids.every((id, index) => id === current[index])) return;
+        const ok = await structure.run({
+            prepare() {
+                setStructureMessage('Guardando el orden…');
+                return true;
+            },
+            send: () => requestJson(builder.dataset.reorderUrl, 'PUT', {
+                ids: ids.map(Number),
+                structure_revision: structureRevision,
+            }),
+            confirm(result) {
+                applyOrder(ids, result ?? {});
+                setStructureMessage('Orden guardado.');
+            },
+        });
+        if (ok) focusQuestion(moved, true);
+    }
+
+    function moveBy(state, offset) {
+        if (!state) return;
+        const ids = orderIds();
+        const target = ids[ids.indexOf(state.id) + offset];
+        if (target) saveOrder(moveQuestion(ids, state.id, target, offset > 0), state);
     }
 
     container.querySelectorAll('.question-card')
-        .forEach(initializeCard);
+        .forEach(card => initializeCard(card));
 
     container.addEventListener('click', event => {
         const card = event.target.closest('.question-card');
@@ -1343,11 +1528,52 @@ document.addEventListener('DOMContentLoaded', () => {
         if (card) selectQuestion(card);
     });
 
+    function clearDropTarget() {
+        container.querySelector('[data-drop-position]')?.removeAttribute('data-drop-position');
+    }
+
+    container.addEventListener('dragstart', event => {
+        const handle = event.target.closest('.drag-handle');
+        if (!handle?.draggable || !event.dataTransfer) return;
+        const card = handle.closest('.question-card');
+        draggedId = card.dataset.questionId;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', draggedId);
+        selectQuestion(card);
+    });
+
+    container.addEventListener('dragover', event => {
+        if (!draggedId || structure.busy || structure.requiresReview || structureBlocked()) return;
+        clearDropTarget();
+        const target = event.target.closest('.question-card');
+        if (!target || target.dataset.questionId === draggedId) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        const rect = target.getBoundingClientRect();
+        target.dataset.dropPosition = event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
+    });
+
+    container.addEventListener('drop', event => {
+        const moved = states.get(draggedId);
+        const target = event.target.closest('.question-card');
+        const position = target?.dataset.dropPosition;
+        clearDropTarget();
+        draggedId = null;
+        if (!moved || !position) return;
+        event.preventDefault();
+        saveOrder(moveQuestion(orderIds(), moved.id, target.dataset.questionId, position === 'after'), moved);
+    });
+
+    container.addEventListener('dragend', () => {
+        draggedId = null;
+        clearDropTarget();
+    });
+
     window.addEventListener('beforeunload', event => {
         const hasPendingChanges = [...states.values()]
             .some(state => state.dirty || state.saving || state.mediaBusy);
 
-        if (hasPendingChanges || isCreating || metadataEditor?.state.dirty || metadataEditor?.state.saving) {
+        if (hasPendingChanges || structure.busy || metadataEditor?.state.dirty || metadataEditor?.state.saving) {
             event.preventDefault();
             event.returnValue = '';
         }
@@ -1363,6 +1589,11 @@ document.addEventListener('DOMContentLoaded', () => {
     toolbarImageButton.addEventListener('click', () => {
         if (selectedState && !imageBlocked(selectedState)) selectedState.questionImage.open();
     });
+    toolbarDuplicate.addEventListener('click', () => {
+        if (selectedState) duplicateQuestion(selectedState);
+    });
+    toolbarUp.addEventListener('click', () => moveBy(selectedState, -1));
+    toolbarDown.addEventListener('click', () => moveBy(selectedState, 1));
 
     const firstQuestion = container.querySelector('.question-card');
 
@@ -1377,7 +1608,6 @@ document.addEventListener('DOMContentLoaded', () => {
         refresh: refreshSaveStatus,
         onLocked: lockContent,
     });
-    addButton.disabled = false;
-    toolbarAddButton.disabled = false;
+    refreshStructureControls();
     refreshSaveStatus();
 });

@@ -28,5 +28,9 @@ Cada pregunta u opción muestra control de agregar o reemplazar, borrado con con
 
 El título destaca sobre la descripción y las instrucciones para el estudiante. Los campos conservan el borrador al mostrar errores asociados. El indicador global refleja el autosave aunque el profesional cambie de pestaña dentro del editor. Preguntas y Configuración admiten flechas, Inicio y Fin. Respuestas permanece deshabilitada. Configuración separa publicación futura, audiencia prevista y disponibilidad para nuevas asignaciones. La revisión visual en escritorio, tablet y 360 px está pendiente.
 
+## Organización de preguntas
+
+La tarjeta seleccionada conserva su indicador visual y ofrece Duplicar, Eliminar, Subir y Bajar. El asa de arrastre tiene texto visible y una marca de destino. Los botones de movimiento sirven como alternativa en móvil y teclado. El orden y el contador cambian después de la confirmación. La navegación al nuevo elemento respeta movimiento reducido. Pendiente verificar foco, controles y tamaños en navegador.
+
 ## Alcance de lenguaje
 Acompañamiento educativo, no diagnóstico. Ejemplo: “Completó 8 aciertos y 2 errores en 94 segundos”. No inferir condiciones, no comparar niños mediante rankings, no prometer tratamiento. Usar ejemplos ficticios y evitar nombres reales en capturas.

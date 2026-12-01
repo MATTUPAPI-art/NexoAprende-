@@ -20,6 +20,7 @@ class Questionnaire extends Model
     public const TITLE_LIMIT = 120;
     public const DESCRIPTION_LIMIT = 1000;
     public const INSTRUCTIONS_LIMIT = 1500;
+    public const QUESTION_POSITION_LIMIT = 32767;
 
     public const VISIBILITY_PRIVATE = 'private';
 
@@ -39,6 +40,22 @@ class Questionnaire extends Model
     public function metadataRevision(): string
     {
         return hash('sha256', json_encode([$this->getKey(), $this->editorMetadata()], JSON_THROW_ON_ERROR));
+    }
+
+    public function editorStructure(): array
+    {
+        $questions = $this->relationLoaded('questions')
+            ? $this->questions
+            : $this->questions()->get(['id', 'position']);
+        $entries = $questions->map(fn (QuestionnaireQuestion $question) => [
+            (int) $question->id,
+            $question->position,
+        ])->values()->all();
+
+        return [
+            'ids' => array_column($entries, 0),
+            'revision' => hash('sha256', json_encode([$this->id, $entries], JSON_THROW_ON_ERROR)),
+        ];
     }
 
     // Call inside a transaction, before locking any questions or options.
@@ -66,7 +83,7 @@ class Questionnaire extends Model
     {
         return $this->hasMany(
             QuestionnaireQuestion::class
-        )->orderBy('position');
+        )->orderBy('position')->orderBy('id');
     }
 
     public function assignments(): HasMany

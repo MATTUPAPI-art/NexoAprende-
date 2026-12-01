@@ -1,5 +1,12 @@
 # Historial técnico de Lúmina
 
+## 30/11/2026 · Subfase 1.4
+
+- Duplicación con opciones y copias privadas independientes, eliminación confirmada y reordenamiento con arrastre y controles de teclado.
+- Revisión estructural independiente, bloqueo transaccional del contenido asignado y rechazo de órdenes incompletos, ajenos, repetidos u obsoletos. La interfaz espera confirmación antes de cambiar la estructura visible.
+- 196 pruebas PHP y 1177 aserciones, 19 pruebas JavaScript, Vite con 66 módulos en 461 ms y sintaxis y diff aprobados. Pendientes la revisión de navegador y el respaldo autorizado.
+- El propietario aprobó las 23 comprobaciones manuales de duplicación, borrado, reordenamiento, concurrencia visual, recuperación, asignaciones y accesibilidad. El baseline para respaldo reprodujo 196 pruebas PHP, 1177 aserciones, 19 pruebas JavaScript y 66 módulos en 478 ms.
+
 ## 30/11/2026 · Subfase 1.3
 
 - El builder edita título, descripción e instrucciones con autosave. Configuración guarda audiencia privada o personalizada y permiso para nuevas asignaciones. La publicación y sus estados quedan para 1.5.
@@ -9,6 +16,7 @@
 - Se reprodujo el bloqueo cuando un reintento reenviaba una copia inválida anterior a la corrección del borrador. La recuperación primero confirma el estado del servidor sin escribir y después guarda el último borrador si corresponde. Se mantienen el 409 para cambios incompatibles y el bloqueo por asignaciones.
 - Regresión: 189 pruebas PHP, 997 aserciones, 14 pruebas JavaScript, sintaxis y diff correctos y Vite de 65 módulos en 520 ms. Queda la repetición manual de las dos comprobaciones abiertas.
 - El propietario aprobó la recuperación de conexión y la edición de encabezado y pregunta en dos pestañas. Quedaron aprobadas las 20 comprobaciones manuales. El baseline para respaldo reprodujo 189 pruebas PHP, 997 aserciones, 14 pruebas JS y 65 módulos en 530 ms.
+- Respaldo de 1.3 verificado con SHA local y remoto `36bcc0bed53eef6a5177434cd5d3778c9caa382f`. Árbol limpio al iniciar 1.4.
 
 ## 30/11/2026 · Subfase 1.2
 

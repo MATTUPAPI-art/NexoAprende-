@@ -61,7 +61,7 @@ class QuestionnaireQuestion extends Model
     {
         return $this->hasMany(
             QuestionOption::class
-        )->orderBy('position');
+        )->orderBy('position')->orderBy('id');
     }
 
     public function usesOptions(): bool

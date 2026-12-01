@@ -253,6 +253,16 @@ Route::delete(
     '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}',
     [QuestionnaireQuestionController::class, 'destroy']
 )->name('professional.questionnaires.questions.destroy');
+
+    Route::put(
+        '/panel-profesional/cuestionarios/{questionnaire}/orden-de-preguntas',
+        [QuestionnaireQuestionController::class, 'reorder']
+    )->name('professional.questionnaires.questions.reorder');
+
+    Route::post(
+        '/panel-profesional/cuestionarios/{questionnaire}/preguntas/{question}/duplicar',
+        [QuestionnaireQuestionController::class, 'duplicate']
+    )->name('professional.questionnaires.questions.duplicate');
     Route::post(
         '/panel-profesional/cuestionarios/{questionnaire}/asignaciones',
         [QuestionnaireAssignmentController::class, 'store']

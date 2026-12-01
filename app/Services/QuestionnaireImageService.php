@@ -267,6 +267,31 @@ class QuestionnaireImageService
         }
     }
 
+    public function copyIndependent(?string $source): ?string
+    {
+        if ($source === null) {
+            return null;
+        }
+
+        if (!preg_match('#^questionnaires/images/[a-f0-9-]{36}\.webp$#D', $source)) {
+            $this->invalidImage('Una imagen de la pregunta no se pudo copiar.');
+        }
+
+        $destination = 'questionnaires/images/'.Str::uuid().'.webp';
+        try {
+            $copied = Storage::disk('local')->copy($source, $destination);
+        } catch (Throwable) {
+            $copied = false;
+        }
+
+        if (!$copied) {
+            $this->delete($destination);
+            $this->invalidImage('No se pudieron copiar todas las imágenes. La pregunta original se conservó.');
+        }
+
+        return $destination;
+    }
+
     public function deleteIfUnreferenced(?string $path): void
     {
         if ($path === null) {

@@ -77,6 +77,9 @@
           data-content-locked="{{ $contentLocked ? 'true' : 'false' }}"
           data-metadata-url="{{ route('professional.questionnaires.update', $questionnaire) }}"
           data-metadata-revision="{{ $questionnaire->metadataRevision() }}"
+          data-structure-revision="{{ $questionnaire->editorStructure()['revision'] }}"
+          data-reorder-url="{{ route('professional.questionnaires.questions.reorder', $questionnaire) }}"
+          data-duplicate-url="{{ route('professional.questionnaires.questions.duplicate', [$questionnaire, '__question__']) }}"
           data-question-image-url="{{ route(
               'professional.questionnaires.questions.image.show',
               [$questionnaire, '__question__']
@@ -106,6 +109,11 @@
             </div>
 
             <div id="questions-panel" role="tabpanel" aria-labelledby="questions-tab">
+            <div class="structure-feedback" id="structure-feedback" hidden>
+                <p id="structure-message" role="status"></p>
+                <a class="btn btn-secondary" id="structure-recovery" href="{{ route('professional.questionnaires.builder', $questionnaire) }}"
+                   target="_blank" rel="noopener" hidden>Abrir versión actual en otra pestaña</a>
+            </div>
             <section class="builder-card title-card" aria-labelledby="builder-header-label">
 
                 <span class="section-label" id="builder-header-label">
@@ -191,9 +199,9 @@ data-options="{{ json_encode(
 ) }}"
                     >
 
-                        <div class="drag-handle"
-                             aria-hidden="true">
-                            ⠿
+                        <div class="drag-handle" aria-hidden="true"
+                             title="Arrastra para reordenar">
+                            ⠿ Arrastrar
                         </div>
 
                         <div class="question-top">
@@ -385,6 +393,7 @@ data-options="{{ json_encode(
                         <footer class="question-footer">
 
                             <button class="icon-button"
+                                    data-structure-action="duplicate"
                                     type="button"
                                     title="Duplicar pregunta"
                                     disabled>
@@ -392,6 +401,7 @@ data-options="{{ json_encode(
                             </button>
 
                             <button class="icon-button"
+                                    data-structure-action="delete"
                                     type="button"
                                     title="Eliminar pregunta"
                                     disabled>
@@ -502,6 +512,7 @@ data-options="{{ json_encode(
             </button>
 
             <button type="button"
+                    id="toolbar-duplicate-question"
                     title="Duplicar pregunta"
                     aria-label="Duplicar pregunta"
                     disabled>
@@ -511,6 +522,7 @@ data-options="{{ json_encode(
             <span></span>
 
             <button type="button"
+                    id="toolbar-move-up"
                     title="Mover hacia arriba"
                     aria-label="Mover hacia arriba"
                     disabled>
@@ -518,6 +530,7 @@ data-options="{{ json_encode(
             </button>
 
             <button type="button"
+                    id="toolbar-move-down"
                     title="Mover hacia abajo"
                     aria-label="Mover hacia abajo"
                     disabled>

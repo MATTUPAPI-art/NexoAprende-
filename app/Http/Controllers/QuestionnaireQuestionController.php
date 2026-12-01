@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use App\Services\QuestionnaireImageService;
+use Throwable;
 
 class QuestionnaireQuestionController extends Controller
 {
@@ -30,17 +31,18 @@ class QuestionnaireQuestionController extends Controller
 
     $validated = $this->validateQuestion($request);
 
-    $question = DB::transaction(function () use (
+    [$question, $structure] = DB::transaction(function () use (
         $questionnaire,
-        $validated
-    ): QuestionnaireQuestion {
+        $validated,
+        $request
+    ): array {
         $questionnaire = $questionnaire->lockForMutation();
         $questionnaire->assertContentEditable();
 
-        $nextPosition = (
-            $questionnaire->questions()->max('position')
-            ?? 0
-        ) + 1;
+        $current = $this->validateStructure($request, $questionnaire, required: false);
+        $this->assertRoomForQuestion($current['ids']);
+        $this->writeOrder($questionnaire, $current['ids']);
+        $nextPosition = count($current['ids']) + 1;
 
         $question = $questionnaire
             ->questions()
@@ -60,7 +62,7 @@ class QuestionnaireQuestionController extends Controller
             $validated['options']
         );
 
-        return $question->load('options');
+        return [$question->load('options'), $questionnaire->editorStructure()];
     });
 
     if ($request->expectsJson()) {
@@ -69,6 +71,7 @@ class QuestionnaireQuestionController extends Controller
             'question' => $question,
             'revision' => $question->editorRevision(),
             'media' => $this->editorMedia($question),
+            'structure' => $structure,
         ], 201);
     }
 
@@ -171,40 +174,36 @@ class QuestionnaireQuestionController extends Controller
         $questionnaire
     );
 
-DB::transaction(function () use ($questionnaire, $question, $request): void {
-    $parent = $questionnaire->lockForMutation();
-    $lockedQuestion = $parent->questions()->lockForUpdate()->findOrFail($question);
-    $parent->assertContentEditable();
-    if (!hash_equals($lockedQuestion->editorRevision(), $this->validateRevision($request))) {
-        $this->revisionConflict($request);
-    }
-
-    $paths = $lockedQuestion
-        ->options()
-        ->lockForUpdate()
-        ->get()
-        ->pluck('image_path')
-        ->push($lockedQuestion->image_path)
-        ->filter()
-        ->unique()
-        ->values()
-        ->all();
-
-    $lockedQuestion->delete();
-
-    DB::afterCommit(function () use ($paths): void {
-        $images = app(QuestionnaireImageService::class);
-
-        foreach ($paths as $path) {
-            $images->deleteIfUnreferenced($path);
+    $structure = DB::transaction(function () use ($questionnaire, $question, $request): array {
+        $parent = $questionnaire->lockForMutation();
+        $lockedQuestion = $parent->questions()->with('options')->findOrFail($question);
+        $parent->assertContentEditable();
+        $current = $this->validateStructure($request, $parent, required: false);
+        if (!hash_equals($lockedQuestion->editorRevision(), $this->validateRevision($request))) {
+            $this->revisionConflict($request);
         }
+
+        $paths = $lockedQuestion->options->pluck('image_path')
+            ->push($lockedQuestion->image_path)->filter()->unique()->all();
+
+        $lockedQuestion->delete();
+        $this->writeOrder($parent, array_values(array_diff($current['ids'], [$question])));
+
+        DB::afterCommit(function () use ($paths): void {
+            $images = app(QuestionnaireImageService::class);
+            foreach ($paths as $path) {
+                $images->deleteIfUnreferenced($path);
+            }
+        });
+
+        return $parent->editorStructure();
     });
-});
 
     if ($request->expectsJson()) {
         return response()->json([
             'message' => 'Pregunta eliminada correctamente.',
             'question_id' => $question,
+            'structure' => $structure,
         ]);
     }
 
@@ -218,6 +217,134 @@ DB::transaction(function () use ($questionnaire, $question, $request): void {
             'Pregunta eliminada correctamente.'
         );
 }
+
+    public function duplicate(Request $request, int $questionnaire, int $question, QuestionnaireImageService $images): JsonResponse
+    {
+        $owned = $this->ownedQuestionnaire($request, $questionnaire);
+        $paths = [];
+        $copyImage = static function (?string $path) use ($images, &$paths): ?string {
+            $copy = $images->copyIndependent($path);
+            if ($copy !== null) {
+                $paths[] = $copy;
+            }
+
+            return $copy;
+        };
+
+        try {
+            [$copy, $structure] = DB::transaction(function () use ($owned, $question, $request, $copyImage): array {
+                $parent = $owned->lockForMutation();
+                $parent->assertContentEditable();
+                $source = $parent->questions()->with('options')->findOrFail($question);
+                $current = $this->validateStructure($request, $parent);
+                if (!hash_equals($source->editorRevision(), $this->validateRevision($request))) {
+                    $this->revisionConflict($request);
+                }
+                $this->assertRoomForQuestion($current['ids']);
+
+                $copy = $parent->questions()->create([
+                    ...$source->only(['question_text', 'question_type', 'is_required', 'settings', 'position']),
+                    'image_path' => $copyImage($source->image_path),
+                ]);
+                foreach ($source->options as $option) {
+                    $copy->options()->create([
+                        ...$option->only(['option_text', 'position']),
+                        'image_path' => $copyImage($option->image_path),
+                    ]);
+                }
+
+                $order = $current['ids'];
+                array_splice($order, array_search($question, $order, true) + 1, 0, [$copy->id]);
+                $this->writeOrder($parent, $order);
+
+                return [$copy->refresh()->load('options'), $parent->editorStructure()];
+            });
+        } catch (Throwable $exception) {
+            foreach ($paths as $path) {
+                $images->deleteIfUnreferenced($path);
+            }
+            throw $exception;
+        }
+
+        return response()->json([
+            'message' => 'Pregunta duplicada correctamente.',
+            'question' => $copy,
+            'revision' => $copy->editorRevision(),
+            'media' => $this->editorMedia($copy),
+            'structure' => $structure,
+        ], 201);
+    }
+
+    public function reorder(Request $request, int $questionnaire): JsonResponse
+    {
+        $owned = $this->ownedQuestionnaire($request, $questionnaire);
+
+        $structure = DB::transaction(function () use ($owned, $request): array {
+            $parent = $owned->lockForMutation();
+            $parent->assertContentEditable();
+            $current = $this->validateStructure($request, $parent);
+            $validated = $request->validate([
+                'ids' => ['present', 'array', 'list', 'max:'.Questionnaire::QUESTION_POSITION_LIMIT],
+                'ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            ], [
+                'ids.list' => 'Envía una lista ordenada de preguntas.',
+                'ids.*.distinct' => 'El orden no puede incluir preguntas repetidas.',
+            ]);
+            $ids = array_map('intval', $validated['ids']);
+            $expected = $current['ids'];
+            $supplied = $ids;
+            sort($expected, SORT_NUMERIC);
+            sort($supplied, SORT_NUMERIC);
+            if ($supplied !== $expected) {
+                throw ValidationException::withMessages([
+                    'ids' => 'El orden debe incluir exactamente las preguntas de este cuestionario.',
+                ]);
+            }
+
+            $this->writeOrder($parent, $ids);
+
+            return $parent->editorStructure();
+        });
+
+        return response()->json(['message' => 'Orden guardado.', 'structure' => $structure]);
+    }
+
+    private function validateStructure(Request $request, Questionnaire $parent, bool $required = true): array
+    {
+        $validated = $request->validate([
+            'structure_revision' => [...($required ? [] : ['sometimes']), 'required', 'string', 'regex:/^[a-f0-9]{64}$/D'],
+        ], ['structure_revision.required' => 'Abre la versión actual del editor para confirmar el orden.']);
+        $structure = $parent->editorStructure();
+
+        if (isset($validated['structure_revision']) &&
+            !hash_equals($structure['revision'], $validated['structure_revision'])) {
+            $message = 'La composición o el orden del cuestionario cambió en otra sesión. Revisa la versión actual.';
+            if ($request->expectsJson()) {
+                throw new HttpResponseException(response()->json(['message' => $message], 409));
+            }
+            throw ValidationException::withMessages(['structure_revision' => $message]);
+        }
+
+        return $structure;
+    }
+
+    private function writeOrder(Questionnaire $parent, array $ids): void
+    {
+        $positions = $parent->questions()->pluck('position', 'id');
+        foreach ($ids as $index => $id) {
+            $position = $index + 1;
+            if ((int) $positions[$id] !== $position) {
+                $parent->questions()->whereKey($id)->update(['position' => $position]);
+            }
+        }
+    }
+
+    private function assertRoomForQuestion(array $ids): void
+    {
+        if (count($ids) >= Questionnaire::QUESTION_POSITION_LIMIT) {
+            throw ValidationException::withMessages(['questionnaire_size' => 'Se alcanzó el límite de preguntas.']);
+        }
+    }
 
     private function editorMedia(QuestionnaireQuestion $question): array
     {

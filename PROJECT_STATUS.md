@@ -1,7 +1,19 @@
 # Estado de Lúmina — 30/11/2026
 
+## Subfase 1.4 — estructura de preguntas en el builder
+
+- **Validación manual del propietario.** 23 de 23 aprobadas. Duplicación, texto/tipo, opciones/configuración, copia e independencia de imágenes, coordinación con autosave e inserción bajo el original. Cancelación y confirmación del borrado, contador, foco y numeración. Arrastre de escritorio, botones Subir/Bajar y orden tras recarga. Conflicto entre pestañas, recuperación tras perder conexión durante el borrado y bloqueo de las tres operaciones en asignados. Escritorio, tablet, 360 px y teclado.
+- **Baseline para respaldo.** 196 pruebas PHP y 1177 aserciones en 7,51 s, 19 pruebas JavaScript, 66 módulos en 478 ms, sintaxis y diff aprobados.
+
+- **Implementado.** Duplicación junto a la pregunta de origen con IDs nuevos de pregunta y opciones, configuraciones y archivos privados independientes. Eliminación con confirmación, actualización de contador y foco en la pregunta siguiente o en Agregar. Reordenamiento por arrastre nativo y botones Subir/Bajar para teclado y pantallas táctiles. La interfaz aplica el cambio cuando recibe el orden exacto confirmado.
+- **Implementado y probado.** La revisión estructural cubre IDs y posiciones. El orden se valida y se escribe dentro de una transacción con el bloqueo del cuestionario, respetando propietario y asignaciones. Duplicación y borrado comprueban la revisión de la pregunta. El builder espera el autosave del origen y bloquea operaciones estructurales durante guardados o cargas de imágenes. Ante un conflicto o una respuesta ambigua, conserva el contenido visible y ofrece abrir la versión vigente en otra pestaña. No reenvía escrituras automáticamente.
+- **Verificado.** 196 pruebas PHP, 1177 aserciones en 7,38 s sobre SQLite en memoria, y 19 pruebas JS. Vite compiló 66 módulos en 461 ms. Pasaron la sintaxis de 91 archivos PHP y diez JS y `git diff --check`. Hay cobertura de los diez tipos al duplicar, independencia de archivos, reproducción de una solicitud obsoleta, fallos parciales, rollback del orden, permisos, asignaciones y coordinación de solicitudes en JS.
+- **Pendientes generales.** Concurrencia real en PostgreSQL aislado, verificación manual individual de los diez tipos y recuperación de huérfanos por fallos físicos de almacenamiento.
+- **Esquema.** Se utilizan las posiciones y el disco privado existentes. La subfase no añade migraciones ni dependencias.
+
 ## Subfase 1.3 — encabezado y configuración del editor
 
+- **Git.** Checkpoint confirmado en `MATTUPAPI-art/NexoAprende-`, rama `feat/questionnaire-builder`. SHA local, upstream y remoto `36bcc0bed53eef6a5177434cd5d3778c9caa382f`. Se revisaron y publicaron 15 archivos. El árbol quedó limpio antes de empezar 1.4.
 - **Validación manual final del propietario.** Recuperación de conexión y edición simultánea de encabezado y pregunta aprobadas. Total 20 de 20.
 - **Baseline para respaldo.** 189 pruebas PHP y 997 aserciones en 7,67 s sobre SQLite en memoria, 14 pruebas JavaScript y Vite de 65 módulos en 530 ms. Sintaxis y diff aprobados.
 
