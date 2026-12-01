@@ -341,6 +341,19 @@
             </a>
         </section>
 
+        <section class="card">
+            <h2>Sesiones completadas por actividad</h2>
+            @php $maximum = max(1, (int) $activityCounts->max()); @endphp
+            @foreach ($activityCatalog as $code => $activity)
+                @php $count = (int) $activityCounts->get($code, 0); @endphp
+                <p id="sessions-{{ $code }}">{{ $activity['name'] }} · {{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}</p>
+                <meter min="0" max="{{ $maximum }}" value="{{ $count }}" aria-labelledby="sessions-{{ $code }}"></meter>
+            @endforeach
+            @if ($pendingActivities !== null)
+                <p>Actividades asignadas pendientes: {{ $pendingActivities }}</p>
+            @endif
+        </section>
+
         <div class="grid">
             <section class="card">
                 <h2>Información profesional</h2>

@@ -64,20 +64,7 @@ class ProgressInsights
     private function activitySummaries(
         Collection $results
     ): array {
-        $activities = [
-            'attention-dogs' => [
-                'name' => 'Encuentra los perros',
-                'area' => 'Atención visual',
-            ],
-            'memory-pairs' => [
-                'name' => 'Encuentra las parejas',
-                'area' => 'Memoria visual',
-            ],
-            'reading-story' => [
-                'name' => 'Completa la historia',
-                'area' => 'Lectura comprensiva',
-            ],
-        ];
+        $activities = ActivityCatalog::ITEMS;
 
         $summaries = [];
 

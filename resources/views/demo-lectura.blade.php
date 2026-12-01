@@ -831,6 +831,7 @@
                             child_profile_id:
                                 {{ $childProfile->id }},
                             activity_code: 'reading-story',
+                            activity_assignment_id: @json($activityAssignmentId ?? null),
                             correct_answers: correctAnswers,
                             errors: errors,
                             duration_seconds: Math.max(seconds, 1),

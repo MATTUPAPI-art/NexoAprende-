@@ -372,7 +372,7 @@
 
             <a
                 class="back-button"
-                href="{{ route('dashboard') }}"
+                href="{{ route(auth()->user()->isProfessional() ? 'professional.dashboard' : 'dashboard') }}"
             >
                 Volver al panel
             </a>
@@ -467,6 +467,50 @@
             </p>
         </article>
 
+        @if (isset($activityAssignments))
+            <section class="history-card">
+                <h3>Asignar una actividad educativa</h3>
+                @if (session('success'))<p role="status">{{ session('success') }}</p>@endif
+                <form method="POST" action="{{ route('professional.activity-assignments.store', $childProfile) }}">
+                    @csrf
+                    <p>
+                        <label for="activity_code">Actividad</label>
+                        <select name="activity_code" id="activity_code" required>
+                            @foreach ($activityCatalog as $code => $activity)
+                                <option value="{{ $code }}" @selected(old('activity_code') === $code)>{{ $activity['name'] }}</option>
+                            @endforeach
+                        </select>
+                        @error('activity_code')<span role="alert">{{ $message }}</span>@enderror
+                    </p>
+                    <p>
+                        <label for="activity_instructions">Indicaciones educativas (opcional)</label>
+                        <textarea name="instructions" id="activity_instructions" maxlength="500" rows="3">{{ old('instructions') }}</textarea>
+                        @error('instructions')<span role="alert">{{ $message }}</span>@enderror
+                    </p>
+                    <button type="submit" class="back-button">Asignar</button>
+                </form>
+                <h3>Asignaciones recientes</h3>
+                <ul>
+                    @forelse ($activityAssignments as $assignment)
+                        <li>
+                            {{ $activityCatalog[$assignment->activity_code]['name'] }}
+                            · {{ $assignment->wasCompleted() ? 'Completada' : 'Pendiente' }}
+                            @unless ($assignment->wasCompleted())
+                                <form method="POST" action="{{ route('professional.activity-assignments.withdraw', [$childProfile, $assignment]) }}"
+                                    onsubmit="return confirm('¿Retirar esta asignación pendiente?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit">Retirar</button>
+                                </form>
+                            @endunless
+                        </li>
+                    @empty
+                        <li>Aún no hay asignaciones para este perfil.</li>
+                    @endforelse
+                </ul>
+            </section>
+        @endif
+
         @if ($activitySummaries !== [])
             <section class="activity-summary-section">
                 <h3>Resultados por actividad</h3>
@@ -480,6 +524,8 @@
                 <div class="activity-summary-grid">
                     @foreach ($activitySummaries as $activity)
                         <article class="activity-summary-card">
+                            <label for="profile-activity-{{ $activity['code'] }}">Sesiones de {{ $activity['name'] }} · {{ $activity['sessions'] }}</label>
+                            <meter id="profile-activity-{{ $activity['code'] }}" min="0" max="{{ max(1, $summary['sessions']) }}" value="{{ $activity['sessions'] }}"></meter>
                             <h4>
                                 {{ $activity['name'] }}
                             </h4>

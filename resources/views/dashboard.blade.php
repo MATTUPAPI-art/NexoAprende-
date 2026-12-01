@@ -866,6 +866,11 @@
     @if ($questionnaireResponsesAvailable)
         <a class="secondary-button" href="{{ route('assigned-questionnaires.index', $profile) }}">Cuestionarios asignados</a>
     @endif
+    @if ($activityAssignmentsAvailable)
+        <a class="secondary-button" href="{{ route('activity-assignments.index', $profile) }}">
+            Actividades asignadas @if ($pendingActivities->get($profile->id, 0) > 0)({{ $pendingActivities->get($profile->id) }} pendientes)@endif
+        </a>
+    @endif
     <a
         class="secondary-button"
         href="{{ route(

@@ -1,5 +1,9 @@
 # Historial técnico de Lúmina
 
+## Bloque 03 · Subfase 1.8
+
+- Dashboard y seguimiento con datos de perfiles autorizados. Asignación, retiro y finalización integrada con las tres actividades existentes. 211 pruebas PHP y 1441 aserciones. Pendientes validación manual y autorización del esquema en desarrollo.
+
 ## Bloque 03 · Subfase 1.7
 
 - Identificador profesional generado por el servidor, búsqueda exacta y consentimiento explícito. Edición de perfil y revisión de credenciales mediante operador autorizado. 208 pruebas PHP y 1396 aserciones. Esquema pendiente de aplicación en desarrollo.

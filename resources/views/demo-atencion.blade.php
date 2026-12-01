@@ -898,6 +898,7 @@
                         body: JSON.stringify({
                             child_profile_id: selectedChildProfileId,
                             activity_code: 'attention-dogs',
+                            activity_assignment_id: @json($activityAssignmentId ?? null),
                             correct_answers: correctAnswers,
                             errors: errors,
                             duration_seconds: Math.max(seconds, 1),

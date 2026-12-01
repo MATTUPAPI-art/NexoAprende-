@@ -1,11 +1,14 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Models\ActivityAssignment;
+use App\Services\ActivityCatalog;
 use App\Services\ProgressInsights;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class ActivityResultController extends Controller
 {
@@ -63,12 +66,9 @@ class ActivityResultController extends Controller
             'activity_code' => [
                 'required',
                 'string',
-                Rule::in([
-                    'attention-dogs',
-                    'memory-pairs',
-                    'reading-story',
-                ]),
+                Rule::in(array_keys(ActivityCatalog::ITEMS)),
             ],
+            'activity_assignment_id' => ['nullable', 'integer', 'min:1'],
             'correct_answers' => [
                 'required',
                 'integer',
@@ -99,26 +99,42 @@ class ActivityResultController extends Controller
             ->childProfiles()
             ->findOrFail($validated['child_profile_id']);
 
-        $result = $profile
+        $attributes = [
+            'activity_code' => $validated['activity_code'],
+            'correct_answers' => (int) $validated['correct_answers'],
+            'errors' => (int) $validated['errors'],
+            'attempts' => (int) $validated['correct_answers'] + (int) $validated['errors'],
+            'duration_seconds' => (int) $validated['duration_seconds'],
+            'level' => (int) $validated['level'],
+            'completed' => true,
+        ];
+        if (isset($validated['activity_assignment_id'])) {
+            abort_unless(ActivityAssignment::available(), 404);
+            [$result, $created] = DB::transaction(function () use ($profile, $validated, $attributes): array {
+                $query = ActivityAssignment::query()->where('child_profile_id', $profile->id)
+                    ->where('activity_code', $validated['activity_code'])->whereNull('withdrawn_at');
+                $assignment = $query->findOrFail($validated['activity_assignment_id']);
+                ActivityAssignment::ensureConsent($assignment->professional_profile_id, $profile->id, true);
+                $assignment = $query->lockForUpdate()->findOrFail($assignment->id);
+                if ($assignment->wasCompleted()) {
+                    $existing = $assignment->result;
+                    abort_unless($existing && $existing->only(array_keys($attributes)) === $attributes, 409, 'Ya hay un resultado para esta asignación.');
+                    return [$existing, false];
+                }
+                $result = $profile->activityResults()->create($attributes);
+                $assignment->update(['activity_result_id' => $result->id, 'completed_at' => now()]);
+                return [$result, true];
+            });
+        } else {
+            $result = $profile
             ->activityResults()
-            ->create([
-                'activity_code' => $validated['activity_code'],
-                'correct_answers' => $validated['correct_answers'],
-                'errors' => $validated['errors'],
-                'attempts' => (
-                    $validated['correct_answers']
-                    + $validated['errors']
-                ),
-                'duration_seconds' => (
-                    $validated['duration_seconds']
-                ),
-                'level' => $validated['level'],
-                'completed' => true,
-            ]);
+            ->create($attributes);
+            $created = true;
+        }
 
         return response()->json([
             'message' => 'Resultado guardado correctamente.',
             'result_id' => $result->id,
-        ], 201);
+        ], $created ? 201 : 200);
     }
 }

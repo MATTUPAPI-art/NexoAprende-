@@ -2,11 +2,17 @@
 
 - **Metodología V3.** [Flujo por bloques, checkpoints y recuperación](DEVELOPMENT_WORKFLOW.md). AGENTS.md conserva las reglas permanentes y el Plan V2 conserva el alcance funcional.
 
+## Bloque 03 · Subfase 1.8
+
+- **Implementado.** Dashboard con sesiones completadas de perfiles autorizados, barras con valores textuales y seguimiento individual. El profesional asigna o retira actividades del catálogo actual con indicaciones educativas. El tutor ve pendientes, abre una actividad asignada y registra su resultado existente una sola vez. La revocación retira el acceso a la asignación y excluye el perfil del panel profesional.
+- **Verificado para checkpoint.** 211 pruebas PHP y 1441 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 501 ms, sintaxis y diff correctos. Pendiente revisión manual y comprobación de carreras de actividades en PostgreSQL. Migración `2026_12_01_130003_create_activity_assignments.php` pendiente de autorización en desarrollo.
+
 ## Bloque 03 · Subfase 1.7
 
 - **Implementado.** Identificador público aleatorio, único e inmutable, consulta exacta desde el perfil de un tutor y consentimiento separado. La búsqueda muestra nombre y resumen profesional. El profesional puede editar su perfil y solicitar verificación. Cambios de credenciales reinician el estado.
 - **Verificación.** Un operador con acceso autorizado a la consola puede consultar la solicitud con `php artisan professional:verification ID` y resolverla con `--decision=approve|reject --expected=HUELLA` después de comprobar credenciales. No existe autoservicio de aprobación ni revisión administrativa web en esta subfase.
 - **Verificado para checkpoint.** 208 pruebas PHP y 1396 aserciones en SQLite, 22 JavaScript, Vite de 68 módulos en 666 ms, sintaxis y diff correctos. Pendiente revisión manual. Migración `2026_12_01_130002_add_public_identity_to_professional_profiles.php` pendiente de autorización.
+- **Checkpoint remoto.** `ab3637d547b5651e0c1e35ec181ff6779902a1dd`.
 
 ## Bloque 03 · Subfase 1.6
 

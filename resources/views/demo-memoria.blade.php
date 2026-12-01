@@ -570,6 +570,7 @@
                         body: JSON.stringify({
                             child_profile_id: {{ $childProfile->id }},
                             activity_code: 'memory-pairs',
+                            activity_assignment_id: @json($activityAssignmentId ?? null),
                             correct_answers: 6,
                             errors: errors,
                             duration_seconds: Math.max(seconds, 1),

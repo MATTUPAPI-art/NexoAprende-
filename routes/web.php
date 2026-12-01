@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\QuestionnaireQuestionController;
 use App\Http\Controllers\QuestionnairePublicationController;
 use App\Http\Controllers\QuestionnaireResponseController;
+use App\Http\Controllers\ActivityAssignmentController;
 use App\Http\Controllers\QuestionnaireAssignmentController;
 use App\Http\Controllers\QuestionnaireImageController;
 use App\Http\Controllers\QuestionOptionImageController;
@@ -91,6 +92,11 @@ Route::middleware('guest')->group(function () {
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::controller(ActivityAssignmentController::class)->group(function (): void {
+        Route::get('/perfiles/{childProfile}/actividades-asignadas', 'index')->whereNumber('childProfile')->name('activity-assignments.index');
+        Route::post('/panel-profesional/perfiles/{childProfile}/actividades', 'store')->whereNumber('childProfile')->middleware('throttle:20,1')->name('professional.activity-assignments.store');
+        Route::delete('/panel-profesional/perfiles/{childProfile}/actividades/{assignment}', 'withdraw')->whereNumber(['childProfile', 'assignment'])->name('professional.activity-assignments.withdraw');
+    });
     Route::controller(ProfessionalProfileController::class)->group(function (): void {
         Route::get('/panel-profesional/perfil', 'edit')->name('professional.profile.edit');
         Route::put('/panel-profesional/perfil', 'update')->name('professional.profile.update');

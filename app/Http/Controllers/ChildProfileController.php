@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ChildProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Models\ActivityAssignment;
 use Illuminate\View\View;
 
 class ChildProfileController extends Controller
@@ -28,7 +29,13 @@ class ChildProfileController extends Controller
             ->get();
 
         $questionnaireResponsesAvailable = \App\Models\QuestionnaireAssignment::responsesAvailable();
-        return view('dashboard', compact('profiles', 'questionnaireResponsesAvailable'));
+        $activityAssignmentsAvailable = ActivityAssignment::available();
+        $pendingActivities = $activityAssignmentsAvailable
+            ? ActivityAssignment::query()->whereIn('child_profile_id', $profiles->modelKeys())->consented()
+                ->whereNull('completed_at')->whereNull('withdrawn_at')->selectRaw('child_profile_id, count(*) as pending')
+                ->groupBy('child_profile_id')->pluck('pending', 'child_profile_id')
+            : collect();
+        return view('dashboard', compact('profiles', 'questionnaireResponsesAvailable', 'activityAssignmentsAvailable', 'pendingActivities'));
     }
 
     /**
@@ -173,6 +180,7 @@ class ChildProfileController extends Controller
 
         return view('demo-atencion', [
             'childProfile' => $profile,
+            'activityAssignmentId' => $this->activityAssignment($request, $profile->id, 'attention-dogs'),
         ]);
     }
 
@@ -190,6 +198,7 @@ class ChildProfileController extends Controller
 
         return view('demo-memoria', [
             'childProfile' => $profile,
+            'activityAssignmentId' => $this->activityAssignment($request, $profile->id, 'memory-pairs'),
         ]);
     }
 
@@ -207,7 +216,17 @@ class ChildProfileController extends Controller
 
         return view('demo-lectura', [
             'childProfile' => $profile,
+            'activityAssignmentId' => $this->activityAssignment($request, $profile->id, 'reading-story'),
         ]);
+    }
+
+    private function activityAssignment(Request $request, int $profileId, string $code): ?int
+    {
+        if (!$request->has('assignment')) return null;
+        abort_unless(ActivityAssignment::available(), 404);
+        $data = $request->validate(['assignment' => ['required', 'integer', 'min:1']]);
+        return ActivityAssignment::query()->where('child_profile_id', $profileId)->where('activity_code', $code)->consented()
+            ->whereNull('withdrawn_at')->whereNull('completed_at')->findOrFail($data['assignment'])->id;
     }
 
     /**

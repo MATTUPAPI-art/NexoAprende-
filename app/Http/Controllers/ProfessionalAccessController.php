@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\ProgressInsights;
+use App\Services\ActivityCatalog;
+use App\Models\ActivityAssignment;
 use App\Models\ProfessionalProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -147,6 +149,10 @@ class ProfessionalAccessController extends Controller
     ->get();
 
     $progress = $progressInsights->for($profile);
+    $activityAssignments = ActivityAssignment::available()
+        ? ActivityAssignment::query()->where('professional_profile_id', $professional->id)->where('child_profile_id', $profile->id)
+            ->consented()->whereNull('withdrawn_at')->latest('id')->limit(15)->get()
+        : null;
 
     return view('progress', [
         'results' => $results,
@@ -156,6 +162,8 @@ class ProfessionalAccessController extends Controller
         ),
         'insight' => $progress['insight'],
         'childProfile' => $profile,
+        'activityAssignments' => $activityAssignments,
+        'activityCatalog' => ActivityCatalog::ITEMS,
     ]);
 }
 

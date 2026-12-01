@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Auth\Events\Registered;
 use App\Models\ProfessionalProfile;
+use App\Models\ActivityAssignment;
+use App\Models\ActivityResult;
 use App\Models\User;
+use App\Services\ActivityCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -121,9 +124,19 @@ class ProfessionalProfileController extends Controller
             },
         ]);
 
+        $allowedProfiles = DB::table('child_profile_professional')->where('professional_profile_id', $professional->id)->select('child_profile_id');
+        $activityCounts = ActivityResult::query()->whereIn('child_profile_id', $allowedProfiles)
+            ->whereIn('activity_code', array_keys(ActivityCatalog::ITEMS))->where('completed', true)
+            ->selectRaw('activity_code, count(*) as sessions')->groupBy('activity_code')->pluck('sessions', 'activity_code');
+        $activityCatalog = ActivityCatalog::ITEMS;
+        $pendingActivities = ActivityAssignment::available()
+            ? ActivityAssignment::query()->where('professional_profile_id', $professional->id)->consented()
+                ->whereNull('completed_at')->whereNull('withdrawn_at')->count()
+            : null;
+
         return view(
             'professional-dashboard',
-            compact('professional')
+            compact('professional', 'activityCounts', 'activityCatalog', 'pendingActivities')
         );
     }
 
