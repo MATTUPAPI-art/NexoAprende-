@@ -62,7 +62,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', App\Http\Middleware\AccountProtection::class],
 
     /*
     |--------------------------------------------------------------------------
@@ -116,6 +116,7 @@ return [
         Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
+        Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
     ],
 
 ];

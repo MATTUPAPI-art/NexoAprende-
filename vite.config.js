@@ -16,6 +16,7 @@ export default defineConfig({
     'resources/js/professional-id.js',
     'resources/css/questionnaire-reading.css',
     'resources/js/questionnaire-progress.js',
+    'resources/js/password-visibility.js',
 ],
             refresh: true,
         }),

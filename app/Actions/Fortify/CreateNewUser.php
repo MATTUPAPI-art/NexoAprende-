@@ -39,7 +39,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
             'cf-turnstile-response' => [
                 'required',
-                new ValidTurnstile(),
+                new ValidTurnstile('signup_tutor'),
             ],
         ])->validate();
 

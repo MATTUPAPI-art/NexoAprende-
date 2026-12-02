@@ -29,7 +29,14 @@ Route::view('/', 'home')
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('guest')->group(function () {
+Route::middleware(['guest', \App\Http\Middleware\AccountProtection::class])->group(function () {
+    Route::post('/acceso/cancelar-verificacion', function (\Illuminate\Http\Request $request) {
+        $request->session()->forget('login');
+        $request->session()->regenerate(true);
+
+        return redirect()->route('login');
+    })->name('account.challenge.cancel');
+
     /*
     |--------------------------------------------------------------------------
     | Registro profesional
@@ -44,7 +51,7 @@ Route::middleware('guest')->group(function () {
     Route::post(
         '/registro-profesional',
         [ProfessionalProfileController::class, 'store']
-    )->name('professional.register.store');
+    )->middleware('throttle:5,5,professional-registration')->name('professional.register.store');
 
     /*
     |--------------------------------------------------------------------------
@@ -56,22 +63,15 @@ Route::middleware('guest')->group(function () {
         '/auth/google',
         [GoogleAuthController::class, 'redirect']
     )
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,google-start')
         ->name('auth.google.redirect');
 
         Route::get(
     '/auth/google/profesional',
     [GoogleAuthController::class, 'redirectProfessional']
 )
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:10,1,google-start')
     ->name('auth.google.professional.redirect');
-
-    Route::get(
-        '/auth/google/callback',
-        [GoogleAuthController::class, 'callback']
-    )
-        ->middleware('throttle:10,1')
-        ->name('auth.google.callback');
 
     Route::get(
         '/registro/google/completar',
@@ -82,8 +82,22 @@ Route::middleware('guest')->group(function () {
         '/registro/google/completar',
         [GoogleAuthController::class, 'storeCompletion']
     )
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:5,1,google-completion')
         ->name('auth.google.complete.store');
+});
+
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
+    ->middleware([\App\Http\Middleware\AccountProtection::class, 'throttle:10,1,google-callback'])
+    ->name('auth.google.callback');
+
+Route::middleware(['auth', 'verified', \App\Http\Middleware\AccountProtection::class, \App\Http\Middleware\RequirePrivilegedMfa::class.':setup'])->group(function (): void {
+    Route::view('/cuenta/seguridad', 'auth.account-security', ['showFactors' => false])->name('account.security');
+    Route::view('/cuenta/seguridad/verificacion', 'auth.account-security', ['showFactors' => true])
+        ->middleware('password.confirm')->name('account.two-factor');
+    Route::get('/cuenta/seguridad/vincular-google', [GoogleAuthController::class, 'redirectLink'])
+        ->middleware(['password.confirm', 'throttle:5,1,google-link'])->name('account.google.link');
+    Route::post('/cuenta/seguridad/cerrar-otras-sesiones', [\App\Http\Controllers\AccountSecurityController::class, 'closeOtherSessions'])
+        ->middleware('throttle:5,5,other-sessions')->name('account.sessions.close');
 });
 /*
 |--------------------------------------------------------------------------
@@ -91,7 +105,7 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified', \App\Http\Middleware\PrivatePanel::class])->group(function () {
+Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa::class, \App\Http\Middleware\PrivatePanel::class])->group(function () {
     Route::get('/panel/estado-consentimiento', function (\Illuminate\Http\Request $request) {
         return response()->json(['state' => \App\Http\Middleware\PrivatePanel::consentState($request->user())]);
     })->middleware('throttle:90,1,consent-state')->name('private-consent.state');

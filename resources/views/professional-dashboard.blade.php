@@ -292,6 +292,7 @@
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
 
+                    <a class="home-link" href="{{ route('account.security') }}">Seguridad</a>
                     <button class="logout-button" type="submit">
                         Cerrar sesión
                     </button>

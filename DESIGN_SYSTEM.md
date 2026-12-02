@@ -4,6 +4,16 @@ Lúmina es el nombre comercial definitivo. NexoAprende identifica el proyecto hi
 
 Foxy es el zorro oficial. Su estilo será 3D estilizado, animado, expresivo, amigable y cinematográfico, lejos del anime o del dibujo plano genérico. La identidad se desarrollará en la fase 8 a partir de la referencia original que proporcionará el propietario.
 
+## Estándar visual permanente
+
+Cada pantalla nueva o modificada debe ser funcional, intuitiva, moderna, consistente, accesible, adaptable y visualmente agradable. Define una acción principal, usa tarjetas solo para agrupar contenido relacionado y limita el ancho según la tarea. Alinea etiquetas, campos y acciones, evita controles sin estilo cuando puedan conservar su semántica y usa iconos con un nombre accesible. Prioriza verde petróleo, crema, carbón y ámbar como acento en superficies nuevas.
+
+Verifica en navegador a 360 px, tablet y escritorio. Recorre los controles con teclado, revisa foco visible, contraste, desplazamiento y movimiento reducido. Comprueba los estados de carga, error, éxito y recuperación según el comportamiento real. Los estados necesitan texto además de color. Las interfaces de autenticación usan campos de un ancho acotado, un control de visibilidad dentro de la contraseña y un campo único para pegar el código temporal.
+
+La fase 7 conserva el rediseño integral de identidad, experiencia, animaciones y personalización. Siguen planificadas la foto profesional opcional, los avatares infantiles, los paneles por edades, los juegos educativos, Foxy y Llama local en sus fases del Plan V2.
+
+Reutiliza primero los colores y la tipografía, botones, campos, tarjetas, alertas, indicadores, confirmaciones, navegación y estados de carga o vacío del área correspondiente. Consolida variantes al modificar pantallas del alcance autorizado.
+
 ## Identidad actual del editor (verificada en código/captura antes del paso 46)
 Primario #5747e8, oscuro #4031bd, suave #efedff, fondo editor #f2f1f9, superficie #ffffff, texto #182235, secundario #68758a, borde #dfe3ec, éxito #16865d, error #b42318. Layout anterior usa fondo #f5f7fc y borde #dfe5ef. Inter si disponible, fallback system-ui/Segoe UI; no asumir fuente instalada ni descargar assets sin necesidad. Mantener coherencia; comprobar contraste real.
 

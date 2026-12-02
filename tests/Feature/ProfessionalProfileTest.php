@@ -21,6 +21,7 @@ class ProfessionalProfileTest extends TestCase
     public function test_guest_can_register_as_professional(): void
     {
         config([
+            'services.turnstile.site_key' => 'fixture-site',
             'services.turnstile.secret_key' => 'test-secret-key',
             'services.turnstile.verify_url' => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
         ]);
@@ -28,6 +29,8 @@ class ProfessionalProfileTest extends TestCase
         Http::fake([
             'challenges.cloudflare.com/*' => Http::response([
                 'success' => true,
+                'action' => 'signup_professional',
+                'hostname' => parse_url(config('app.url'), PHP_URL_HOST),
             ], 200),
         ]);
 

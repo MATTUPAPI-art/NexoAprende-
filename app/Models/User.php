@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable([
     'name',
@@ -20,11 +22,16 @@ use Illuminate\Notifications\Notifiable;
     'google_id',
     'avatar_url',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+
+    public static function supportsTwoFactor(): bool
+    {
+        return Schema::hasColumns('users', ['two_factor_secret', 'two_factor_recovery_codes', 'two_factor_confirmed_at']);
+    }
 
     protected function casts(): array
     {
@@ -52,5 +59,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isProfessional(): bool
     {
         return $this->role === 'professional';
+    }
+
+    public function requiresTwoFactor(): bool
+    {
+        return in_array($this->role, ['professional', 'admin'], true);
     }
 }

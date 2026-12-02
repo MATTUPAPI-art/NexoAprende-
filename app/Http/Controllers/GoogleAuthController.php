@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
+use App\Rules\ValidTurnstile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,11 +15,17 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 use Throwable;
 
 class GoogleAuthController extends Controller
 {
+    public function redirectLink(Request $request): SymfonyRedirectResponse
+    {
+        abort_unless(!$request->user()->google_id, 409, 'Tu cuenta ya tiene un acceso vinculado.');
+        return $this->redirectForAccountType($request, $request->user()->role, $request->user()->id);
+    }
     /**
      * Enviar al tutor al consentimiento oficial de Google.
      */
@@ -43,20 +52,31 @@ class GoogleAuthController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         $accountType = $this->requestedAccountType($request);
-        $errorRoute = $accountType === 'professional'
-            ? 'professional.register'
-            : 'login';
+        $errorRoute = $request->user() ? 'account.security' : ($accountType === 'professional' ? 'professional.register' : 'login');
+        $expectedState = $request->session()->get('state');
+        $returnedState = $request->query('state');
+        // A late callback must not consume the state for a newer selection.
+        if (is_string($expectedState) && (!is_string($returnedState) || !hash_equals($expectedState, $returnedState))) {
+            return $this->googleError($errorRoute);
+        }
+
+        $link = $request->session()->pull('google_link');
+        $request->session()->forget('google_account_type');
+        if ($request->user() && (!$link || $link['user'] !== $request->user()->id || $link['expires'] < now()->timestamp
+            || $request->session()->get('auth.password_confirmed_at', 0) < now()->timestamp - config('auth.password_timeout'))) {
+            return $this->googleError($errorRoute);
+        }
+        if ($link && !$request->user()) return $this->googleError($errorRoute);
+
+        if ($request->query('error') !== null) {
+            $request->session()->forget('state');
+            return $this->googleError($errorRoute, 'Se canceló el acceso con Google. Puedes volver a elegir una cuenta.');
+        }
 
         try {
             $googleUser = Socialite::driver('google')->user();
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return redirect()
-                ->route($errorRoute)
-                ->withErrors([
-                    'google' => 'No fue posible iniciar sesión con Google. Inténtalo nuevamente.',
-                ]);
+        } catch (Throwable) {
+            return $this->googleError($errorRoute);
         }
 
         $googleId = trim((string) $googleUser->getId());
@@ -65,7 +85,7 @@ class GoogleAuthController extends Controller
         );
         $name = trim((string) $googleUser->getName());
 
-        $verifiedEmail = (bool) (
+        $verifiedEmail = (
             data_get($googleUser->user, 'verified_email')
             ?? data_get($googleUser->user, 'email_verified')
             ?? false
@@ -75,7 +95,9 @@ class GoogleAuthController extends Controller
             $googleId === ''
             || $email === ''
             || ! filter_var($email, FILTER_VALIDATE_EMAIL)
-            || ! $verifiedEmail
+            || strlen($googleId) > 255
+            || strlen($email) > 255
+            || $verifiedEmail !== true
         ) {
             return redirect()
                 ->route($errorRoute)
@@ -84,52 +106,24 @@ class GoogleAuthController extends Controller
                 ]);
         }
 
-        $user = User::query()
-            ->where('google_id', $googleId)
-            ->orWhere('email', $email)
-            ->first();
+        if ($link) return $this->link($request, $googleId, $email);
+
+        $user = User::query()->where('google_id', $googleId)->first();
 
         if ($user !== null) {
-            if (
-                $user->google_id !== null
-                && ! hash_equals($user->google_id, $googleId)
-            ) {
-                return redirect()
-                    ->route($errorRoute)
-                    ->withErrors([
-                        'google' => 'Este correo ya está vinculado con otra cuenta de Google.',
-                    ]);
-            }
-
-            $user->forceFill([
-                'google_id' => $googleId,
-                'avatar_url' => $this->safeAvatarUrl(
-                    $googleUser->getAvatar()
-                ),
-                'email_verified_at' => (
-                    $user->email_verified_at ?? now()
-                ),
-            ])->save();
-
-            $request->session()->forget([
-                'google_account_type',
-                'google_registration',
-            ]);
-
-            Auth::login($user, remember: true);
-            $request->session()->regenerate();
-
-            return redirect()->intended(
-                $user->isProfessional()
-                    ? route('professional.dashboard')
-                    : route('dashboard')
-            );
+            return $this->login($request, $user);
+        }
+        if (User::query()->whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            return $this->googleError($errorRoute, 'Para vincular Google con una cuenta existente, inicia sesión con tu contraseña y abre Seguridad de la cuenta.');
         }
 
         $defaultName = $accountType === 'professional'
-            ? 'Profesional de NexoAprende'
-            : 'Tutor de NexoAprende';
+            ? 'Profesional de Lúmina'
+            : 'Tutor de Lúmina';
+        $hostedDomain = data_get($googleUser->user, 'hd');
+        $domain = str($email)->afterLast('@')->toString();
 
+        $request->session()->regenerate(true);
         $request->session()->put('google_registration', [
             'google_id' => $googleId,
             'name' => $name !== '' ? $name : $defaultName,
@@ -138,6 +132,8 @@ class GoogleAuthController extends Controller
                 $googleUser->getAvatar()
             ),
             'account_type' => $accountType,
+            'expires' => now()->timestamp + 600,
+            'authoritative_email' => $domain === 'gmail.com' || (is_string($hostedDomain) && strtolower($hostedDomain) === $domain),
         ]);
 
         $request->session()->forget('google_account_type');
@@ -151,8 +147,7 @@ class GoogleAuthController extends Controller
     public function showCompletion(
         Request $request
     ): RedirectResponse|View {
-        $googleRegistration = $request->session()
-            ->get('google_registration');
+        $googleRegistration = $this->pendingRegistration($request);
 
         if (! is_array($googleRegistration)) {
             return redirect()
@@ -177,8 +172,7 @@ class GoogleAuthController extends Controller
     public function storeCompletion(
         Request $request
     ): RedirectResponse {
-        $googleRegistration = $request->session()
-            ->get('google_registration');
+        $googleRegistration = $this->pendingRegistration($request);
 
         if (! is_array($googleRegistration)) {
             return redirect()
@@ -209,6 +203,7 @@ class GoogleAuthController extends Controller
             'terms' => [
                 'accepted',
             ],
+            'cf-turnstile-response' => ['required', new ValidTurnstile('signup_google')],
         ];
 
         if ($accountType === 'professional') {
@@ -216,12 +211,12 @@ class GoogleAuthController extends Controller
                 'specialty' => [
                     'required',
                     'string',
-                    'max:255',
+                    'max:100',
                 ],
                 'license_number' => [
                     'required',
                     'string',
-                    'max:100',
+                    'max:80',
                     Rule::unique(
                         'professional_profiles',
                         'license_number'
@@ -231,7 +226,7 @@ class GoogleAuthController extends Controller
                     'required',
                     'integer',
                     'min:0',
-                    'max:80',
+                    'max:60',
                 ],
                 'biography' => [
                     'nullable',
@@ -243,6 +238,11 @@ class GoogleAuthController extends Controller
 
         $validated = $request->validate($rules);
 
+        if (User::query()->where('google_id', $googleRegistration['google_id'])->orWhereRaw('LOWER(email) = ?', [$googleRegistration['email']])->exists()) {
+            $request->session()->forget('google_registration');
+            return $this->googleError('login');
+        }
+        try {
         $user = DB::transaction(function () use (
             $validated,
             $googleRegistration,
@@ -260,7 +260,7 @@ class GoogleAuthController extends Controller
             ]);
 
             $user->forceFill([
-                'email_verified_at' => now(),
+                'email_verified_at' => !empty($googleRegistration['authoritative_email']) ? now() : null,
             ])->save();
 
             if ($accountType === 'professional') {
@@ -280,27 +280,60 @@ class GoogleAuthController extends Controller
 
             return $user;
         });
-
-        $request->session()->forget('google_registration');
-
-        Auth::login($user, remember: true);
-        $request->session()->regenerate();
-
-        if ($user->isProfessional()) {
-            return redirect()
-                ->route('professional.dashboard')
-                ->with(
-                    'success',
-                    'Tu cuenta profesional fue creada correctamente.'
-                );
+        } catch (UniqueConstraintViolationException) {
+            $request->session()->forget('google_registration');
+            return $this->googleError('login');
         }
 
-        return redirect()
-            ->route('dashboard')
-            ->with(
-                'success',
-                'Tu cuenta de tutor fue creada correctamente.'
-            );
+        $request->session()->forget('google_registration');
+        if (!$user->hasVerifiedEmail()) event(new Registered($user));
+        return $this->login($request, $user);
+    }
+
+    private function pendingRegistration(Request $request): ?array
+    {
+        $pending = $request->session()->get('google_registration');
+        if (!is_array($pending) || ($pending['expires'] ?? 0) < now()->timestamp) {
+            $request->session()->forget('google_registration');
+            return null;
+        }
+        return $pending;
+    }
+
+    private function login(Request $request, User $user): RedirectResponse
+    {
+        $request->session()->forget(['google_registration', 'login']);
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put(['login.id' => $user->id, 'login.remember' => false]);
+            TwoFactorAuthenticationChallenged::dispatch($user);
+            return redirect()->route('two-factor.login');
+        }
+        Auth::login($user);
+        $request->session()->regenerate();
+        if (!$user->hasVerifiedEmail()) return redirect()->route('verification.notice');
+        return redirect()->intended(route($user->isProfessional() ? 'professional.dashboard' : 'dashboard'));
+    }
+
+    private function link(Request $request, string $googleId, string $email): RedirectResponse
+    {
+        try {
+            $linked = DB::transaction(function () use ($request, $googleId, $email): bool {
+                $local = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+                if (!$local->hasVerifiedEmail() || $local->google_id || strtolower($local->email) !== $email
+                    || User::query()->where('google_id', $googleId)->exists()) return false;
+                $local->forceFill(['google_id' => $googleId])->save();
+                return true;
+            });
+        } catch (UniqueConstraintViolationException) {
+            $linked = false;
+        }
+        return $linked ? redirect()->route('account.security')->with('status', 'Cuenta de Google vinculada.')
+            : $this->googleError('account.security');
+    }
+
+    private function googleError(string $route, string $message = 'No fue posible completar el acceso con Google. Inténtalo nuevamente.'): RedirectResponse
+    {
+        return redirect()->route($route)->withErrors(['google' => $message]);
     }
 
     /**
@@ -308,16 +341,23 @@ class GoogleAuthController extends Controller
      */
     private function redirectForAccountType(
         Request $request,
-        string $accountType
+        string $accountType,
+        ?int $linkUser = null,
     ): SymfonyRedirectResponse {
+        $request->session()->forget(['google_registration', 'google_link', 'state', 'login']);
         $request->session()->put(
             'google_account_type',
             $accountType
         );
+        if ($linkUser !== null) $request->session()->put('google_link', ['user' => $linkUser, 'expires' => now()->timestamp + 300]);
 
-        return Socialite::driver('google')
-            ->scopes(['openid', 'profile', 'email'])
-            ->redirect();
+        try {
+            return Socialite::driver('google')->scopes(['openid', 'profile', 'email'])
+                ->with(['prompt' => 'select_account'])->redirect();
+        } catch (Throwable) {
+            $request->session()->forget(['google_link', 'google_account_type', 'state']);
+            return $this->googleError($linkUser ? 'account.security' : 'login');
+        }
     }
 
     /**

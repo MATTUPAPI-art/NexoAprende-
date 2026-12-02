@@ -27,6 +27,7 @@ class ProfessionalProfileController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if (is_string($request->input('email'))) $request->merge(['email' => strtolower(trim($request->input('email')))]);
         $validated = $request->validate([
             'name' => [
                 'required',
@@ -69,7 +70,7 @@ class ProfessionalProfileController extends Controller
             ],
                         'cf-turnstile-response' => [
                 'required',
-                new ValidTurnstile(),
+                new ValidTurnstile('signup_professional'),
             ],
         ]);
 

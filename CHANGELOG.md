@@ -1,8 +1,24 @@
 # Historial técnico de Lúmina
 
+## Bloque 04 · Fase 2
+
+- Renovación manual de Turnstile en el formulario con invalidación inmediata del token anterior. MFA obligatorio para roles privilegiados y Turnstile adaptativo ante fallos de contraseña. Suite de cierre de 236 pruebas PHP, 1761 aserciones y 33 JavaScript. Renovación y política pendientes de revisión en navegador.
+
+- Siteverify conserva el motivo de rechazos HTTP 4xx y reintenta fallos de transporte y 5xx con una clave de idempotencia estable. El diagnóstico local registra únicamente resultados y metadatos filtrados. La sonda real confirmó que Cloudflare rechaza la clave secreta configurada.
+
+- El registro tradicional y el de Google esperan el callback de Cloudflare para montar Turnstile. Se controla la carga duplicada y se conservan la renovación y la validación del servidor. Los mensajes distinguen los errores de carga, dominio y desafío.
+
+- El alta distingue una configuración no apta de Turnstile de un desafío vencido o de un rechazo por dominio o acción. Los inicios OAuth y el formulario tienen límites independientes. Un callback antiguo conserva el estado del intento vigente y los cambios de cuenta descartan desafíos anteriores.
+- Se unificó la presentación de autenticación y seguridad con la paleta provisional de Lúmina. Seguridad incorpora guía de MFA, cancelación, QR, clave manual plegada y tarjetas por función. Se documentó el estándar visual permanente.
+- Regresión de estabilización con 230 pruebas PHP, 1696 aserciones en SQLite aislado, 28 pruebas JavaScript y build Vite de 76 módulos. Quedan pendientes navegador y servicios externos reales.
+
+- Aplicada la migración MFA después de comprobar respaldo y restauración aislada. Se verificaron la redirección local de Google y la configuración de SMTP y Turnstile sin registrar valores sensibles. Las sesiones de archivo antiguas sin huella deben iniciar sesión de nuevo.
+
+- Selección de cuenta Google y vinculación explícita. Recuperación neutral con cierre de sesiones y controles de abuso. Turnstile verifica dominio y acción. Controles accesibles para contraseña y MFA opcional con Fortify. Migración de MFA pendiente en desarrollo.
+
 ## Bloque 03 · Subfase 1.9
 
-- El propietario aprobó las 31 comprobaciones originales y las cinco mejoras de usabilidad. La resolución y la vista previa comparten presentación y progreso local por pregunta. Pendiente revisión visual del ajuste.
+- La resolución y la vista previa comparten presentación y progreso local por pregunta. La última captura confirma acceso al cuestionario. Quedan pendientes la revisión visual y la confirmación individual de 15 comprobaciones.
 
 - Tras la revisión manual de 21 aprobadas, 2 fallidas y 8 pendientes, se aclaró la disponibilidad de asignaciones y se exige confirmar la versión publicada. Se añadió revalidación del consentimiento en vistas privadas y copia del identificador profesional con alternativa manual. Se ajustaron el perfil y los gráficos. Pendiente repetir los casos manuales seleccionados.
 - Validación integrada del panel y guía manual única. Ensayo aislado de 21 migraciones y 19 carreras en PostgreSQL. Se serializan cambios de consentimiento por perfil. Aplicadas las tres migraciones de desarrollo tras restauración aislada del respaldo emparejado. Checkpoint final pendiente de validación manual.

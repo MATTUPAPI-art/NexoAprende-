@@ -1,0 +1,182 @@
+.lumina-auth {
+    --ink: #25342f;
+    --muted: #53635b;
+    --pine: #176b5b;
+    --pine-dark: #105446;
+    --cream: #f7f6f0;
+    --line: #d7ded4;
+    --field-line: #829287;
+    --amber: #d99a45;
+    min-height: 100vh;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: clamp(14px, 4vw, 48px);
+    color: var(--ink);
+    background: radial-gradient(ellipse at top left, #e6ede0, transparent 60%), var(--cream);
+    font: 1rem/1.55 system-ui, "Segoe UI", sans-serif;
+    color-scheme: light;
+}
+
+.lumina-auth *, .password-control { box-sizing: border-box; }
+.lumina-auth [hidden] { display: none !important; }
+.lumina-auth a { color: var(--pine-dark); text-underline-offset: .2em; font-weight: 650; }
+.lumina-auth :focus-visible, .password-visibility:focus-visible { outline: 3px solid #176b5b; outline-offset: 3px; }
+.lumina-auth h1, .lumina-auth h2 { margin: 0 0 .55rem; line-height: 1.12; letter-spacing: -.035em; }
+.lumina-auth h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+.lumina-auth h2 { font-size: clamp(1.3rem, 3vw, 1.7rem); }
+.lumina-auth p { margin: 0 0 1rem; }
+
+.lumina-auth :is(.auth-shell, .registration-shell, .page, .card) {
+    width: min(100%, 58rem);
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 1.35rem;
+    box-shadow: 0 18px 50px #273e2d12;
+}
+.lumina-auth :is(.auth-shell, .registration-shell, .page) {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+}
+.lumina-auth .card { width: min(100%, 31rem); padding: clamp(20px, 5vw, 38px); }
+.lumina-auth :is(.presentation, .welcome-panel) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(1rem, 4vw, 2.5rem);
+    padding: clamp(20px, 4vw, 42px);
+    border-radius: 1.3rem 0 0 1.3rem;
+    border-top: 4px solid var(--amber);
+    background: #204b40;
+    color: #fffaf0;
+}
+.lumina-auth :is(.presentation, .welcome-panel) p { color: #ecf1e7; }
+.lumina-auth .brand { display: inline-block; width: fit-content; margin-bottom: 1.25rem; font-size: 1.25rem; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
+.lumina-auth :is(.presentation, .welcome-panel) .brand { color: #fffaf0; }
+.lumina-auth :is(.presentation, .welcome-panel) :focus-visible { outline-color: #ffd090; }
+.lumina-auth :is(.support-note, .privacy-note, .notice, .security-note) { border-inline-start: 2px solid var(--amber); padding-inline-start: .8rem; font-size: .9rem; }
+.lumina-auth :is(.form-section, .form-panel) { min-width: 0; padding: clamp(20px, 5vw, 44px); align-content: center; }
+.lumina-auth :is(.form-container, .form-panel > *) { max-width: 29rem; margin-inline: auto; }
+.lumina-auth :is(.description, .form-description, .form-header p, .help, .field-help, .field-hint, .legal-note) { color: var(--muted); }
+.lumina-auth :is(.help, .field-help, .field-hint, .legal-note, .form-options) { font-size: .9rem; }
+.lumina-auth .form-header { margin-bottom: 1.25rem; }
+.lumina-auth .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .85rem; }
+.lumina-auth .field-full { grid-column: 1 / -1; }
+.lumina-auth .field { min-width: 0; margin-block-end: .95rem; }
+.lumina-auth label { display: block; margin-bottom: .35rem; font-weight: 650; }
+.lumina-auth :is(input:not([type=checkbox],[type=radio],[type=hidden]), textarea) {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: .65rem .8rem;
+    border: 1px solid var(--field-line);
+    border-radius: .65rem;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+.lumina-auth textarea { min-height: 7rem; resize: vertical; }
+.lumina-auth input[readonly] { background: var(--cream); }
+.lumina-auth input[type=checkbox] { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--pine); }
+.lumina-auth :is(.terms, .remember-option, .form-options) { display: flex; align-items: baseline; flex-wrap: wrap; gap: .55rem; }
+.lumina-auth .terms { align-items: flex-start; flex-wrap: nowrap; margin-block: .75rem 1rem; font-size: .9rem; }
+.lumina-auth .form-options { justify-content: space-between; margin-bottom: .85rem; }
+.lumina-auth .terms input { margin: .15rem 0 0; }
+
+.lumina-auth :is(button, .button, .google-button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: .6rem 1rem;
+    border: 1px solid transparent;
+    border-radius: .7rem;
+    background: var(--pine);
+    color: #fff;
+    text-decoration: none;
+    text-align: center;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+.lumina-auth :is(button, .button):hover { background: var(--pine-dark); }
+.lumina-auth button:disabled { opacity: .75; cursor: wait; }
+.lumina-auth :is(.submit-button, .primary-button, .card > form > button:not(.logout-button), .google-button) { width: 100%; }
+.lumina-auth :is(.google-button, .button-secondary, .logout-button, .password-visibility) {
+    background: #fff;
+    color: var(--pine-dark);
+    border-color: var(--field-line);
+}
+.lumina-auth :is(.google-button, .button-secondary, .logout-button, .password-visibility):hover { background: #eaf1e8; }
+.lumina-auth .google-button { gap: .65rem; }
+.lumina-auth .google-icon { width: 20px; height: 20px; flex: none; }
+.lumina-auth .form-divider { display: flex; align-items: center; gap: .75rem; margin-block: 1rem; color: var(--muted); font-size: .85rem; }
+.lumina-auth .form-divider::before, .lumina-auth .form-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.lumina-auth :is(.register-options, .account-options, .login-text, .login-link, .back-link) { display: block; margin-top: 1.1rem; font-size: .9rem; }
+.lumina-auth :is(.status, .status-message, .errors, .error-summary) { padding: .75rem 1rem; margin-bottom: 1rem; border-radius: .75rem; border: 1px solid #b3d2bf; color: #1a5543; background: #eaf5ed; }
+.lumina-auth :is(.errors, .error-summary) { border-color: #efc5bd; color: #972b22; background: #fff4ef; }
+.lumina-auth :is(.field-error, .error, .turnstile-error) { display: block; color: #972b22; font-size: .9rem; margin-top: .3rem; }
+.lumina-auth :is(.errors, .error-summary) ul { margin: 0; padding-inline-start: 1.25rem; }
+.lumina-auth [aria-invalid=true] { border-color: #a33a2e; }
+.lumina-auth .turnstile-container { margin-block: 1rem; min-width: 0; }
+.lumina-auth .turnstile-container p { margin: .45rem 0; }
+.lumina-auth .google-account { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; padding: .75rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--cream); }
+.lumina-auth :is(.account-information, .email, .recovery-codes, .setup-key) { overflow-wrap: anywhere; }
+.lumina-auth .account-information { min-width: 0; flex: 1; }
+.lumina-auth .account-information span { display: block; font-size: .9rem; }
+.lumina-auth :is(.account-avatar, .account-placeholder, .icon) { width: 2.6rem; height: 2.6rem; border-radius: .75rem; background: #e4eee6; color: var(--pine-dark); display: grid; place-items: center; font-weight: 750; object-fit: cover; }
+.lumina-auth .verified-label { width: fit-content; border-radius: 1rem; padding: .2rem .65rem; background: #e4eee6; color: #165240; font-size: .83rem; font-weight: 700; }
+.lumina-auth .icon { margin-bottom: 1rem; }
+.lumina-auth .logout-button { margin-top: .75rem; }
+
+.password-control { position: relative; display: block; }
+.password-control > .password-with-toggle, .lumina-auth .password-control > .password-with-toggle { padding-inline-end: 3.4rem; }
+.password-with-toggle[type=text] { width: 100%; min-height: 44px; border: 1px solid #829287; border-radius: .65rem; color: inherit; background: #fff; font: inherit; padding: .65rem .8rem; }
+.password-control > .password-visibility, .lumina-auth .password-control > .password-visibility {
+    position: absolute;
+    inset-inline-end: 3px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: #165240;
+    cursor: pointer;
+}
+.password-visibility svg { width: 21px; height: 21px; }
+.password-visibility[aria-pressed=false] .eye-slash { display: none; }
+
+.lumina-auth .security-layout { width: min(100%, 58rem); display: grid; gap: 1.25rem; }
+.lumina-auth .security-layout > header { padding: .25rem; }
+.lumina-auth .security-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1rem; }
+.lumina-auth .security-layout .card { width: 100%; }
+.lumina-auth .security-setup { max-width: 41rem; margin-inline: auto; }
+.lumina-auth .security-layout .card > form > button { width: auto; }
+.lumina-auth .security-layout form + form, .lumina-auth .challenge-details { margin-top: 1rem; }
+.lumina-auth summary { width: fit-content; cursor: pointer; color: var(--pine-dark); font-weight: 650; padding-block: .4rem; }
+.lumina-auth details[open] > :not(summary) { margin-top: .65rem; }
+.lumina-auth .setup-qr { width: fit-content; max-width: 100%; margin: 1rem auto; padding: .8rem; border-radius: 1rem; border: 1px solid var(--line); }
+.lumina-auth .setup-qr svg { display: block; width: min(12rem, 100%); height: auto; }
+.lumina-auth .otp-field { max-width: 15rem; margin-bottom: .85rem; letter-spacing: .42em; font-variant-numeric: tabular-nums; text-align: center; }
+.lumina-auth .recovery-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem; list-style: none; padding: 0; }
+.lumina-auth .recovery-codes li { padding: .4rem .6rem; background: var(--cream); border-radius: .4rem; }
+.lumina-auth .form-cancel { margin-top: 1rem; }
+
+@media (max-width: 720px) {
+    .lumina-auth :is(.auth-shell, .registration-shell, .page) { max-width: 36rem; grid-template-columns: minmax(0, 1fr); }
+    .lumina-auth :is(.presentation, .welcome-panel) { border-radius: 1.3rem 1.3rem 0 0; }
+    .lumina-auth :is(.presentation, .welcome-panel) h1 { font-size: 1.65rem; }
+}
+@media (max-width: 530px) {
+    .lumina-auth .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lumina-auth :is(button, .button, .google-button) { transition: none; }
+}

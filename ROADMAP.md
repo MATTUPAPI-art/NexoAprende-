@@ -5,8 +5,8 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | Fase | Trabajo | Criterio de aceptación |
 |---|---|---|
 | 0 | Auditoría y respaldo | Auditoría aprobada y baseline reproducido. Respaldo del builder pendiente. |
-| 1 | Panel profesional completo | Crear, asignar, responder y revisar resultados descriptivos con datos ficticios y permisos comprobados. |
-| 2 | Autenticación y seguridad de cuentas | Flujos de cuenta completos, validaciones de abuso y sesiones verificadas. |
+| 1 | Panel profesional completo | Validado y respaldado en `9b1316e`. Pendiente revisión visual de la presentación añadida al cierre. |
+| 2 | Autenticación y seguridad de cuentas | Ocho verificaciones manuales aprobadas. Renovación de Turnstile, MFA obligatorio para roles privilegiados y desafío adaptativo listos para repetir en navegador. [Guía de validación](ACCOUNT_SECURITY_QA.md). |
 | 3 | Panel del padre o tutor | Perfiles, consentimiento, revocación, asignaciones, progreso y acceso supervisado. |
 | 4 | Panel del estudiante | Acceso supervisado, experiencias 5–8, 9–13 y 14–18, progreso, logros, avatares del catálogo y transición a los 18. |
 | 5 | Juegos y motor de niveles | 150 niveles base de atención, memoria y lectura, con variantes por etapa, logros y resultados persistentes. |
@@ -29,7 +29,7 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1.6 | Respuestas, resultados y asignaciones autorizadas implementados y verificados. Esquema activo en desarrollo. Pendiente revisión manual. |
 | 1.7 | Identificador, búsqueda exacta, consentimiento y perfil profesional verificados en SQLite. Revisión administrativa web reservada para la fase 9. |
 | 1.8 | Dashboard, gráficos descriptivos, seguimiento, asignación de actividades e indicaciones y avisos dentro del panel. Esquema activo en desarrollo. Pendiente revisión manual. |
-| 1.9 | Validación técnica y migraciones de desarrollo aprobadas. El propietario validó las 31 comprobaciones y cinco mejoras. La presentación de resolución añadida al cierre queda pendiente de revisión visual. |
+| 1.9 | Validación técnica, migraciones y checkpoint de fase confirmados. La captura posterior confirma acceso al cuestionario. Quedan por confirmar 15 comprobaciones individuales y la presentación de resolución. |
 
 ## Reglas de priorización
 Cerrar la validación manual del esquema activo antes de habilitar respuestas reales. Mantener las restricciones de seguridad durante todas las fases. La IA queda planificada para la fase 8 con Llama mediante Ollama local, orientación educativa para adultos y ayuda infantil controlada. El runtime se comprobará al llegar a esa fase. Usar Kanban con estados pendiente, en curso, en revisión y verificado.

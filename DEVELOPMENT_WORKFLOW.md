@@ -14,6 +14,10 @@ Ejecutar pruebas específicas durante el desarrollo y actualizar PROJECT_STATUS.
 
 Antes de un checkpoint autorizado, revisar el estado de Git y el contenido exacto del índice. Tras el push autorizado, comprobar que el SHA remoto coincide con el local. Si falla una verificación o aparece material privado, corregir o detener el checkpoint según el alcance aprobado. El informe final recoge resultados, cambios, riesgos, estado Git y decisiones que requieren intervención.
 
+## Calidad visual desde cada bloque
+
+Cada pantalla nueva o modificada debe cumplir el [estándar visual](DESIGN_SYSTEM.md#estándar-visual-permanente). Comprueba jerarquía, alineación, espaciado, controles consistentes, foco visible, teclado, contraste, ancho de 360 px, tablet y escritorio, y movimiento reducido. Revisa los estados de carga, error, éxito y recuperación con datos ficticios. Registra por separado la evidencia automatizada y la revisión manual en navegador. La fase 7 conserva su alcance integral.
+
 ## Recuperación tras una interrupción
 
 Conservar el árbol y el índice. Registrar cuando sea posible el último hito comprobado, la rama y el SHA, los cambios locales, los resultados disponibles y la próxima comprobación. Al reanudar, contrastar esas notas con el estado real y continuar desde el primer pendiente dentro de la autorización vigente. Recuperar resultados incompletos mediante pruebas específicas y repetir la suite completa al cerrar el bloque.

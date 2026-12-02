@@ -430,6 +430,14 @@ try {
     race($schema, 'publicar versión nueva → asignar mediante formulario antiguo',
         commandFor('publish', $owner, $draft, publicationRequest($draft)), $assignOld, [201, 409]);
     verify($draft->assignments()->count() === 0 && $draft->latestPublication()->number === 2, 'Se asignó otra versión desde el formulario antiguo.');
+
+    if (in_array('--account-security', $argv, true)) {
+        $accountsBefore = User::count();
+        migrateLab(['database/migrations/2026_12_01_140001_add_two_factor_columns_to_users.php']);
+        verify(User::supportsTwoFactor() && User::count() === $accountsBefore && User::whereNotNull('two_factor_secret')->count() === 0,
+            'La migración de MFA modificó cuentas existentes.');
+        echo "APROBADO · migración de MFA nullable aplicada sobre cuentas ficticias sin activación automática\n";
+    }
 } catch (Throwable $failure) {
     $detail = $failure instanceof RuntimeException && get_class($failure) === RuntimeException::class
         ? ': '.$failure->getMessage() : '';

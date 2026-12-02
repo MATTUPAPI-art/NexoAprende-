@@ -365,7 +365,7 @@
             <div class="navigation-actions">
                 <a
                     class="button button-secondary"
-                    href="{{ route(auth()->user()?->isTutor() ? 'dashboard' : 'professional.dashboard') }}"
+                    href="{{ route(auth()->check() ? (auth()->user()->isTutor() ? 'dashboard' : 'professional.dashboard') : 'login') }}"
                 >
                     Volver al panel
                 </a>

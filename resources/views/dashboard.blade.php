@@ -619,6 +619,7 @@
                 >
                     @csrf
 
+                    <a class="secondary-button" href="{{ route('account.security') }}">Seguridad</a>
                     <button class="logout-button" type="submit">
                         Cerrar sesión
                     </button>
