@@ -368,6 +368,9 @@
         <div class="nav-links">
             <a class="nav-link" href="{{ route('inicio') }}">Inicio</a>
             <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
+            @if (\App\Services\StudentAutonomy::available())
+                <a class="nav-link" href="{{ route('student.autonomy') }}">Autonomía a los 18</a>
+            @endif
             <a class="nav-link" href="{{ route('account.security') }}">Seguridad</a>
         </div>
 
@@ -491,9 +494,15 @@
                                         </form>
                                     @endif
 
-                                    <a class="btn-primary" href="{{ route('child-profiles.activities.attention', $profile) }}">🎯 Atención</a>
-                                    <a class="btn-primary" href="{{ route('child-profiles.activities.memory', $profile) }}">🧠 Memoria</a>
-                                    <a class="btn-primary" href="{{ route('child-profiles.activities.reading', $profile) }}">📖 Lectura</a>
+                                    @if (\App\Models\EducationalGameAttempt::available())
+                                        <a class="btn-primary" href="{{ route('student.games.index', $profile) }}#attention-dogs">🎯 Atención por niveles</a>
+                                        <a class="btn-primary" href="{{ route('student.games.index', $profile) }}#memory-pairs">🧠 Memoria por niveles</a>
+                                        <a class="btn-primary" href="{{ route('student.games.index', $profile) }}#reading-story">📖 Lectura por niveles</a>
+                                    @else
+                                        <a class="btn-primary" href="{{ route('child-profiles.activities.attention', $profile) }}">🎯 Atención</a>
+                                        <a class="btn-primary" href="{{ route('child-profiles.activities.memory', $profile) }}">🧠 Memoria</a>
+                                        <a class="btn-primary" href="{{ route('child-profiles.activities.reading', $profile) }}">📖 Lectura</a>
+                                    @endif
 
                                     <a class="btn-secondary" href="{{ route('child-profiles.progress', $profile) }}">
                                         Ver progreso

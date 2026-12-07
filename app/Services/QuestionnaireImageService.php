@@ -82,7 +82,7 @@ class QuestionnaireImageService
         }
     }
 
-    public function store(UploadedFile $file): string
+    public function store(UploadedFile $file, bool $professionalPhoto = false): string
     {
         if (!$file->isValid()) {
             $this->invalidImage('La imagen no se recibió correctamente.');
@@ -223,7 +223,7 @@ class QuestionnaireImageService
                 );
             }
 
-            $path = 'questionnaires/images/'
+            $path = ($professionalPhoto ? 'professional-photos/staging/' : 'questionnaires/images/')
                 . Str::uuid()
                 . '.webp';
 
@@ -251,7 +251,7 @@ class QuestionnaireImageService
         if (
             filled($path) &&
             preg_match(
-                '#^questionnaires/images/[a-f0-9-]{36}\.webp$#D',
+                '#^(?:questionnaires/images|professional-photos/staging)/[a-f0-9-]{36}\.webp$#D',
                 $path
             )
         ) {
@@ -263,7 +263,7 @@ class QuestionnaireImageService
                 // Cleanup must not turn an already committed write into a failed response.
             }
 
-            Log::warning('No se completó la limpieza de una imagen privada de cuestionario.');
+            Log::warning('No se completó la limpieza de una imagen privada.');
         }
     }
 

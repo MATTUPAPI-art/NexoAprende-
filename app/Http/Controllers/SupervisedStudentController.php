@@ -22,7 +22,7 @@ class SupervisedStudentController extends Controller
         abort_unless($request->user()->isTutor(), 403);
         $profile = $request->user()->childProfiles()->findOrFail($childProfile);
         abort_if($profile->autonomous_at, 403);
-        $request->session()->forget(['auth.password_confirmed_at', 'url.intended', 'google_link', 'state']);
+        $request->session()->forget(['auth.password_confirmed_at', 'url.intended', 'google_link', 'state', 'foxy.conversation']);
         $request->session()->regenerate(true);
         $request->session()->put('student.supervision', ['tutor' => $request->user()->id, 'profile' => $profile->id]);
         Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));

@@ -6,6 +6,17 @@
 <main class="security-layout">
     <h1>Control del perfil a los 18 años</h1>
     <p>Un operador verifica la titularidad y mayoría de edad antes de habilitar el traspaso. Ambas cuentas deben confirmarlo. Los permisos profesionales anteriores se retirarán al completar el cambio.</p>
+    @if ($eligible->isNotEmpty())
+        <section class="card">
+            <h2>Perfiles que pueden solicitar revisión</h2>
+            <p>Comparte la referencia con el operador autorizado cuando revise el caso.</p>
+            <ul>
+                @foreach ($eligible as $profile)
+                    <li>{{ $profile->name }} · Referencia {{ $profile->id }}</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
     @foreach ($errors->all() as $message) <p role="alert">{{ $message }}</p> @endforeach
     @forelse ($transfers as $transfer)

@@ -14,7 +14,7 @@
         <ul>
             @foreach ($users as $user)
                 <li>
-                    <p>{{ $user->name }} · {{ $user->email }} · {{ $user->role }} · {{ $user->isSuspended() ? 'Suspendida' : 'Activa' }}</p>
+                    <p>Cuenta {{ $user->id }} · {{ $user->name }} · {{ $user->email }} · {{ $user->role }} · {{ $user->isSuspended() ? 'Suspendida' : 'Activa' }}</p>
                     @if ($available && !$user->isAdministrator())
                         <form method="POST" action="{{ route('admin.account', $user) }}">
                             @csrf
@@ -72,6 +72,21 @@
                 </form>
             @endforeach
         </section>
+        @if (\App\Services\StudentAutonomy::available())
+            <section class="card">
+                <h2>Autonomía a los 18 años</h2>
+                <p>Habilita el traspaso únicamente tras verificar la edad, la identidad y la titularidad fuera de esta pantalla. Ambas cuentas deberán confirmar.</p>
+                <form method="POST" action="{{ route('admin.autonomy.offer') }}">
+                    @csrf
+                    <label for="autonomy-profile">Referencia del perfil</label>
+                    <input id="autonomy-profile" name="profile_id" inputmode="numeric" required>
+                    <label for="autonomy-recipient">Número de la cuenta receptora</label>
+                    <input id="autonomy-recipient" name="recipient_id" inputmode="numeric" required>
+                    <label><input name="verified" type="checkbox" value="1" required> Verifiqué edad, identidad y titularidad.</label>
+                    <button class="button-secondary">Habilitar confirmaciones</button>
+                </form>
+            </section>
+        @endif
         <section class="card">
             <h2>Incidencias operativas</h2>
             <form method="POST" action="{{ route('admin.incident.open') }}">

@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## V5 · Auditoría y correcciones funcionales
+
+- Mapas completos, accesos principales corregidos, progreso compatible con partidas anteriores y catálogo con más tipos de ejercicios. Foxy conversa con adultos mediante el modelo local. La ayuda fija de supervisión conserva su separación.
+- Fotografía profesional privada con vista previa local, traspaso de titularidad desde Administración, exploración pública, juguete decorativo pausado y selector de tema en la landing de Claude. Matriz funcional, guía de demostración y evidencia en `LUMINA_FINAL_CHECKLIST.md`.
+
 ## Bloque 11 · Entrega funcional
 
 - Activación autorizada en desarrollo del lote 17 con cuatro migraciones, tras cotejar respaldo y restauración aislada. Se mantuvieron consentimientos, permisos y 15 archivos privados. Regresión de 251 pruebas y selección local de Foxy correctas. Demo SQLite preparada y comprobada por HTTP local con cuenta ficticia.

@@ -18,7 +18,9 @@ class StudentAutonomyController extends Controller
             ->where(fn ($query) => $query->where('requester_id', $user->id)->orWhere('recipient_id', $user->id))
             ->latest('id')->simplePaginate(12);
 
-        return view('child-profiles.autonomy', compact('user', 'transfers'));
+        $eligible = $user->childProfiles()->where('age', 18)->whereNull('autonomous_at')->orderBy('id')->get(['id', 'name']);
+
+        return view('child-profiles.autonomy', compact('user', 'transfers', 'eligible'));
     }
 
     public function decide(Request $request, int $transfer, StudentAutonomy $autonomy): RedirectResponse

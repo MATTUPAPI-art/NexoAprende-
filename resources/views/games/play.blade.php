@@ -9,8 +9,16 @@
         <section class="card">
             <h2>{{ $result->completed ? 'Nivel completado' : 'Puedes volver a intentarlo' }}</h2>
             <p>{{ $result->correct_answers }} aciertos, {{ $result->errors }} errores y {{ $result->hints_used }} ayudas.</p>
-            <p>Para avanzar, acierta al menos tres de cada cuatro preguntas y usa ayudas en como máximo la mitad.</p>
-            @if (!$run->activity_assignment_id || !$result->completed)
+            <p>Para completar un nivel, acierta al menos tres de cada cuatro preguntas. Las pistas y el tiempo no limitan el avance.</p>
+            @if ($nextLevel)
+                <form method="POST" action="{{ route('student.games.start', $profile) }}">
+                    @csrf
+                    <input type="hidden" name="game" value="{{ $run->game }}">
+                    <input type="hidden" name="level" value="{{ $nextLevel }}">
+                    <button class="button-primary">Jugar nivel {{ $nextLevel }}</button>
+                </form>
+            @endif
+            @if ((!$run->activity_assignment_id && $freePlay) || ($run->activity_assignment_id && !$result->completed))
                 <form method="POST" action="{{ route('student.games.start', $profile) }}">
                     @csrf
                     <input type="hidden" name="game" value="{{ $run->game }}">
@@ -33,6 +41,9 @@
                 @else
                     <fieldset>
                         <legend>{{ $card['prompt'] }}</legend>
+                        @if (isset($card['picture']))
+                            <p class="level-picture" role="img" aria-label="{{ $card['picture_description'] }}">{{ $card['picture'] }}</p>
+                        @endif
                         @foreach ($card['options'] as $index => $option)
                             <div><label><input type="radio" name="choice" value="{{ $index }}" required> {{ $option }}</label></div>
                         @endforeach

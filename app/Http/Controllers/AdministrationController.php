@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ProfessionalProfile;
 use App\Models\User;
 use App\Services\ActivityCatalog;
+use App\Services\StudentAutonomy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,21 @@ class AdministrationController extends Controller
             $profile->forceFill(['verified' => $data['decision'] === 'approve', 'verification_requested_at' => null,
                 'verification_reviewed_at' => now()])->save();
             $this->audit($request, 'verification.'.$data['decision'], 'professional:'.$profile->id);
+        });
+
+        return $this->done();
+    }
+
+    public function offerAutonomy(Request $request, StudentAutonomy $autonomy): RedirectResponse
+    {
+        $this->ensureAvailable();
+        abort_unless(StudentAutonomy::available(), 503);
+        $input = $request->validate(['profile_id' => ['required', 'integer', 'min:1'],
+            'recipient_id' => ['required', 'integer', 'min:1'], 'verified' => ['accepted']]);
+
+        DB::transaction(function () use ($request, $autonomy, $input): void {
+            $autonomy->offer((int) $input['profile_id'], (int) $input['recipient_id']);
+            $this->audit($request, 'autonomy.offer', 'transfer-profile:'.(int) $input['profile_id']);
         });
 
         return $this->done();

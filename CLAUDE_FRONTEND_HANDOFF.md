@@ -2,7 +2,7 @@
 
 Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderizado en servidor, Vite y JavaScript sin framework para las interacciones existentes. `routes/web.php` define las rutas de aplicación y Fortify aporta las de autenticación. Los controladores y servicios validan permisos, estado y datos. El rediseño de fase 7 puede modificar HTML, estilos, navegación visual y animación. Modelos, migraciones, controladores, middleware, formularios, permisos y contratos de datos requieren autorización para cambios funcionales.
 
-**Base de trabajo.** La rama `feat/questionnaire-builder` contiene la entrega funcional. Desarrollo y la demo tienen las 28 migraciones activas. Usa la demo ficticia separada para diseñar y verificar. Las validaciones manuales integrales se harán después del rediseño. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
+**Base de trabajo.** La rama `feat/lumina-frontend` conserva el rediseño de Claude de `52d5110` y sirve de base a las correcciones V5. Desarrollo y la demo tienen las 28 migraciones activas. Usa la demo ficticia separada para diseñar y verificar. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
 
 ## Mapa y contratos de vistas
 
@@ -19,7 +19,7 @@ Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderiza
 | `progress` y `partials/educational-tracking` | `GET /perfiles/{childProfile}/progreso` o equivalente profesional. Filtros GET `activity`, `from`, `to`. Profesional asigna nivel opcional con `target_level`. | `$childProfile`, `$results` paginados, `$summary`, `$activitySummaries`, `$insight`, `$tracking` y, en panel profesional, `$activityAssignments`, `$activityCatalog`. |
 | `questionnaires/{layout,index,create,edit,builder,preview,history,assigned-list,assigned,reading-intro,reading-progress}` | CRUD en `/panel-profesional/cuestionarios`. Editor `/editor`, preguntas, opciones, imágenes privadas, orden, publicaciones `/versiones`, archivo y asignaciones. Para responder, `GET/POST /asignaciones/cuestionarios/{assignment}`; lectura de archivos en `GET .../medios/{asset}`; resultados profesionales en `/panel-profesional/respuestas/{assignment}`. | Cuestionarios, borradores y revisiones, `$questionnaire`, `$version`, `$assignment`, `$response`, errores y valores devueltos por el servidor. Las vistas de lectura comparten encabezado y progreso. |
 | `games/{index,play}` | `GET/POST /perfiles/{childProfile}/juegos`, `GET/POST .../{attempt}`. Inicio envía `game`, `level`, `assignment` opcional; partida envía `step`, `action` y `choice` al responder. | Catálogo, configuraciones y progreso en índice. `$profile`, `$run`, `$card`, `$result`, `$mode` en partida. Mostrar solo la fase actual de memoria y nunca renderizar `answer` ni el conjunto de cartas como JSON. |
-| `components/foxy`, `foxy/guide` | Ayudas fijas dentro de vistas. `GET/POST /ayuda` solo para adultos autorizados, con `scenario` del catálogo cerrado. | Props `message`, `state`, `guide`; en guía `$situations`, `$answer`, `$scenario`. `data-foxy-state` permite animar `welcome`, `hint` y `answer`. |
+| `components/foxy`, `foxy/guide` | Ayudas fijas dentro de vistas. `GET/POST /ayuda` ofrece temas rápidos para adultos. `POST /ayuda/conversacion` envía `question`; `DELETE` en la misma ruta reinicia. | Props `message`, `state`, `guide`; en guía `$situations`, `$answer`, `$scenario`, `$history` y `$chatStatus`. Conserva `data-foxy-state`, `data-foxy-chat` y el indicador de proceso. En modo supervisado solo se muestran ayudas fijas. |
 | `admin/dashboard` | `GET /administracion`; `PUT` a cuentas, verificaciones, actividades e incidencias; `POST /administracion/incidencias`. | `$available`, `$counts`, `$users`, `$reviews`, `$catalog`, `$settings`, `$incidents`, `$audit`, `$categories`. Sin perfiles, resultados ni archivos de estudiantes. |
 
 ## Estilos, JavaScript y componentes
@@ -32,7 +32,7 @@ Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderiza
 
 ## Inventario completo de Blade
 
-Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 50 archivos, incluidos layouts, parciales y una plantilla heredada. La columna de alcance indica qué revisar en conjunto.
+Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 52 archivos, incluidos layouts, parciales y una plantilla heredada. La columna de alcance indica qué revisar en conjunto.
 
 | Alcance | Archivos | Total |
 | --- | --- | ---: |
@@ -44,7 +44,7 @@ Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 50 arch
 | Cuestionarios | `questionnaires/layout`, `questionnaires/index`, `questionnaires/create`, `questionnaires/edit`, `questionnaires/builder`, `questionnaires/preview`, `questionnaires/history`, `questionnaires/assigned-list`, `questionnaires/assigned`, `questionnaires/reading-intro`, `questionnaires/reading-progress` | 11 |
 | Juegos | `games/index`, `games/play`, `demo-atencion`, `demo-memoria`, `demo-lectura` | 5 |
 | Foxy y administración | `components/foxy`, `foxy/guide`, `admin/dashboard` | 3 |
-| Parciales compartidos | `partials/consent-guard`, `partials/educational-tracking`, `partials/family-pagination`, `partials/public-id` | 4 |
+| Parciales compartidos | `partials/consent-guard`, `partials/educational-tracking`, `partials/family-pagination`, `partials/public-id`, `partials/public-explore`, `partials/public-explore-script` | 6 |
 
 ## Comportamientos que deben sobrevivir al rediseño
 

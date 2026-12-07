@@ -1,5 +1,13 @@
 # Estado de Lúmina — 07/12/2026
 
+## V5 · Auditoría funcional sobre el rediseño
+
+- Rama `feat/lumina-frontend`, base visual `52d5110` de Claude sobre `da8c11f`. Los cambios V5 siguen locales. La auditoría y rutas de acceso para la defensa están en [LUMINA_FINAL_CHECKLIST.md](LUMINA_FINAL_CHECKLIST.md).
+- La navegación familiar y estudiantil conduce a los mapas. Antes la interfaz solo mostraba niveles ya desbloqueados y los enlaces principales abrían prácticas legadas. Los mapas muestran todos los niveles y conservan los logros previos. El motor versión 2 incorpora objetos, atención selectiva, posiciones, sílabas, asociación imagen-palabra e inferencias. Las ayudas y el tiempo se registran sin bloquear el avance.
+- Foxy admite preguntas escritas para cuentas adultas, usa Ollama local, limita y cifra el contexto de sesión y ofrece ayuda local ante una caída. La producción generativa sigue fuera del modo supervisado. Se habilitaron la foto profesional privada y el traspaso a los 18 desde Administración con verificación, MFA y auditoría. La landing incorpora exploración local, bolitas pausables y selección de tema.
+- No hay migraciones nuevas ni se escribieron datos de desarrollo. Persisten pendientes de publicación pública autenticada, bandeja persistente de avisos, edición administrativa por nivel, mundo visual, tema en todos los paneles y validaciones humanas y externas. El checklist identifica qué se verificó mediante HTTP, Chrome y banca de contenidos ficticia.
+- Evidencia V5: 265 pruebas PHP con 15 988 aserciones, 33 pruebas JavaScript, 76 módulos Vite y 28 migraciones con 22 carreras en PostgreSQL aislado. Las nueve series HTTP recorrieron y guardaron las 450 configuraciones. Chrome a 360 px comprobó exploración pública, niveles 1 → 2 → 3, avatar, salida supervisada, conversación generada por Llama, MFA profesional y creación y apertura del editor de un cuestionario. La alternativa de Foxy sin Ollama se verificó en Chrome por separado.
+
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
 ## Activación de la entrega funcional · 07/12/2026

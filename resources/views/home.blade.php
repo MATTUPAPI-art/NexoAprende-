@@ -42,6 +42,16 @@
         p { margin-top: 0; }
         a { color: inherit; text-decoration: none; }
         img { max-width: 100%; display: block; }
+        [data-color-mode=dark] { color-scheme: dark; --white:#1d3330; --cream:#172522; --cream-dark:#202f2b; --ink:#f7f6f0; --muted:#c0cfc6; --border:#486057; --border-soft:#304940; }
+        [data-color-mode=dark] .topbar { background:#172522ed; border-color:var(--border); }
+        [data-color-mode=dark] :is(.section--white,.role-card,.act-card,.trust-card,.btn-nav-out,.btn-nav-logout,.btn-outline,footer) { background:var(--white); }
+        [data-color-mode=dark] :is(.role-link,.s-eyebrow,.nav-user,.nav-link:hover,.btn-outline:hover,.btn-nav-out:hover,.btn-nav-logout:hover,.footer-links a:hover) { color:#a1dec9; }
+        .explore-motion { margin-top: 2rem; max-width: 560px; }
+        .explore-motion canvas { display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:var(--r-md); background:var(--cream); margin-bottom:.75rem; }
+        .explore-motion canvas:focus-visible, #explorar button:focus-visible { outline:3px solid var(--amber); outline-offset:3px; }
+        #explorar button { padding:.45rem .8rem; border:1px solid var(--border); border-radius:var(--r-sm); color:var(--ink); background:var(--cream); cursor:pointer; }
+        #explorar button:disabled { cursor:default; opacity:.6; }
+        #explorar { scroll-margin-top: 82px; }
 
         /* SKIP */
         .skip-link {
@@ -557,6 +567,7 @@
                 <a class="nav-link" href="#como-funciona">Cómo funciona</a>
                 <a class="nav-link" href="#actividades">Actividades</a>
                 <a class="nav-link" href="#foxy">Foxy</a>
+                <a class="nav-link" href="#explorar">Explorar</a>
                 <a class="nav-link" href="#profesionales">Profesionales</a>
             </nav>
 
@@ -627,8 +638,8 @@
                         Comenzar gratis
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     </a>
-                    <a class="btn btn-glass" href="#como-funciona">
-                        Ver cómo funciona
+                    <a class="btn btn-glass" href="#explorar">
+                        Probar sin cuenta
                     </a>
                 </div>
 
@@ -767,6 +778,8 @@
         </div>
     </div>
 </section>
+
+@include('partials.public-explore')
 
 <!-- ══════════ FOXY ══════════ -->
 <section id="foxy" class="foxy-wrap">
@@ -938,6 +951,8 @@
             </div>
 
             <div class="footer-links">
+                <label for="lumina-color-mode">Tema</label>
+                <select id="lumina-color-mode"><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select>
                 <a href="{{ route('inicio') }}">Inicio</a>
                 <a href="{{ route('login') }}">Iniciar sesión</a>
                 <a href="{{ route('register') }}">Crear cuenta</a>
@@ -963,5 +978,6 @@
     document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 })();
 </script>
+@include('partials.public-explore-script')
 </body>
 </html>

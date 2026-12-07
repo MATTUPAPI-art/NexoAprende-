@@ -147,7 +147,8 @@ class ProfessionalProfileController extends Controller
     public function edit(Request $request): View
     {
         $professional = $this->editableProfile($request);
-        return view('professional-profile', compact('professional'));
+        $hasPhoto = \Illuminate\Support\Facades\Storage::disk('local')->exists(ProfessionalPhotoController::path($professional));
+        return view('professional-profile', compact('professional', 'hasPhoto'));
     }
 
     public function update(Request $request): RedirectResponse

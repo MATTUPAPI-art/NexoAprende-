@@ -112,6 +112,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
             Route::middleware(['password.confirm', 'throttle:30,1,admin-operations'])->group(function (): void {
                 Route::put('/cuentas/{user}', 'account')->whereNumber('user')->name('admin.account');
                 Route::put('/verificaciones/{professional}', 'verify')->whereNumber('professional')->name('admin.verify');
+                Route::post('/autonomia', 'offerAutonomy')->name('admin.autonomy.offer');
                 Route::put('/actividades/{activity}', 'activity')->name('admin.activity');
                 Route::post('/incidencias', 'incident')->name('admin.incident.open');
                 Route::put('/incidencias/{incident}', 'incident')->whereNumber('incident')->name('admin.incident.close');
@@ -133,6 +134,8 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
     Route::get('/autonomia', [\App\Http\Controllers\StudentAutonomyController::class, 'index'])->name('student.autonomy');
     Route::get('/ayuda', [\App\Http\Controllers\FoxyController::class, 'show'])->name('foxy.show');
     Route::post('/ayuda', [\App\Http\Controllers\FoxyController::class, 'help'])->middleware('throttle:8,1,foxy')->name('foxy.help');
+    Route::post('/ayuda/conversacion', [\App\Http\Controllers\FoxyController::class, 'chat'])->middleware('throttle:6,1,foxy-chat')->block(45, 5)->name('foxy.chat');
+    Route::delete('/ayuda/conversacion', [\App\Http\Controllers\FoxyController::class, 'reset'])->block(45, 5)->name('foxy.reset');
     Route::controller(\App\Http\Controllers\EducationalGameController::class)->prefix('perfiles/{childProfile}/juegos')->whereNumber('childProfile')->group(function (): void {
         Route::get('/', 'index')->name('student.games.index');
         Route::post('/', 'start')->middleware('throttle:30,1,game-start')->name('student.games.start');
@@ -157,6 +160,11 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
         Route::get('/panel-profesional/perfil', 'edit')->name('professional.profile.edit');
         Route::put('/panel-profesional/perfil', 'update')->name('professional.profile.update');
         Route::post('/panel-profesional/perfil/verificacion', 'requestVerification')->middleware('throttle:5,1')->name('professional.profile.verification');
+    });
+    Route::controller(\App\Http\Controllers\ProfessionalPhotoController::class)->group(function (): void {
+        Route::get('/panel-profesional/perfil/fotografia', 'show')->name('professional.profile.photo.show');
+        Route::post('/panel-profesional/perfil/fotografia', 'store')->middleware('throttle:8,1,professional-photo')->name('professional.profile.photo.store');
+        Route::delete('/panel-profesional/perfil/fotografia', 'destroy')->name('professional.profile.photo.destroy');
     });
     Route::controller(QuestionnaireResponseController::class)->group(function (): void {
         Route::get('/perfiles/{childProfile}/cuestionarios', 'index')->whereNumber('childProfile')->name('assigned-questionnaires.index');

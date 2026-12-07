@@ -7,11 +7,46 @@ use App\Models\ActivityAssignment;
 use App\Models\User;
 use App\Services\EducationalLevels;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class EducationalGameTest extends TestCase
 {
     use RefreshDatabase;
+
+    public static function stagesAndActivities(): iterable
+    {
+        foreach (array_keys(EducationalLevels::MODES) as $game) {
+            foreach ([7, 11, 16] as $age) {
+                yield "$game · $age" => [$game, $age];
+            }
+        }
+    }
+
+    #[DataProvider('stagesAndActivities')]
+    public function test_every_level_accepts_real_submissions_and_saves_a_result(string $game, int $age): void
+    {
+        $tutor = User::factory()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Recorrido ficticio', 'age' => $age]);
+        $this->actingAs($tutor);
+        foreach (range(1, EducationalLevels::MAX_LEVEL) as $level) {
+            // Represent separate play sessions and keep the actual HTTP limits enabled.
+            $this->travel(1)->minutes();
+            $this->post(route('student.games.start', $profile), compact('game', 'level'))->assertRedirect();
+            $run = EducationalGameAttempt::latest('id')->firstOrFail();
+            $this->assertSame($level, $run->level);
+            $step = route('student.games.step', [$profile, $run]);
+            foreach ($run->cards as $index => $card) {
+                if ($card['preview'] !== null) {
+                    $this->post($step, ['step' => $index, 'action' => 'ready'])->assertRedirect();
+                }
+                $this->post($step, ['step' => $index, 'action' => 'answer', 'choice' => $card['answer']])->assertRedirect();
+            }
+            $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'activity_code' => $game,
+                'level' => $level, 'game_version' => EducationalLevels::VERSION, 'completed' => true]);
+        }
+        $this->assertDatabaseCount('activity_results', EducationalLevels::MAX_LEVEL);
+    }
 
     public function test_all_450_configurations_have_solvable_cards_with_unique_options(): void
     {
@@ -55,8 +90,32 @@ class EducationalGameTest extends TestCase
         }
         $this->post($step, ['step' => 3, 'action' => 'answer', 'choice' => 0])->assertRedirect($play);
         $this->assertDatabaseCount('activity_results', 1);
-        $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'game_version' => 1, 'completed' => true, 'correct_answers' => 4]);
+        $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'game_version' => EducationalLevels::VERSION, 'completed' => true, 'correct_answers' => 4]);
         $this->post($start, array_replace($input, ['level' => 2]))->assertRedirect();
+    }
+
+    public function test_level_map_lists_all_levels_and_preserves_progress_and_replay_after_login(): void
+    {
+        $tutor = User::factory()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Avance de muestra', 'age' => 10]);
+        $map = route('student.games.index', $profile);
+        $start = route('student.games.start', $profile);
+        $this->actingAs($tutor)->get(route('dashboard'))->assertSee($map.'#attention-dogs', false);
+        $this->get($map)->assertOk()->assertSee('Nivel 50 · Bloqueado')->assertSee('Nivel 1 · Disponible');
+        $this->assertSame(150, substr_count($this->get($map)->getContent(), 'data-level-state='));
+        foreach ([1, 2, 3] as $level) {
+            $this->post($start, ['game' => 'attention-dogs', 'level' => $level])->assertRedirect();
+            $run = EducationalGameAttempt::latest('id')->firstOrFail();
+            foreach ($run->cards as $index => $card) {
+                $this->post(route('student.games.step', [$profile, $run]), ['step' => $index, 'action' => 'answer', 'choice' => $card['answer']])->assertRedirect();
+            }
+            $this->get(route('student.games.show', [$profile, $run]))->assertSee('Nivel completado')->assertSee('Jugar nivel '.($level + 1));
+        }
+        $this->post(route('logout'));
+        $this->post(route('login'), ['email' => $tutor->email, 'password' => 'password'])->assertRedirect();
+        $this->get($map)->assertOk()->assertSee('Nivel 3 · Completado')->assertSee('Nivel 4 · Disponible');
+        $this->post($start, ['game' => 'attention-dogs', 'level' => 1])->assertRedirect();
+        $this->assertDatabaseCount('activity_results', 3);
     }
 
     public function test_level_assignment_requires_its_engine_and_revocation_blocks_open_attempts(): void

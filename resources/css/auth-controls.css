@@ -214,3 +214,8 @@
     text-underline-offset: 3px;
 }
 .lumina-auth .foxy a:hover { color: var(--pine); }
+.level-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .6rem; padding: 0; list-style: none; }
+.level-map li { border: 1px solid var(--line); border-radius: .6rem; padding: .55rem; }
+.level-map small { display: block; }
+.level-map li:has(form) { border-color: var(--pine); }
+.level-picture { font-size: 2.5rem; }

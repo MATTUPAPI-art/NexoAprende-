@@ -11,6 +11,23 @@ class AdministrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_verified_autonomy_can_be_offered_in_the_panel_and_is_audited(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $tutor = User::factory()->create();
+        $recipient = User::factory()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Mayor ficticio', 'age' => 18]);
+        $action = route('admin.autonomy.offer');
+        $input = ['profile_id' => $profile->id, 'recipient_id' => $recipient->id, 'verified' => '1'];
+        $this->actingAs($tutor)->post($action, $input)->assertForbidden();
+        $this->authenticateAdmin($admin);
+        $this->post($action, array_replace($input, ['verified' => '0']))->assertSessionHasErrors('verified');
+        $this->post($action, $input)->assertRedirect(route('admin.dashboard'));
+        $this->assertDatabaseHas('student_autonomy_transfers', ['child_profile_id' => $profile->id, 'recipient_id' => $recipient->id]);
+        $this->assertDatabaseHas('administrative_events', ['actor_id' => $admin->id, 'action' => 'autonomy.offer']);
+        $this->assertSame($tutor->id, $profile->fresh()->user_id);
+    }
+
     public function test_administration_requires_role_mfa_and_recent_password_without_student_records(): void
     {
         $tutor = User::factory()->create();

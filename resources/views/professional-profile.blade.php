@@ -7,6 +7,31 @@
     <a class="button button-secondary" href="{{ route('professional.dashboard') }}">Panel profesional</a>
     <h1>Perfil profesional</h1>
     <section class="card">
+        <h2>Fotografía opcional</h2>
+        @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
+        @if ($hasPhoto)
+            <img src="{{ route('professional.profile.photo.show') }}" width="112" height="112" alt="Tu fotografía profesional" style="object-fit:cover;border-radius:50%">
+        @else
+            <p>Se usa la presentación predeterminada.</p>
+        @endif
+        <p>La fotografía es privada. Usa PNG, JPG o WebP de hasta 5 MB.</p>
+        <form method="POST" enctype="multipart/form-data" action="{{ route('professional.profile.photo.store') }}">
+            @csrf
+            <label for="profile-photo">Seleccionar fotografía</label>
+            <input id="profile-photo" type="file" name="image" accept="image/jpeg,image/png,image/webp" required>
+            <img id="profile-photo-preview" width="112" height="112" alt="Vista previa de la fotografía seleccionada" style="object-fit:cover;border-radius:50%" hidden>
+            @error('image') <p role="alert">{{ $message }}</p> @enderror
+            <button class="button button-secondary">{{ $hasPhoto ? 'Reemplazar fotografía' : 'Guardar fotografía' }}</button>
+        </form>
+        @if ($hasPhoto)
+            <form method="POST" action="{{ route('professional.profile.photo.destroy') }}">
+                @csrf
+                @method('DELETE')
+                <button class="button button-secondary">Retirar mi fotografía</button>
+            </form>
+        @endif
+    </section>
+    <section class="card">
         <h2>Identificador y verificación</h2>
         <p>Comparte este identificador con el tutor para que pueda encontrar tu perfil y decidir si concede acceso.</p>
         @include('partials.public-id')
@@ -43,4 +68,26 @@
         <div class="profile-actions"><button type="submit" class="button button-primary">Guardar cambios</button></div>
     </form>
 </div>
+<script>
+    (() => {
+        const input = document.querySelector('#profile-photo');
+        const preview = document.querySelector('#profile-photo-preview');
+        let localUrl;
+        const clear = () => {
+            if (localUrl) URL.revokeObjectURL(localUrl);
+            preview.removeAttribute('src');
+            preview.hidden = true;
+        };
+        input.addEventListener('change', () => {
+            clear();
+            const file = input.files[0];
+            if (file && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 5 * 1024 * 1024) {
+                localUrl = URL.createObjectURL(file);
+                preview.src = localUrl;
+                preview.hidden = false;
+            }
+        });
+        window.addEventListener('pagehide', clear);
+    })();
+</script>
 @endsection

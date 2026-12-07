@@ -27,10 +27,14 @@
                     <ul>
                         @if (\App\Models\EducationalGameAttempt::available())
                             <li><a href="{{ route('student.games.index', $profile) }}">Juegos por niveles</a></li>
+                            @foreach ($catalog as $code => $activity)
+                                <li><a href="{{ route('student.games.index', $profile) }}#{{ $code }}">{{ $activity['area'] }}</a></li>
+                            @endforeach
+                        @else
+                            <li><a href="{{ route('child-profiles.activities.attention', $profile) }}">Atención</a></li>
+                            <li><a href="{{ route('child-profiles.activities.memory', $profile) }}">Memoria</a></li>
+                            <li><a href="{{ route('child-profiles.activities.reading', $profile) }}">Lectura</a></li>
                         @endif
-                        <li><a href="{{ route('child-profiles.activities.attention', $profile) }}">Atención</a></li>
-                        <li><a href="{{ route('child-profiles.activities.memory', $profile) }}">Memoria</a></li>
-                        <li><a href="{{ route('child-profiles.activities.reading', $profile) }}">Lectura</a></li>
                         @if ($activitiesAvailable)
                             <li><a href="{{ route('activity-assignments.index', $profile) }}">Actividades asignadas ({{ $pendingActivities }} pendientes)</a></li>
                         @endif
@@ -38,6 +42,17 @@
                             <li><a href="{{ route('assigned-questionnaires.index', $profile) }}">Cuestionarios asignados ({{ $pendingQuestionnaires }} pendientes)</a></li>
                         @endif
                     </ul>
+                    @if (\App\Models\EducationalGameAttempt::available())
+                        <details>
+                            <summary>Prácticas clásicas</summary>
+                            <p>Estas actividades también guardan resultados. El avance por niveles se consigue en los mapas.</p>
+                            <ul>
+                                @foreach ($catalog as $activity)
+                                    <li><a href="{{ route($activity['route'], $profile) }}">{{ $activity['name'] }}</a></li>
+                                @endforeach
+                            </ul>
+                        </details>
+                    @endif
                 </section>
                 <section class="card">
                     <h2>Objetivos y logros</h2>
