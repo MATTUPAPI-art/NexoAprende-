@@ -482,6 +482,11 @@
                             @endforeach
                         </select>
                         @error('activity_code')<span role="alert">{{ $message }}</span>@enderror
+                        @if (\App\Models\EducationalGameAttempt::available())
+                            <label for="target_level">Nivel (opcional)</label>
+                            <input type="number" id="target_level" name="target_level" min="1" max="50" value="{{ old('target_level') }}">
+                            @error('target_level')<span role="alert">{{ $message }}</span>@enderror
+                        @endif
                     </p>
                     <p>
                         <label for="activity_instructions">Indicaciones educativas (opcional)</label>

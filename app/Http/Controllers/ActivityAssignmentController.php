@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityAssignment;
+use App\Models\EducationalGameAttempt;
+use App\Services\EducationalLevels;
 use App\Services\ActivityCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +32,12 @@ class ActivityAssignmentController extends Controller
         $payload = $request->validate([
             'activity_code' => ['required', 'string', Rule::in(array_keys(ActivityCatalog::ITEMS))],
             'instructions' => ['nullable', 'string', 'max:500'],
+            'target_level' => ['nullable', 'integer', 'min:1', 'max:'.EducationalLevels::MAX_LEVEL],
         ]);
+        abort_if(isset($payload['target_level']) && !EducationalGameAttempt::available(), 422);
+        if (!isset($payload['target_level'])) {
+            unset($payload['target_level']);
+        }
         $created = DB::transaction(function () use ($professional, $childProfile, $payload): bool {
             ActivityAssignment::ensureConsent($professional, $childProfile, true);
             $ongoing = ActivityAssignment::query()->where('professional_profile_id', $professional)->where('child_profile_id', $childProfile)

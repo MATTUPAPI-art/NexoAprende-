@@ -2,13 +2,20 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Bloque 07 · Fase 5
+
+- `EducationalLevels` y `EducationalGameController` sirven 50 niveles de atención, memoria y lectura con tres variantes por etapa. Blade conserva el flujo sin depender de JavaScript. El servidor controla respuestas, pistas, niveles consecutivos, reintentos, caducidad y persistencia. Los niveles asignados siguen sujetos al consentimiento y no pueden completarse mediante las demos anteriores.
+- Migración `2026_12_07_140003` preparada y probada en SQLite aislado. Pendiente de activación junto con las dos migraciones estudiantiles.
+- Verificación esencial: 15 pruebas, 9197 aserciones y 450 configuraciones con opciones distintas y respuesta válida. Se probaron aislamiento, mal uso del endpoint legado, revocación, persistencia y repetición. Revisión manual y pedagógica pendientes. Las lecturas usan un banco base con plantillas reutilizadas.
+- Siguiente acción: integrar consultas, indicadores temporales, filtros y notificaciones de seguimiento sobre resultados y permisos existentes.
+
 ## Bloque 06 · Fase 4
 
 - Panel del estudiante en `SupervisedStudentController` y `child-profiles/supervised.blade.php`, con etapas 5–8, 9–13 y 14–18, tareas autorizadas, historial, rutina, logros descriptivos y preferencias validadas en servidor.
 - `StudentAutonomy` conserva el perfil y sus registros al transferir titularidad, retira los permisos profesionales anteriores y exige verificación operativa, dos cuentas distintas, correo verificado, contraseña y confirmación de ambas partes. Para preparar un caso ficticio, el operador usa `php artisan students:offer-autonomy ID_PERFIL ID_CUENTA --verified` tras verificar edad, identidad y titularidad. Ambas partes confirman desde `/autonomia`.
 - Migraciones de preferencias y traspaso `2026_12_07_140001` y `2026_12_07_140002` probadas en SQLite aislado. Pendientes de autorización agrupada para aplicarlas a desarrollo. Las funciones anteriores siguen disponibles con el esquema actual.
 - Verificación esencial en SQLite aislado: 35 pruebas y 284 aserciones, incluidos los límites de edad, separación de perfiles, autorización, consentimientos y traspaso. Revisión en Chrome y ensayo de concurrencia PostgreSQL del traspaso pendientes para la validación integral.
-- Siguiente acción: construir el catálogo y motor de niveles, la validación de jugadas en servidor y la integración con asignaciones y resultados.
+- Checkpoint confirmado localmente y en GitHub: `daed60e5c9d7e9f8587f3913f4081013378f0993`.
 
 ## Bloque 05 · Fase 3
 

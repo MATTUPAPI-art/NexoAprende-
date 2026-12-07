@@ -119,6 +119,7 @@ class ActivityResultController extends Controller
                 $assignment = $query->findOrFail($validated['activity_assignment_id']);
                 ActivityAssignment::ensureConsent($assignment->professional_profile_id, $profile->id, true);
                 $assignment = $query->lockForUpdate()->findOrFail($assignment->id);
+                abort_if($assignment->target_level !== null, 422, 'Esta tarea debe completarse en el motor de niveles.');
                 if ($assignment->wasCompleted()) {
                     $existing = $assignment->result;
                     abort_unless($existing && $existing->only(array_keys($attributes)) === $attributes, 409, 'Ya hay un resultado para esta asignación.');

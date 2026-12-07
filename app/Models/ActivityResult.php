@@ -15,6 +15,8 @@ class ActivityResult extends Model
         'duration_seconds',
         'level',
         'completed',
+        'game_version',
+        'hints_used',
     ];
 
     /**
@@ -39,6 +41,8 @@ class ActivityResult extends Model
             'duration_seconds' => 'integer',
             'level' => 'integer',
             'completed' => 'boolean',
+            'game_version' => 'integer',
+            'hints_used' => 'integer',
         ];
     }
 }

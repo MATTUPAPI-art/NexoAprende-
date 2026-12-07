@@ -1,5 +1,9 @@
 # Historial técnico de Lúmina
 
+## Bloque 07 · Fase 5
+
+- Motor compartido para atención, memoria y lectura con 150 niveles base y 450 configuraciones por etapa. Incluye validación en servidor, intentos, ayudas, progreso, repetición, historial y asignaciones con nivel opcional. Migración aislada y 15 pruebas dirigidas aprobadas.
+
 ## Bloque 06 · Fase 4
 
 - Panel estudiantil con historial, logros descriptivos, rutinas, tres etapas educativas y preferencias de avatar y presentación.

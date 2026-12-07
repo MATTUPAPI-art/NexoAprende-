@@ -120,6 +120,12 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
         Route::post('/modo-supervisado/salir', 'leave')->middleware('throttle:5,5,student-leave')->name('student.leave');
     });
     Route::get('/autonomia', [\App\Http\Controllers\StudentAutonomyController::class, 'index'])->name('student.autonomy');
+    Route::controller(\App\Http\Controllers\EducationalGameController::class)->prefix('perfiles/{childProfile}/juegos')->whereNumber('childProfile')->group(function (): void {
+        Route::get('/', 'index')->name('student.games.index');
+        Route::post('/', 'start')->middleware('throttle:30,1,game-start')->name('student.games.start');
+        Route::get('/{attempt}', 'show')->whereNumber('attempt')->name('student.games.show');
+        Route::post('/{attempt}', 'step')->whereNumber('attempt')->middleware('throttle:120,1,game-step')->name('student.games.step');
+    });
     Route::post('/autonomia/{transfer}', [\App\Http\Controllers\StudentAutonomyController::class, 'decide'])
         ->whereNumber('transfer')->middleware('throttle:5,5,autonomy')->name('student.autonomy.decide');
     Route::get('/perfiles/{childProfile}/rutina', [ChildProfileController::class, 'routine'])

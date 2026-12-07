@@ -14,7 +14,17 @@
             @if ($assignment->wasCompleted())
                 <p>Completada el {{ $assignment->completed_at->format('d/m/Y') }}.</p>
             @else
-                <a class="button button-primary" href="{{ route($activities[$assignment->activity_code]['route'], [$profile, 'assignment' => $assignment->id]) }}">Iniciar actividad</a>
+                @if ($assignment->target_level)
+                    <form method="POST" action="{{ route('student.games.start', $profile) }}">
+                        @csrf
+                        <input type="hidden" name="game" value="{{ $assignment->activity_code }}">
+                        <input type="hidden" name="level" value="{{ $assignment->target_level }}">
+                        <input type="hidden" name="assignment" value="{{ $assignment->id }}">
+                        <button class="button-primary">Iniciar nivel {{ $assignment->target_level }}</button>
+                    </form>
+                @else
+                    <a class="button button-primary" href="{{ route($activities[$assignment->activity_code]['route'], [$profile, 'assignment' => $assignment->id]) }}">Iniciar actividad</a>
+                @endif
             @endif
         </article>
     @empty

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-#[Fillable(['child_profile_id', 'professional_profile_id', 'activity_code', 'instructions', 'completed_at', 'withdrawn_at', 'activity_result_id'])]
+#[Fillable(['child_profile_id', 'professional_profile_id', 'activity_code', 'instructions', 'completed_at', 'withdrawn_at', 'activity_result_id', 'target_level'])]
 class ActivityAssignment extends Model
 {
     public static function available(): bool
@@ -46,6 +46,6 @@ class ActivityAssignment extends Model
 
     protected function casts(): array
     {
-        return ['completed_at' => 'datetime', 'withdrawn_at' => 'datetime'];
+        return ['completed_at' => 'datetime', 'withdrawn_at' => 'datetime', 'target_level' => 'integer'];
     }
 }

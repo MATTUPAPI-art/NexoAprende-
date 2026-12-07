@@ -24,6 +24,9 @@
                 <section class="card">
                     <h2>Actividades y tareas</h2>
                     <ul>
+                        @if (\App\Models\EducationalGameAttempt::available())
+                            <li><a href="{{ route('student.games.index', $profile) }}">Juegos por niveles</a></li>
+                        @endif
                         <li><a href="{{ route('child-profiles.activities.attention', $profile) }}">Atención</a></li>
                         <li><a href="{{ route('child-profiles.activities.memory', $profile) }}">Memoria</a></li>
                         <li><a href="{{ route('child-profiles.activities.reading', $profile) }}">Lectura</a></li>

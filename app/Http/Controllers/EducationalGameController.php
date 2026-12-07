@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ActivityAssignment;
+use App\Models\ChildProfile;
+use App\Models\EducationalGameAttempt;
+use App\Services\ActivityCatalog;
+use App\Services\EducationalLevels;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class EducationalGameController extends Controller
+{
+    public function index(Request $request, int $childProfile): View
+    {
+        $profile = $this->profile($request, $childProfile);
+        $games = ActivityCatalog::ITEMS;
+        $completed = $profile->activityResults()->where('game_version', EducationalLevels::VERSION)->where('completed', true)
+            ->select('activity_code', 'level')->distinct()->get()->groupBy('activity_code');
+        $highest = $completed->map(fn ($rows) => $this->nextLevel($rows->pluck('level')->all()) - 1);
+        $progress = $profile->activityResults()->where('game_version', EducationalLevels::VERSION)->latest('id')->simplePaginate(12);
+
+        return view('games.index', compact('profile', 'games', 'highest', 'progress'));
+    }
+
+    public function start(Request $request, int $childProfile, EducationalLevels $levels): RedirectResponse
+    {
+        $profile = $this->profile($request, $childProfile);
+        $input = $request->validate([
+            'game' => ['required', 'in:'.implode(',', array_keys(EducationalLevels::MODES))],
+            'level' => ['required', 'integer', 'min:1', 'max:'.EducationalLevels::MAX_LEVEL],
+            'assignment' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $game = $input['game'];
+        $level = (int) $input['level'];
+        $attempt = DB::transaction(function () use ($profile, $input, $game, $level, $levels): EducationalGameAttempt {
+            $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
+            $assignment = $this->assignment($profile, $input['assignment'] ?? null, $game, $level, true);
+            if (!$assignment) {
+                $completed = $profile->activityResults()->where('activity_code', $game)->where('game_version', EducationalLevels::VERSION)
+                    ->where('completed', true)->distinct()->pluck('level')->all();
+                abort_if($level > $this->nextLevel($completed), 403, 'Completa el nivel anterior antes de continuar.');
+            }
+            $existing = EducationalGameAttempt::where('child_profile_id', $profile->id)->where('game', $game)->where('level', $level)
+                ->where('activity_assignment_id', $assignment?->id)->whereNull('finished_at')->where('created_at', '>=', now()->subDay())->first();
+            if ($existing) {
+                return $existing;
+            }
+            $stage = $profile->ageGroup();
+            $challenge = $levels->build($game, $level, $stage, random_int(0, 2147483647));
+
+            $attempt = new EducationalGameAttempt;
+            $attempt->forceFill([
+                'child_profile_id' => $profile->id, 'activity_assignment_id' => $assignment?->id,
+                'game' => $game, 'level' => $level, 'stage' => $stage, 'version' => EducationalLevels::VERSION,
+                'cards' => $challenge['cards'],
+            ])->save();
+
+            return $attempt;
+        });
+
+        return redirect()->route('student.games.show', [$profile, $attempt]);
+    }
+
+    public function show(Request $request, int $childProfile, int $attempt): View
+    {
+        $profile = $this->profile($request, $childProfile);
+        $run = $this->run($profile, $attempt);
+        if (!$run->finished_at) {
+            $this->assignment($profile, $run->activity_assignment_id, $run->game, $run->level);
+        }
+        $card = $run->cards[$run->step] ?? null;
+        $result = $run->finished_at ? $profile->activityResults()->find($run->activity_result_id) : null;
+        $mode = EducationalLevels::MODES[$run->game][min(3, intdiv($run->level - 1, 13))];
+
+        return view('games.play', compact('profile', 'run', 'card', 'result', 'mode'));
+    }
+
+    public function step(Request $request, int $childProfile, int $attempt): RedirectResponse
+    {
+        $profile = $this->profile($request, $childProfile);
+        $input = $request->validate(['step' => ['required', 'integer', 'min:0'], 'action' => ['required', 'in:ready,hint,answer'],
+            'choice' => ['required_if:action,answer', 'nullable', 'integer', 'min:0']]);
+        DB::transaction(function () use ($profile, $attempt, $input): void {
+            $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
+            $run = $this->run($profile, $attempt, true);
+            if ($run->finished_at) {
+                return;
+            }
+            abort_if((int) $input['step'] !== $run->step, 409, 'La actividad avanzó en otra pestaña.');
+            $assignment = $this->assignment($profile, $run->activity_assignment_id, $run->game, $run->level, true);
+            $card = $run->cards[$run->step];
+            $patch = match ($input['action']) {
+                'ready' => ['ready' => true],
+                'hint' => ['hinted' => true, 'hints' => $run->hints + (int) !$run->hinted],
+                default => $this->answer($run, $card, (int) $input['choice']),
+            };
+            $run->forceFill($patch);
+            if ($run->step === count($run->cards)) {
+                $this->finish($profile, $run, $assignment);
+            }
+            $run->save();
+        });
+
+        return redirect()->route('student.games.show', [$profile, $attempt]);
+    }
+
+    private function answer(EducationalGameAttempt $run, array $card, int $choice): array
+    {
+        abort_if(($card['preview'] !== null && !$run->ready) || !array_key_exists($choice, $card['options']), 422);
+
+        return ['step' => $run->step + 1, 'correct' => $run->correct + (int) ($choice === $card['answer']), 'ready' => false, 'hinted' => false];
+    }
+
+    private function nextLevel(array $completed): int
+    {
+        $known = array_fill_keys($completed, true);
+        for ($level = 1; $level <= EducationalLevels::MAX_LEVEL && isset($known[$level]); $level++) {
+            // Only consecutive levels unlock free play.
+        }
+
+        return $level;
+    }
+
+    private function finish(ChildProfile $profile, EducationalGameAttempt $run, ?ActivityAssignment $assignment): void
+    {
+        $completed = $run->correct * 4 >= $run->step * 3 && $run->hints * 2 <= $run->step;
+        $result = $profile->activityResults()->create([
+            'activity_code' => $run->game, 'correct_answers' => $run->correct, 'errors' => $run->step - $run->correct,
+            'attempts' => $run->step, 'duration_seconds' => max(1, min(86400, (int) $run->created_at->diffInSeconds(now()))),
+            'level' => $run->level, 'completed' => $completed, 'game_version' => $run->version, 'hints_used' => $run->hints,
+        ]);
+        $run->forceFill(['finished_at' => now(), 'activity_result_id' => $result->id]);
+        if ($completed && $assignment) {
+            $assignment->update(['activity_result_id' => $result->id, 'completed_at' => now()]);
+        }
+    }
+
+    private function profile(Request $request, int $id): ChildProfile
+    {
+        abort_unless($request->user()->isTutor() && EducationalGameAttempt::available(), 404);
+
+        return $request->user()->childProfiles()->findOrFail($id);
+    }
+
+    private function run(ChildProfile $profile, int $attempt, bool $lock = false): EducationalGameAttempt
+    {
+        $query = EducationalGameAttempt::where('child_profile_id', $profile->id);
+        $run = ($lock ? $query->lockForUpdate() : $query)->findOrFail($attempt);
+        abort_if(!$run->finished_at && $run->created_at->lt(now()->subDay()), 410, 'Este intento ha caducado. Inicia otro desde el catálogo.');
+
+        return $run;
+    }
+
+    private function assignment(ChildProfile $profile, ?int $id, string $game, int $level, bool $lock = false): ?ActivityAssignment
+    {
+        if (!$id) {
+            return null;
+        }
+        $query = ActivityAssignment::where('child_profile_id', $profile->id)->where('activity_code', $game)
+            ->where('target_level', $level)->whereNull('withdrawn_at')->whereNull('completed_at');
+        $assignment = $query->findOrFail($id);
+        ActivityAssignment::ensureConsent($assignment->professional_profile_id, $profile->id, $lock);
+
+        return $lock ? $query->lockForUpdate()->findOrFail($id) : $assignment;
+    }
+}
