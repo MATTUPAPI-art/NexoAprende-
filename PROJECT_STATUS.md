@@ -2,12 +2,18 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Bloque 08 · Fase 6
+
+- `EducationalTracking`, `ProgressInsights` y `progress.blade.php` ofrecen filtros por actividad y fechas, historial paginado, barras, línea de aciertos, niveles distintos, rutina y avisos obtenidos de asignaciones y cuestionarios efectivos. Las tendencias comparan actividad, nivel, versión y etapa. El tutor y el estudiante consultan el perfil propio. El profesional necesita progreso vigente y su propio permiso de cuestionarios para ver entregas.
+- Sin migración nueva. Verificación esencial: 20 pruebas y 9237 aserciones en SQLite aislado, con filtros e integración de revocación. La revisión visual queda pendiente.
+- Siguiente acción: implementar Foxy educativo y asistencia adulta con degradación cuando Ollama no está disponible.
+
 ## Bloque 07 · Fase 5
 
 - `EducationalLevels` y `EducationalGameController` sirven 50 niveles de atención, memoria y lectura con tres variantes por etapa. Blade conserva el flujo sin depender de JavaScript. El servidor controla respuestas, pistas, niveles consecutivos, reintentos, caducidad y persistencia. Los niveles asignados siguen sujetos al consentimiento y no pueden completarse mediante las demos anteriores.
 - Migración `2026_12_07_140003` preparada y probada en SQLite aislado. Pendiente de activación junto con las dos migraciones estudiantiles.
 - Verificación esencial: 15 pruebas, 9197 aserciones y 450 configuraciones con opciones distintas y respuesta válida. Se probaron aislamiento, mal uso del endpoint legado, revocación, persistencia y repetición. Revisión manual y pedagógica pendientes. Las lecturas usan un banco base con plantillas reutilizadas.
-- Siguiente acción: integrar consultas, indicadores temporales, filtros y notificaciones de seguimiento sobre resultados y permisos existentes.
+- Checkpoint confirmado localmente y en GitHub: `05473f33c92b581265fab29adfa2b820cc0667c3`.
 
 ## Bloque 06 · Fase 4
 

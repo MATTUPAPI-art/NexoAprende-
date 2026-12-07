@@ -10,6 +10,20 @@ use Tests\TestCase;
 
 class ProgressInsightsTest extends TestCase
 {
+    public function test_history_filters_by_activity_and_date_within_one_profile(): void
+    {
+        $profile = $this->createProfile();
+        $other = $profile->user->childProfiles()->create(['name' => 'Otro perfil ficticio', 'age' => 8]);
+        foreach ([[$profile, 'reading-story', '2026-12-06 07:00:00'], [$profile, 'memory-pairs', '2026-12-06 07:00:00'],
+            [$profile, 'reading-story', '2026-12-05 07:00:00'], [$other, 'reading-story', '2026-12-06 07:00:00']] as [$owner, $code, $date]) {
+            $result = $owner->activityResults()->make(['activity_code' => $code, 'correct_answers' => 3, 'errors' => 1,
+                'attempts' => 4, 'duration_seconds' => 15, 'level' => 1, 'completed' => true]);
+            $result->forceFill(['created_at' => $date])->save();
+        }
+        $this->actingAs($profile->user)->get(route('child-profiles.progress', [$profile, 'activity' => 'reading-story', 'from' => '2026-12-06', 'to' => '2026-12-06']))
+            ->assertOk()->assertViewHas('results', fn ($items) => $items->count() === 1 && $items[0]->child_profile_id === $profile->id);
+    }
+
     use RefreshDatabase;
 
     public function test_it_calculates_progress_summary(): void
@@ -87,7 +101,7 @@ class ProgressInsightsTest extends TestCase
             'errors' => 1,
             'attempts' => 5,
             'duration_seconds' => 40,
-            'level' => 2,
+            'level' => 1,
             'completed' => true,
             'created_at' => now(),
             'updated_at' => now(),

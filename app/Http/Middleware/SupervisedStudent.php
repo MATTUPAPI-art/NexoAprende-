@@ -30,7 +30,7 @@ class SupervisedStudent
 
         $allowed = match (true) {
             $request->routeIs('private-consent.state', 'student.preferences') => true,
-            $request->routeIs('student.games.*', 'child-profiles.activities.*', 'assigned-questionnaires.index', 'activity-assignments.index') =>
+            $request->routeIs('student.games.*', 'child-profiles.progress', 'child-profiles.activities.*', 'assigned-questionnaires.index', 'activity-assignments.index') =>
                 (string) $request->route('childProfile') === (string) $profile->id,
             $request->routeIs('activity-results.store') =>
                 is_scalar($request->input('child_profile_id')) && (string) $request->input('child_profile_id') === (string) $profile->id,

@@ -6,6 +6,7 @@ use App\Models\ChildProfile;
 use App\Models\ActivityAssignment;
 use App\Services\ActivityCatalog;
 use App\Services\ProgressInsights;
+use App\Services\EducationalTracking;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,7 +21,8 @@ class ActivityResultController extends Controller
    public function index(
     Request $request,
     int $childProfile,
-    ProgressInsights $progressInsights
+    ProgressInsights $progressInsights,
+    EducationalTracking $tracking
 ): View {
     abort_unless(
         $request->user()->isTutor(),
@@ -31,13 +33,10 @@ class ActivityResultController extends Controller
         ->childProfiles()
         ->findOrFail($childProfile);
 
-    $results = $profile
-    ->activityResults()
-    ->latest('id')
-    ->limit(20)
-    ->get();
-
-    $progress = $progressInsights->for($profile);
+    $filters = $tracking->filters($request);
+    $query = $tracking->results($profile, $filters);
+    $results = (clone $query)->latest('id')->simplePaginate(20)->withQueryString();
+    $progress = $progressInsights->for($profile, $query);
 
     return view('progress', [
         'results' => $results,
@@ -47,6 +46,7 @@ class ActivityResultController extends Controller
         ),
         'insight' => $progress['insight'],
         'childProfile' => $profile,
+        'tracking' => $tracking->for($profile, $filters),
     ]);
 }
 

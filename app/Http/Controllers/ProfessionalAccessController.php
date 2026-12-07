@@ -8,6 +8,7 @@ use App\Models\ActivityAssignment;
 use App\Models\ChildProfile;
 use App\Models\ProfessionalProfile;
 use App\Models\ProfessionalConsent;
+use App\Services\EducationalTracking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -194,7 +195,8 @@ class ProfessionalAccessController extends Controller
     public function progress(
     Request $request,
     int $childProfile,
-    ProgressInsights $progressInsights
+    ProgressInsights $progressInsights,
+    EducationalTracking $tracking
 ): View {
     abort_unless(
         $request->user()->isProfessional(),
@@ -209,13 +211,10 @@ class ProfessionalAccessController extends Controller
     ProfessionalConsent::restrict($profiles, 'allow_progress');
     $profile = $profiles->findOrFail($childProfile);
 
-    $results = $profile
-    ->activityResults()
-    ->latest('id')
-    ->limit(20)
-    ->get();
-
-    $progress = $progressInsights->for($profile);
+    $filters = $tracking->filters($request);
+    $query = $tracking->results($profile, $filters);
+    $results = (clone $query)->latest('id')->simplePaginate(20)->withQueryString();
+    $progress = $progressInsights->for($profile, $query);
     $activityAssignments = ActivityAssignment::available()
         ? ActivityAssignment::query()->where('professional_profile_id', $professional->id)->where('child_profile_id', $profile->id)
             ->consented()->whereNull('withdrawn_at')->latest('id')->limit(15)->get()
@@ -231,6 +230,7 @@ class ProfessionalAccessController extends Controller
         'childProfile' => $profile,
         'activityAssignments' => $activityAssignments,
         'activityCatalog' => ActivityCatalog::ITEMS,
+        'tracking' => $tracking->for($profile, $filters, $professional->id),
     ]);
 }
 

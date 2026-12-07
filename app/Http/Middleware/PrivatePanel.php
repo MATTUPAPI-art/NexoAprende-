@@ -13,7 +13,7 @@ class PrivatePanel
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->routeIs(
-            'dashboard', 'child-profiles.professionals', 'child-profiles.activities.*',
+            'dashboard', 'child-profiles.professionals', 'child-profiles.progress', 'child-profiles.activities.*',
             'professional.dashboard', 'professional.child-profiles.progress', 'professional.questionnaires.edit',
             'professional.questionnaires.results.show', 'assigned-questionnaires.index', 'assigned-questionnaires.show',
             'assigned-questionnaires.store', 'activity-assignments.index'

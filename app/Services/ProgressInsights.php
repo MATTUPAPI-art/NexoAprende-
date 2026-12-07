@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\ChildProfile;
+use App\Models\EducationalGameAttempt;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProgressInsights
 {
@@ -12,12 +14,11 @@ class ProgressInsights
      *
      * @return array<string, mixed>
      */
-    public function for(ChildProfile $profile): array
+    public function for(ChildProfile $profile, ?Builder $results = null): array
     {
-        $allResults = $profile
-    ->activityResults()
-    ->latest('id')
-    ->get();
+        $query = $results ?? $profile->activityResults()->getQuery();
+        $allResults = (clone $query)->when(EducationalGameAttempt::available(), fn ($q) => $q->with('gameAttempt:id,activity_result_id,stage'))
+            ->latest('id')->limit(250)->get();
 
         return [
             'summary' => $this->summary($allResults),
@@ -129,7 +130,8 @@ class ProgressInsights
             ->where(
                 'activity_code',
                 $latest->activity_code
-            )
+            )->where('level', $latest->level)->where('game_version', $latest->game_version)
+            ->filter(fn ($row) => !$latest->game_version || ($latest->gameAttempt && $row->gameAttempt?->stage === $latest->gameAttempt->stage))
             ->values();
 
         if ($activityResults->count() < 2) {
@@ -169,7 +171,7 @@ class ProgressInsights
         }
 
         if (
-            $latest->duration_seconds
+            $latest->game_version === null && $latest->duration_seconds
             < $previous->duration_seconds
         ) {
             $difference = (

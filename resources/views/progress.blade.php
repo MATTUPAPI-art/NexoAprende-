@@ -396,6 +396,9 @@
             </span>
         </header>
 
+        @include('partials.educational-tracking')
+        <p>El resumen usa hasta las 250 sesiones más recientes que coinciden con los filtros.</p>
+
         <section
             class="summary-grid"
             aria-label="Resumen de actividades"
@@ -608,7 +611,7 @@
                 <h3>Historial de actividades</h3>
 
                 <p>
-                    Se muestran las últimas 20 sesiones registradas.
+                    Se muestran hasta 20 sesiones por página.
                 </p>
             </div>
 
@@ -621,8 +624,10 @@
                             <th>Aciertos</th>
                             <th>Errores</th>
                             <th>Intentos</th>
+                            <th>Ayudas</th>
                             <th>Tiempo</th>
                             <th>Nivel</th>
+                            <th>Versión</th>
                             <th>Estado</th>
                         </tr>
                     </thead>
@@ -669,7 +674,7 @@
                                     {{ $activityName }}
                                 </td>
 
-                                <td>{{ $result->correct_answers }} / {{ $activityGoal }}</td>
+                                <td>{{ $result->correct_answers }} / {{ $result->game_version ? $result->attempts : $activityGoal }}</td>
 
                                 <td>
                                     {{ $result->errors }}
@@ -678,6 +683,7 @@
                                 <td>
                                     {{ $result->attempts }}
                                 </td>
+                                <td>{{ $result->hints_used ?? '—' }}</td>
 
                                 <td>
                                     {{
@@ -688,17 +694,18 @@
                                 <td>
                                     {{ $result->level }}
                                 </td>
+                                <td>{{ $result->game_version ?? 'Demo' }}</td>
 
                                 <td>
                                     <span class="status">
-                                        Completada
+                                        {{ $result->completed ? 'Completada' : 'Intento' }}
                                     </span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td
-                                    colspan="8"
+                                    colspan="10"
                                     class="empty-state"
                                 >
                                     Todavía no existen actividades
@@ -709,6 +716,7 @@
                     </tbody>
                 </table>
             </div>
+            @include('partials.family-pagination', ['pages' => $results])
         </section>
 
         <aside class="notice">

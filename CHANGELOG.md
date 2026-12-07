@@ -1,5 +1,9 @@
 # Historial técnico de Lúmina
 
+## Bloque 08 · Fase 6
+
+- Seguimiento con filtros, paginación, barras y tendencia de sesiones comparables, avisos derivados de asignaciones y acceso a entregas según perfil y consentimiento. Suite dirigida de 20 pruebas aprobada.
+
 ## Bloque 07 · Fase 5
 
 - Motor compartido para atención, memoria y lectura con 150 niveles base y 450 configuraciones por etapa. Incluye validación en servidor, intentos, ayudas, progreso, repetición, historial y asignaciones con nivel opcional. Migración aislada y 15 pruebas dirigidas aprobadas.

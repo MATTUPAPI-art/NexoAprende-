@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ActivityResult extends Model
 {
@@ -25,6 +26,11 @@ class ActivityResult extends Model
     public function childProfile(): BelongsTo
     {
         return $this->belongsTo(ChildProfile::class);
+    }
+
+    public function gameAttempt(): HasOne
+    {
+        return $this->hasOne(EducationalGameAttempt::class);
     }
 
     /**

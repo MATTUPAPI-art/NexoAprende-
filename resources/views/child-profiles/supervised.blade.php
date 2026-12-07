@@ -54,6 +54,7 @@
                 </section>
                 <section class="card">
                     <h2>Mi recorrido</h2>
+                    <p><a href="{{ route('child-profiles.progress', $profile) }}">Consultar seguimiento y filtros</a></p>
                     <ul>
                         @forelse ($history as $result)
                             <li>{{ $result->created_at?->format('d/m/Y') }} · {{ $catalog[$result->activity_code]['name'] ?? $result->activity_code }} · {{ $result->correct_answers }} aciertos · {{ $result->completed ? 'Completada' : 'Intento' }}</li>
