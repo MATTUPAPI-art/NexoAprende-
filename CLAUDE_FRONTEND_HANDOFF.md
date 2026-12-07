@@ -2,13 +2,15 @@
 
 Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderizado en servidor, Vite y JavaScript sin framework para las interacciones existentes. `routes/web.php` define las rutas de aplicación y Fortify aporta las de autenticación. Los controladores y servicios validan permisos, estado y datos. El rediseño de fase 7 puede modificar HTML, estilos, navegación visual y animación. Modelos, migraciones, controladores, middleware, formularios, permisos y contratos de datos requieren autorización para cambios funcionales.
 
+**Base de trabajo.** La rama `feat/questionnaire-builder` contiene la entrega funcional. Desarrollo y la demo tienen las 28 migraciones activas. Usa la demo ficticia separada para diseñar y verificar. Las validaciones manuales integrales se harán después del rediseño. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
+
 ## Mapa y contratos de vistas
 
 `php artisan route:list --no-ansi` genera el mapa exacto, incluidos nombres y métodos. `rg --files resources/views` lista las vistas y sus parciales.
 
 | Área y vistas Blade | Entrada y formularios | Datos principales |
 | --- | --- | --- |
-| `home`, `welcome`, `demo-atencion`, `demo-memoria`, `demo-lectura` | `GET /` y demos públicas. Las actividades privadas usan `GET /perfiles/{childProfile}/actividades/{atencion,memoria,lectura}` y `POST /resultados-actividad`. | Las demos no guardan datos. Con sesión de perfil reciben `$childProfile` y `$activityAssignmentId`. |
+| `home`, `welcome`, `demo-atencion`, `demo-memoria`, `demo-lectura` | `GET /` sirve `home`. `welcome` es una plantilla heredada sin ruta activa. Las actividades usan `GET /perfiles/{childProfile}/actividades/{atencion,memoria,lectura}` y `POST /resultados-actividad`. | Los nombres `demo-*` identifican vistas de actividades legadas. Las rutas activas requieren perfil y entregan `$childProfile` y `$activityAssignmentId`. |
 | `auth/layout`, `auth/{login,register,register-professional,complete-google-registration,forgot-password,reset-password,verify-email,confirm-password,two-factor-challenge,account-security}` | Rutas Fortify, `/registro-profesional`, `/registro/google/completar`, `/auth/google/*`, `/cuenta/seguridad*`. Conservar acciones y métodos de cada formulario. | Errores de sesión, `$requiresChallenge`, `$request` del reset, `$showFactors`, parámetros temporales de verificación y callbacks de Google. |
 | `dashboard` y `child-profiles/{create,edit,delete}` | `GET /panel`, `GET /perfiles/crear`, `POST /perfiles`, `GET /perfiles/{childProfile}/{editar,eliminar}`, `PUT/DELETE /perfiles/{childProfile}`. | `$profiles`, contadores de tareas por perfil y disponibilidad de esquemas. Formularios de edición y confirmación reciben `$childProfile`. |
 | `child-profiles/{professionals,routine}`, `professional-invitations`, `activities-assigned` | `GET/POST /perfiles/{childProfile}/profesionales`, `DELETE` con profesional al final. `GET/PUT .../rutina`, `GET .../actividades-asignadas`, `GET/POST /panel-profesional/solicitudes` con ID para decidir. | `$profile`, profesionales, alcances, historial y solicitudes; catálogo y meta semanal; invitaciones y asignaciones paginadas. |
@@ -27,6 +29,36 @@ Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderiza
 - `questionnaire-builder`, `questionnaire-structure-editor`, `questionnaire-metadata-editor`, `questionnaire-image-editor`, `questionnaire-publication`, `questionnaire-preview` y `questionnaire-progress` usan IDs, revisiones y eventos de la UI. Antes de renombrar selectores, busca cada `data-*` y ejecuta `node --test tests/Unit/*.test.js`. Preserva `@vite`, los métodos, el estado de autosave, los conflictos 409 y la recuperación de red.
 - Los componentes `partials/{family-pagination,educational-tracking,public-id,consent-guard}` y `components/foxy` son puntos de reutilización. Conserva `@csrf`, `@method`, nombres de campos, validación, etiquetas, regiones `role="status"` y mensajes de error. Usa enlaces para navegar y botones para acciones.
 - Mantén las imágenes privadas detrás de rutas autorizadas. Evita serializar modelos enteros, IDs de otros perfiles o respuestas correctas. Evita añadir analítica externa en paneles privados. La UI no sustituye controles de servidor, MFA, scopes ni el modo supervisado.
+
+## Inventario completo de Blade
+
+Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 50 archivos, incluidos layouts, parciales y una plantilla heredada. La columna de alcance indica qué revisar en conjunto.
+
+| Alcance | Archivos | Total |
+| --- | --- | ---: |
+| Entrada | `home`, `welcome` (heredada sin ruta activa) | 2 |
+| Cuenta y autenticación | `auth/layout`, `auth/login`, `auth/register`, `auth/register-professional`, `auth/complete-google-registration`, `auth/verify-email`, `auth/forgot-password`, `auth/reset-password`, `auth/confirm-password`, `auth/two-factor-challenge`, `auth/account-security`, `auth/partials/turnstile` | 12 |
+| Panel familiar y estudiante | `dashboard`, `child-profiles/create`, `child-profiles/edit`, `child-profiles/delete`, `child-profiles/professionals`, `child-profiles/routine`, `child-profiles/supervised`, `child-profiles/autonomy` | 8 |
+| Panel profesional | `professional-dashboard`, `professional-profile`, `professional-invitations` | 3 |
+| Tareas y seguimiento | `activities-assigned`, `progress` | 2 |
+| Cuestionarios | `questionnaires/layout`, `questionnaires/index`, `questionnaires/create`, `questionnaires/edit`, `questionnaires/builder`, `questionnaires/preview`, `questionnaires/history`, `questionnaires/assigned-list`, `questionnaires/assigned`, `questionnaires/reading-intro`, `questionnaires/reading-progress` | 11 |
+| Juegos | `games/index`, `games/play`, `demo-atencion`, `demo-memoria`, `demo-lectura` | 5 |
+| Foxy y administración | `components/foxy`, `foxy/guide`, `admin/dashboard` | 3 |
+| Parciales compartidos | `partials/consent-guard`, `partials/educational-tracking`, `partials/family-pagination`, `partials/public-id` | 4 |
+
+## Comportamientos que deben sobrevivir al rediseño
+
+| Flujo | Contrato y estados |
+| --- | --- |
+| Cuenta | Conserva `email`, `password`, `remember`, `code`, `recovery_code`, `token` y la respuesta Turnstile según el formulario. Conserva el selector Google, la vinculación explícita, el desafío de segundo factor, el reenvío y los mensajes neutrales. `data-security-check`, `data-security-widget`, `data-security-status` y `data-security-retry` controlan carga, caducidad y renovación. |
+| Panel privado | Conserva `data-consent-state`, `data-consent-url`, `X-Lumina-Consent`, el guard de revalidación y los estados de carga o acceso retirado. `data-public-id-copy` controla la copia y su alternativa manual. La navegación debe tolerar 403, 404 y sesión vencida. |
+| Consentimiento y autonomía | Mantén separados `allow_progress` y `allow_questionnaires`, con consentimiento explícito y aceptación del profesional destinatario. En autonomía conserva `decision`, `consent` y `password`; confirmar, cancelar y aceptar son acciones distintas. El traspaso exige verificación operativa y retira consentimientos previos. |
+| Editor de cuestionarios | Conserva `#questionnaire-builder`, `.question-card`, `data-question-id`, `data-revision`, `data-structure-revision`, `data-field`, `data-metadata-field` y `data-structure-action`. Mantén las URLs de cada operación, identidad de opciones, `option_ids`, revisiones, orden, estados de autosave, progreso de imagen y respuesta 409. Publicación y asignación requieren revisión de la versión correspondiente. |
+| Lectura de cuestionarios | Conserva `data-questionnaire-reading`, `data-answer-group`, `data-answer-progress`, los nombres de inputs y la separación de vista previa, envío y resultado. La vista previa solo representa contenido, y la asignación real se responde contra su versión publicada. |
+| Estudiante y juegos | Conserva `student_avatar`, `student_display`, límites por perfil y el formulario de salida con contraseña. `step` identifica una pregunta ya servida. Las acciones son `ready`, `hint` y `answer`. Evita mostrar soluciones o vista previa de memoria fuera de la fase correspondiente. Mantén las pantallas de repetición, bloqueo por consentimiento y progreso aprobado por servidor. |
+| Admin y Foxy | Conserva los controles en servidor para rol, MFA y confirmación de contraseña. Las incidencias usan categorías cerradas y la auditoría guarda solo metadatos operativos. Foxy mantiene `data-foxy-state` y catálogo `scenario` para adultos. En supervisión muestra solamente mensajes preparados. |
+
+Para transferir el trabajo, comparte la rama y el SHA verificado, abre esta guía y entrega a Claude el alcance visual de la fase 7. Pídele trabajar sobre un checkout de la misma revisión con su propia demo ficticia. Comparte el repositorio y los documentos de diseño. Mantén las credenciales, `.env.demo`, la base local y los respaldos en este equipo.
 
 ## Propuesta visual por panel
 

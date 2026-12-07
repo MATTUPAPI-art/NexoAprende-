@@ -8,14 +8,14 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1 | Panel profesional completo | Validado y respaldado en `9b1316e`. Pendiente revisión visual de la presentación añadida al cierre. |
 | 2 | Autenticación y seguridad de cuentas | Ocho verificaciones manuales aprobadas. Renovación de Turnstile, MFA obligatorio para roles privilegiados y desafío adaptativo listos para repetir en navegador. [Guía de validación](ACCOUNT_SECURITY_QA.md). |
 | 3 | Panel del padre o tutor | Esquema activo y checkpoint `2a494c9` confirmado. Revisión manual pendiente. |
-| 4 | Panel del estudiante | Panel, acceso supervisado, etapas, progreso, logros, avatares y traspaso de titularidad implementados. Pendientes activación del esquema en desarrollo y revisión manual final. |
-| 5 | Juegos y motor de niveles | 150 niveles base y 450 configuraciones evaluadas en automatización. Motor respaldado en `05473f3`. Pendientes activación y revisión pedagógica. |
+| 4 | Panel del estudiante | Panel, acceso supervisado, etapas, progreso, logros, avatares y traspaso de titularidad activos en desarrollo. Pendiente revisión manual tras el rediseño. |
+| 5 | Juegos y motor de niveles | 150 niveles base y 450 configuraciones evaluadas en automatización. Motor activo en desarrollo y respaldado en `05473f3`. Pendiente revisión pedagógica. |
 | 6 | Estadísticas y seguimiento | Historial, gráficos, filtros, niveles y avisos según consentimiento respaldados en `8891a09`. Pendiente revisión manual. |
 | 7 | Rediseño integral | Pendiente para Claude. [Traspaso de frontend](CLAUDE_FRONTEND_HANDOFF.md) disponible. Se conserva el alcance de Experience, landing, temas, paneles e identidad visual. |
 | 8 | Foxy e IA | Guía fija para menores y orientación adulta con Llama local comprobada. Checkpoint `b23f485`. Animaciones pendientes para el rediseño. |
-| 9 | Administración | Controles de cuentas, verificación, catálogo e incidencias con auditoría respaldados en `56a37c2`. Pendientes esquema en desarrollo y revisión manual. |
+| 9 | Administración | Controles de cuentas, verificación, catálogo e incidencias con auditoría activos en desarrollo y respaldados en `56a37c2`. Pendiente revisión manual tras el rediseño. |
 | 10 | Seguridad avanzada y rendimiento | Controles de sesiones, roles, consentimiento y concurrencia probados en aislado. Propuesta de retención preparada. Restan aprobación operativa, pruebas en entorno de despliegue y revisión de privacidad. |
-| 11 | Entrega final | Regresión integral y prueba automatizada de Chrome aprobadas. [Demo y QA](DEMO_Y_QA_FINAL.md) disponibles. Pendientes activación local, revisión manual integral y rediseño. |
+| 11 | Entrega final | Desarrollo y demo aislada activos con 28 migraciones. Regresión integral aprobada. Pendientes rediseño y revisión manual integral. [Demo y QA](DEMO_Y_QA_FINAL.md). |
 
 ## Subfases del panel profesional
 

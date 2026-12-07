@@ -1,8 +1,34 @@
 # Demo universitaria y comprobación integral
 
+## Arrancar la demo ya preparada en este workspace
+
+Desde la raíz en PowerShell, ejecuta `npm.cmd run build` y después `php artisan serve --env=demo --host=127.0.0.1 --port=8088`. Abre `http://127.0.0.1:8088/login` en Chrome. La demo usa `.env.demo`, SQLite y un directorio privado propios. Para probar la entrada, usa `tutor@lumina.example`. También están preparadas `profesional@lumina.example`, `estudiante@lumina.example` y `administracion@lumina.example`. Profesional y administración configuran MFA en su primer acceso.
+
+En una segunda terminal PowerShell, copia al portapapeles la contraseña ficticia que se guardó cifrada con la clave exclusiva de la demo:
+
+```powershell
+$previousAppEnv = $env:APP_ENV
+$env:APP_ENV = 'demo'
+$demoPassword = @'
+<?php
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (!$app->environment('demo') || $app->environmentFile() !== '.env.demo') exit(4);
+echo Illuminate\Support\Facades\Crypt::decryptString(file_get_contents(storage_path('app/demo/demo-access.enc')));
+'@ | php
+$demoCode = $LASTEXITCODE
+$env:APP_ENV = $previousAppEnv
+if ($demoCode -ne 0 -or $demoPassword -notmatch '^[a-f0-9]{40}$') { throw 'No se pudo recuperar el acceso de la demo.' }
+Set-Clipboard -Value $demoPassword
+Remove-Variable demoPassword
+```
+
+Pégala en el campo de contraseña y vacía el portapapeles al terminar. Mantén `.env.demo` y `storage/app/demo/` locales. Detén el servidor con `Ctrl+C`. La revisión manual integral comienza después del rediseño.
+
 ## Ejecutar el código en el entorno habitual
 
-Usa PHP con `pdo_pgsql`, las dependencias de Composer y Node instaladas, PostgreSQL, `.env` privado y `APP_KEY` válido. `php artisan migrate:status` indica si el esquema está listo. Agrupa y solicita autorización antes de aplicar las migraciones nuevas en desarrollo. Compila con `npm.cmd run build` desde PowerShell y ejecuta `php artisan serve --host=127.0.0.1` para un servidor local. Si el entorno ya dispone de un servidor, usa su URL. El componente Foxy funciona sin Ollama. `FOXY_OLLAMA_ENABLED=false` deshabilita su selector local y `FOXY_OLLAMA_MODEL` identifica un modelo Llama preinstalado. No se descargan modelos desde Lúmina.
+Usa PHP con `pdo_pgsql`, las dependencias de Composer y Node instaladas, PostgreSQL, `.env` privado y `APP_KEY` válido. `php artisan migrate:status` confirma el esquema. Este desarrollo tiene 28 migraciones activas. Compila con `npm.cmd run build` desde PowerShell y ejecuta `php artisan serve --host=127.0.0.1` para un servidor local. Si el entorno ya dispone de un servidor, usa su URL. El componente Foxy funciona sin Ollama. `FOXY_OLLAMA_ENABLED=false` deshabilita su selector local y `FOXY_OLLAMA_MODEL` identifica un modelo Llama preinstalado. No se descargan modelos desde Lúmina.
 
 ## Preparar una demo independiente
 

@@ -2,12 +2,19 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Activación de la entrega funcional · 07/12/2026
+
+- Se aplicaron exclusivamente las migraciones `2026_12_07_140001` a `2026_12_07_140004`, todas en el lote 17. PostgreSQL de desarrollo tiene 28 migraciones ejecutadas y ninguna pendiente.
+- Respaldo protegido `activacion-v4-20261207-131230-23a42d5a` en `%LOCALAPPDATA%/LuminaBackups`. Se verificaron SHA-256, restauración aislada, datos, relaciones, índices, secuencias de aplicación y 15 archivos privados antes de la activación. Tras aplicar, coincidieron los permisos anteriores de PostgreSQL y los consentimientos efectivos. El clúster aislado se detuvo y se reabrió desarrollo.
+- Regresión tras la activación: 251 pruebas PHP y 10 950 aserciones en SQLite en memoria. Foxy completó una selección revisada con `llama3.2:3b` local sin datos personales. La demo SQLite separada tiene 28 migraciones, cuatro cuentas ficticias, tres perfiles, una rutina y una asignación pendiente. Se comprobó por HTTP local el formulario, acceso ficticio y panel familiar. La demo no precarga resultados.
+- [Traspaso a Claude](CLAUDE_FRONTEND_HANDOFF.md) con inventario completo de 50 Blade y contratos de interacción. [Arranque y acceso ficticio](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace). Las validaciones manuales integrales quedan para después del rediseño. Siguiente acción: entregar a Claude la rama, el SHA publicado y el traspaso.
+
 ## Bloque 11 · Entrega funcional para la defensa
 
 - [Traspaso a Claude](CLAUDE_FRONTEND_HANDOFF.md), [demo y QA final](DEMO_Y_QA_FINAL.md) y [propuesta de retención](DATA_RETENTION.md) disponibles. `lumina:demo` prepara cuatro cuentas, tres perfiles, una rutina y una actividad asignada en una base ficticia dedicada. Los resultados se generan al jugar o responder.
 - Regresión integral en SQLite aislado: 251 pruebas PHP y 10950 aserciones. Pasaron 33 pruebas JavaScript y Vite compiló 76 módulos. PostgreSQL 18.6 aislado aplicó 28 migraciones y pasó 22 carreras observadas, incluidas la entrega duplicada de un juego y una escritura del tutor anterior durante el traspaso. Se verificó Llama local con `llama3.2:3b` usando una consulta sintética.
 - Prueba automatizada de Chrome a 360 px aprobada con SQLite temporal y una cuenta ficticia. Incluyó entrada al panel familiar, etapa Aventureros, Foxy, primera jugada, avatar, bloqueo de autonomía y salida supervisada. Siguen pendientes la revisión manual completa, los servicios externos en hostname autorizado y la validación pedagógica de contenidos. La fase 7 queda para el rediseño de Claude.
-- Desarrollo mantiene 24 migraciones activas. Las cuatro `2026_12_07_140001` a `2026_12_07_140004` se verificaron aisladas. Siguiente acción: solicitar autorización conjunta, preparar respaldo emparejado actualizado y restaurarlo aisladamente, aplicar solo las cuatro migraciones y ejecutar los recorridos manuales con la demo ficticia. Leer el SHA de entrega con `git rev-parse HEAD` y contrastarlo con `git ls-remote origin refs/heads/feat/questionnaire-builder`.
+- Checkpoint confirmado localmente y en GitHub: `914be1993ebc2bdf3ce81ab13fe3a55fd648517e`. Activación de desarrollo documentada en el hito superior.
 
 ## Bloque 10 · Fases 9–10
 

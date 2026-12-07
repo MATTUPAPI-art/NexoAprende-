@@ -2,6 +2,7 @@
 
 ## Bloque 11 · Entrega funcional
 
+- Activación autorizada en desarrollo del lote 17 con cuatro migraciones, tras cotejar respaldo y restauración aislada. Se mantuvieron consentimientos, permisos y 15 archivos privados. Regresión de 251 pruebas y selección local de Foxy correctas. Demo SQLite preparada y comprobada por HTTP local con cuenta ficticia.
 - Demo ficticia aislada, traspaso de frontend, guía de validación integral y propuesta conservadora de retención y recuperación de medios. La revisión visual integral queda para Claude.
 - Regresión final de 251 pruebas PHP, 10950 aserciones, 33 JavaScript y 76 módulos Vite. PostgreSQL aislado comprobó 28 migraciones y 22 carreras. Chrome a 360 px aprobó el recorrido automatizado estudiantil. Las cuatro migraciones nuevas de desarrollo y la revisión manual integral siguen pendientes.
 
