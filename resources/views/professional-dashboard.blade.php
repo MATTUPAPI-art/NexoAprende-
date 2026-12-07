@@ -419,6 +419,9 @@
 
             <section class="card">
                 <h2>Perfiles infantiles autorizados</h2>
+                @if ($consentsAvailable)
+                    <p><a href="{{ route('professional.invitations') }}">Revisar solicitudes de acompañamiento</a></p>
+                @endif
 
                                 @forelse ($professional->childProfiles as $profile)
                     <article

@@ -19,14 +19,18 @@ class ActivityAssignment extends Model
 
     public function scopeConsented(Builder $query): Builder
     {
-        return $query->whereExists(fn ($pivot) => $pivot->selectRaw('1')->from('child_profile_professional')
-            ->whereColumn('child_profile_professional.child_profile_id', 'activity_assignments.child_profile_id')
-            ->whereColumn('child_profile_professional.professional_profile_id', 'activity_assignments.professional_profile_id'));
+        return $query->whereExists(function ($pivot) {
+            $pivot->selectRaw('1')->from('child_profile_professional')
+                ->whereColumn('child_profile_professional.child_profile_id', 'activity_assignments.child_profile_id')
+                ->whereColumn('child_profile_professional.professional_profile_id', 'activity_assignments.professional_profile_id');
+            ProfessionalConsent::restrict($pivot, 'allow_progress');
+        });
     }
 
     public static function ensureConsent(int $professional, int $child, bool $lock = false): void
     {
         $consent = DB::table('child_profile_professional')->where('professional_profile_id', $professional)->where('child_profile_id', $child);
+        ProfessionalConsent::restrict($consent, 'allow_progress');
         abort_unless(($lock ? $consent->lockForUpdate() : $consent)->first(), 404);
     }
 

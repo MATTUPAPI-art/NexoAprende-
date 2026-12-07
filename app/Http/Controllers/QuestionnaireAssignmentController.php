@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProfessionalProfile;
+use App\Models\ProfessionalConsent;
 use App\Models\Questionnaire;
 use App\Models\QuestionnaireAssignment;
 use Illuminate\Http\RedirectResponse;
@@ -124,11 +125,10 @@ class QuestionnaireAssignmentController extends Controller
     {
         $authorization = DB::table('child_profile_professional')
             ->where('professional_profile_id', $professional->id)
-            ->where('child_profile_id', $childId)
-            ->lockForUpdate()
-            ->first();
+            ->where('child_profile_id', $childId);
+        ProfessionalConsent::restrict($authorization, 'allow_questionnaires');
 
-        abort_if($authorization === null, 404);
+        abort_unless($authorization->lockForUpdate()->first(), 404);
     }
 
     /**

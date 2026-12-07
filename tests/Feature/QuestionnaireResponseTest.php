@@ -62,6 +62,27 @@ class QuestionnaireResponseTest extends TestCase
         $this->assertDatabaseCount('questionnaire_responses', 1);
     }
 
+    public function test_progress_scope_does_not_restore_questionnaire_or_media_access_and_supervision_is_profile_specific(): void
+    {
+        [$tutor, $owner, $child, , $assignment, $answers] = $this->fixture();
+        $otherProfile = $tutor->childProfiles()->create(['name' => 'Otro perfil ficticio', 'age' => 9]);
+        $url = route('assigned-questionnaires.show', $assignment);
+        $media = route('assigned-questionnaires.image', [$assignment, 'q-1']);
+        $result = route('professional.questionnaires.results.show', $assignment);
+        $this->actingAs($tutor)->post($url, ['answers' => $answers])->assertRedirect();
+        $this->post(route('student.start', $otherProfile))->assertRedirect();
+        $this->get($url)->assertForbidden();
+        $this->get($media)->assertForbidden();
+        $this->post(route('student.leave'), ['password' => 'password'])->assertRedirect();
+
+        $child->professionals()->updateExistingPivot($owner->professionalProfile->id, ['allow_questionnaires' => false]);
+        $this->get($url)->assertNotFound();
+        $this->actingAs($owner)->get(route('professional.child-profiles.progress', $child))->assertOk();
+        $this->get($result)->assertNotFound();
+        $this->get($media)->assertNotFound();
+        $this->assertDatabaseCount('questionnaire_responses', 1);
+    }
+
     private function fixture(): array
     {
         $tutor = User::factory()->tutor()->create();

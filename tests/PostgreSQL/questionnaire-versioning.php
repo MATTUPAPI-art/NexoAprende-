@@ -414,13 +414,18 @@ try {
     verify(!$professional->fresh()->verified && $professional->fresh()->verification_reviewed_at === null, 'El cambio conservó la aprobación anterior.');
 
     $childGate = fn () => $child->newQuery()->lock('for no key update')->findOrFail($child->id);
-    $authorize = commandFor('authorize', $child->user, $draft, ['child_profile_id' => $child->id, 'public_id' => $professional->public_id]);
+    migrateLab(['database/migrations/2026_12_02_100001_add_scoped_professional_consents.php']);
+    $authorize = commandFor('authorize', $child->user, $draft, [
+        'child_profile_id' => $child->id, 'public_id' => $professional->public_id, 'consent' => 1, 'allow_progress' => 1,
+    ]);
     $revoke = commandFor('revoke', $child->user, $draft, ['child_profile_id' => $child->id]);
-    race($schema, 'revocar vínculo → conceder consentimiento nuevo', $revoke, $authorize, [302, 302], gate: $childGate);
-    verify($child->professionals()->whereKey($professional->id)->exists(), 'El consentimiento nuevo se perdió frente a una revocación anterior.');
-    $child->professionals()->detach($professional->id);
-    race($schema, 'conceder consentimiento nuevo → revocar vínculo', $authorize, $revoke, [302, 302], gate: $childGate);
-    verify(!$child->professionals()->whereKey($professional->id)->exists(), 'La revocación no retiró el consentimiento concurrente.');
+    race($schema, 'revocar vínculo → solicitar consentimiento nuevo', $revoke, $authorize, [302, 302], gate: $childGate);
+    $pending = fn () => \App\Models\ProfessionalConsent::where('child_profile_id', $child->id)
+        ->where('professional_profile_id', $professional->id)->where('status', 'pending')->count();
+    verify($pending() === 1 && !$child->professionals()->whereKey($professional->id)->exists(), 'La solicitud debe esperar aceptación.');
+    perform($revoke);
+    race($schema, 'solicitar consentimiento nuevo → revocar', $authorize, $revoke, [302, 302], gate: $childGate);
+    verify($pending() === 0 && !$child->professionals()->whereKey($professional->id)->exists(), 'La revocación no retiró la solicitud concurrente.');
 
     [$owner, $draft, , $child] = fixture('versión visible en asignaciones', true);
     verify(perform(commandFor('publish', $owner, $draft, publicationRequest($draft)))['status'] === 201, 'Faltó la primera publicación.');
@@ -437,6 +442,14 @@ try {
         verify(User::supportsTwoFactor() && User::count() === $accountsBefore && User::whereNotNull('two_factor_secret')->count() === 0,
             'La migración de MFA modificó cuentas existentes.');
         echo "APROBADO · migración de MFA nullable aplicada sobre cuentas ficticias sin activación automática\n";
+    }
+    if (in_array('--family', $argv, true)) {
+        $profilesBefore = \App\Models\ChildProfile::count();
+        migrateLab(['database/migrations/2026_12_02_100002_add_weekly_activity_routines.php']);
+        verify(\App\Models\ChildProfile::supportsRoutines() && \App\Models\ChildProfile::count() === $profilesBefore
+            && \App\Models\ChildProfile::whereNotNull('routine_activity')->count() === 0,
+            'La migración de rutinas modificó los perfiles existentes.');
+        echo "APROBADO · las migraciones familiares preservan los perfiles y permiten consentimiento por alcance\n";
     }
 } catch (Throwable $failure) {
     $detail = $failure instanceof RuntimeException && get_class($failure) === RuntimeException::class

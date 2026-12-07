@@ -7,7 +7,7 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 0 | Auditoría y respaldo | Auditoría aprobada y baseline reproducido. Respaldo del builder pendiente. |
 | 1 | Panel profesional completo | Validado y respaldado en `9b1316e`. Pendiente revisión visual de la presentación añadida al cierre. |
 | 2 | Autenticación y seguridad de cuentas | Ocho verificaciones manuales aprobadas. Renovación de Turnstile, MFA obligatorio para roles privilegiados y desafío adaptativo listos para repetir en navegador. [Guía de validación](ACCOUNT_SECURITY_QA.md). |
-| 3 | Panel del padre o tutor | Perfiles, consentimiento, revocación, asignaciones, progreso y acceso supervisado. |
+| 3 | Panel del padre o tutor | Implementados consentimiento por alcance, aceptación y revocación, avisos, rutinas y acceso supervisado. Esquema activo en desarrollo. Pendientes revisión manual y checkpoint. |
 | 4 | Panel del estudiante | Acceso supervisado, experiencias 5–8, 9–13 y 14–18, progreso, logros, avatares del catálogo y transición a los 18. |
 | 5 | Juegos y motor de niveles | 150 niveles base de atención, memoria y lectura, con variantes por etapa, logros y resultados persistentes. |
 | 6 | Estadísticas y seguimiento | Gráficos, filtros, historial, informes descriptivos y notificaciones autorizadas. |

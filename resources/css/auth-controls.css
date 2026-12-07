@@ -65,7 +65,7 @@
 .lumina-auth .field-full { grid-column: 1 / -1; }
 .lumina-auth .field { min-width: 0; margin-block-end: .95rem; }
 .lumina-auth label { display: block; margin-bottom: .35rem; font-weight: 650; }
-.lumina-auth :is(input:not([type=checkbox],[type=radio],[type=hidden]), textarea) {
+.lumina-auth :is(input:not([type=checkbox],[type=radio],[type=hidden]), textarea, select) {
     display: block;
     width: 100%;
     min-height: 46px;

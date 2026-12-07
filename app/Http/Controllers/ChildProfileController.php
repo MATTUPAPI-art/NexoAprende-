@@ -6,6 +6,10 @@ use App\Models\ChildProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use App\Models\ActivityAssignment;
+use App\Models\ProfessionalConsent;
+use App\Models\QuestionnaireAssignment;
+use App\Services\ActivityCatalog;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ChildProfileController extends Controller
@@ -35,7 +39,52 @@ class ChildProfileController extends Controller
                 ->whereNull('completed_at')->whereNull('withdrawn_at')->selectRaw('child_profile_id, count(*) as pending')
                 ->groupBy('child_profile_id')->pluck('pending', 'child_profile_id')
             : collect();
-        return view('dashboard', compact('profiles', 'questionnaireResponsesAvailable', 'activityAssignmentsAvailable', 'pendingActivities'));
+        $pendingQuestionnaires = $questionnaireResponsesAvailable
+            ? QuestionnaireAssignment::query()->whereIn('child_profile_id', $profiles->modelKeys())
+                ->whereNotNull('questionnaire_version_id')->whereNull('completed_at')
+                ->whereExists(function ($pivot) {
+                    $pivot->selectRaw('1')->from('child_profile_professional')
+                        ->join('questionnaires', 'questionnaires.professional_profile_id', '=', 'child_profile_professional.professional_profile_id')
+                        ->whereColumn('child_profile_professional.child_profile_id', 'questionnaire_assignments.child_profile_id')
+                        ->whereColumn('questionnaires.id', 'questionnaire_assignments.questionnaire_id');
+                    ProfessionalConsent::restrict($pivot, 'allow_questionnaires');
+                })
+                ->selectRaw('child_profile_id, count(*) as pending')->groupBy('child_profile_id')->pluck('pending', 'child_profile_id')
+            : collect();
+        $routinesAvailable = ChildProfile::supportsRoutines();
+
+        return view('dashboard', compact('profiles', 'questionnaireResponsesAvailable', 'activityAssignmentsAvailable',
+            'pendingActivities', 'pendingQuestionnaires', 'routinesAvailable'));
+    }
+
+    public function routine(Request $request, int $childProfile): View
+    {
+        $profile = $this->ownedProfile($request, $childProfile);
+        abort_unless(ChildProfile::supportsRoutines(), 404);
+        $catalog = ActivityCatalog::ITEMS;
+        $completed = $profile->routine_activity
+            ? $profile->activityResults()->where('activity_code', $profile->routine_activity)
+                ->where('completed', true)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count()
+            : 0;
+
+        return view('child-profiles.routine', compact('profile', 'catalog', 'completed'));
+    }
+
+    public function updateRoutine(Request $request, int $childProfile): RedirectResponse
+    {
+        $profile = $this->ownedProfile($request, $childProfile);
+        abort_unless(ChildProfile::supportsRoutines(), 404);
+        $input = $request->validate([
+            'action' => ['required', 'in:save,clear'],
+            'activity' => ['exclude_unless:action,save', 'required', Rule::in(array_keys(ActivityCatalog::ITEMS))],
+            'weekly_target' => ['exclude_unless:action,save', 'required', 'integer', 'min:1', 'max:7'],
+        ]);
+        $profile->forceFill([
+            'routine_activity' => $input['activity'] ?? null,
+            'routine_weekly_target' => $input['weekly_target'] ?? null,
+        ])->save();
+
+        return redirect()->route('child-profiles.routine', $profile)->with('success', 'Rutina actualizada.');
     }
 
     /**

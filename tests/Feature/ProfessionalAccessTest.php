@@ -49,7 +49,7 @@ class ProfessionalAccessTest extends TestCase
             'age' => 10,
         ]);
 
-        [, $professionalProfile] = $this->createProfessional(
+        [$professional, $professionalProfile] = $this->createProfessional(
             'Profesional autorizado',
             'MAT-002'
         );
@@ -62,6 +62,8 @@ class ProfessionalAccessTest extends TestCase
                 ),
                 [
                     'public_id' => $professionalProfile->public_id,
+                    'consent' => 1,
+                    'allow_progress' => 1,
                 ]
             )
             ->assertSessionHasNoErrors()
@@ -70,6 +72,9 @@ class ProfessionalAccessTest extends TestCase
                 $child
             ));
 
+        $this->assertDatabaseCount('child_profile_professional', 0);
+        $invitation = \App\Models\ProfessionalConsent::where('child_profile_id', $child->id)->sole();
+        $this->actingAs($professional)->post(route('professional.invitations.decide', $invitation), ['decision' => 'accept'])->assertRedirect();
         $this->assertDatabaseHas(
             'child_profile_professional',
             [

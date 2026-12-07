@@ -119,6 +119,7 @@ class ProfessionalProfileController extends Controller
 
         $professional->load([
             'childProfiles' => function ($query) {
+                \App\Models\ProfessionalConsent::restrict($query, 'allow_progress');
                 $query
                     ->with('user:id,name')
                     ->orderBy('name');
@@ -126,6 +127,7 @@ class ProfessionalProfileController extends Controller
         ]);
 
         $allowedProfiles = DB::table('child_profile_professional')->where('professional_profile_id', $professional->id)->select('child_profile_id');
+        \App\Models\ProfessionalConsent::restrict($allowedProfiles, 'allow_progress');
         $activityCounts = ActivityResult::query()->whereIn('child_profile_id', $allowedProfiles)
             ->whereIn('activity_code', array_keys(ActivityCatalog::ITEMS))->where('completed', true)
             ->selectRaw('activity_code, count(*) as sessions')->groupBy('activity_code')->pluck('sessions', 'activity_code');
@@ -134,10 +136,11 @@ class ProfessionalProfileController extends Controller
             ? ActivityAssignment::query()->where('professional_profile_id', $professional->id)->consented()
                 ->whereNull('completed_at')->whereNull('withdrawn_at')->count()
             : null;
+        $consentsAvailable = \App\Models\ProfessionalConsent::available();
 
         return view(
             'professional-dashboard',
-            compact('professional', 'activityCounts', 'activityCatalog', 'pendingActivities')
+            compact('professional', 'activityCounts', 'activityCatalog', 'pendingActivities', 'consentsAvailable')
         );
     }
 

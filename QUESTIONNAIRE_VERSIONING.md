@@ -38,6 +38,8 @@ Cada carrera usa dos procesos y dos sesiones PostgreSQL. Antes de confirmar la p
 
 El ensayo también aplica las tres migraciones del Bloque 03. Además de las nueve carreras originales, cubre respuesta idéntica, revocación seguida de intento de respuesta, asignación de actividad duplicada y reintento de su resultado. Comprueba ambos órdenes de retiro frente a finalización, edición de credenciales frente a revisión y nuevo consentimiento frente a revocación. La carrera nueva demuestra que publicar otra versión invalida un formulario de asignación anterior. En total pasaron 20 carreras. [Guía integral del panel](PROFESSIONAL_PANEL_QA.md)
 
+El ensayo actualizado aplica la migración de consentimiento por alcance antes de sus dos carreras de solicitud y revocación. Con `--account-security --family` comprueba también que las migraciones de MFA y rutinas no activan opciones automáticamente ni alteran los perfiles ficticios existentes.
+
 ## Validación manual con datos ficticios
 
 1. En escritorio, tablet y móvil de 360 px, crear un borrador con los diez tipos, incluidas escala 0–10, calificación de 3 y 10 estrellas, imágenes y preguntas opcionales y obligatorias. Abrir Vista previa desde un editor con un cambio aún pendiente. Comprobar que se abre otra pestaña con el estado confirmado y que el borrador sigue en el editor.

@@ -1,5 +1,13 @@
 # Historial técnico de Lúmina
 
+## Bloque 05 · Fase 3
+
+- Consentimiento explícito por perfil, con permisos independientes, aceptación profesional, revocación e historial. Las consultas de progreso, actividades, cuestionarios, respuestas e imágenes respetan el alcance efectivo.
+- El panel familiar muestra tareas pendientes y permite organizar una rutina semanal. El modo supervisado permite usar las actividades y tareas de un solo perfil y exige la contraseña del tutor para volver a administrar la cuenta.
+- El 07/12/2026 se aplicaron en desarrollo las dos migraciones de consentimiento y rutinas en el lote 16, tras comprobar el respaldo protegido y su restauración aislada. Se conservaron los permisos efectivos anteriores, las secuencias de aplicación y los 15 archivos privados. Queda pendiente la comprobación en Chrome.
+- Verificación de 240 pruebas PHP, 1828 aserciones, 33 JavaScript y build de 76 módulos. PostgreSQL 18.6 aislado comprobó 24 migraciones y 20 carreras.
+- Tras activar el esquema se reprodujeron las 240 pruebas PHP, 1828 aserciones, 33 JavaScript y 76 módulos. La guía de Chrome reúne el cierre familiar y los pendientes de seguridad del Bloque 04.
+
 ## Bloque 04 · Fase 2
 
 - Renovación manual de Turnstile en el formulario con invalidación inmediata del token anterior. MFA obligatorio para roles privilegiados y Turnstile adaptativo ante fallos de contraseña. Suite de cierre de 236 pruebas PHP, 1761 aserciones y 33 JavaScript. Renovación y política pendientes de revisión en navegador.

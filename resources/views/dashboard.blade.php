@@ -825,6 +825,10 @@
                 </p>
 
                 <div class="profile-actions">
+    <form method="POST" action="{{ route('student.start', $profile) }}">
+        @csrf
+        <button class="primary-button" type="submit">Iniciar modo supervisado</button>
+    </form>
     <a
         class="primary-button"
         href="{{ route(
@@ -866,7 +870,12 @@
     </a>
 
     @if ($questionnaireResponsesAvailable)
-        <a class="secondary-button" href="{{ route('assigned-questionnaires.index', $profile) }}">Cuestionarios asignados</a>
+        <a class="secondary-button" href="{{ route('assigned-questionnaires.index', $profile) }}">
+            Cuestionarios asignados @if ($pendingQuestionnaires->get($profile->id, 0) > 0)({{ $pendingQuestionnaires->get($profile->id) }} pendientes)@endif
+        </a>
+    @endif
+    @if ($routinesAvailable)
+        <a class="secondary-button" href="{{ route('child-profiles.routine', $profile) }}">Rutina semanal</a>
     @endif
     @if ($activityAssignmentsAvailable)
         <a class="secondary-button" href="{{ route('activity-assignments.index', $profile) }}">

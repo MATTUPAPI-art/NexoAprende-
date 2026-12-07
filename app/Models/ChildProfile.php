@@ -7,10 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 #[Fillable(['name', 'age'])]
 class ChildProfile extends Model
 {
+    public static function supportsRoutines(): bool
+    {
+        return Schema::hasColumns('child_profiles', ['routine_activity', 'routine_weekly_target']);
+    }
     /**
      * Tutor propietario del perfil.
      */
@@ -32,10 +37,12 @@ class ChildProfile extends Model
      */
     public function professionals(): BelongsToMany
     {
-        return $this->belongsToMany(
+        $relation = $this->belongsToMany(
             ProfessionalProfile::class,
             'child_profile_professional'
         )->withTimestamps();
+
+        return ProfessionalConsent::available() ? $relation->withPivot(array_keys(ProfessionalConsent::SCOPES)) : $relation;
     }
 
     /**
@@ -96,6 +103,7 @@ class ChildProfile extends Model
     {
         return [
             'age' => 'integer',
+            'routine_weekly_target' => 'integer',
         ];
     }
 }

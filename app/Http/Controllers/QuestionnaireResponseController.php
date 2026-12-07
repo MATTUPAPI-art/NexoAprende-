@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\QuestionnaireAssignment;
+use App\Models\ProfessionalConsent;
 use App\Services\QuestionnaireAnswers;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,10 @@ class QuestionnaireResponseController extends Controller
         abort_unless(QuestionnaireAssignment::responsesAvailable(), 404);
         $profile = $request->user()->childProfiles()->findOrFail($childProfile);
         $assignments = $profile->questionnaireAssignments()->whereHas('version')
-            ->whereHas('questionnaire.professionalProfile.childProfiles', fn ($query) => $query->where('child_profiles.id', $profile->id))
+            ->whereHas('questionnaire.professionalProfile.childProfiles', function ($query) use ($profile) {
+                ProfessionalConsent::restrict($query, 'allow_questionnaires');
+                $query->where('child_profiles.id', $profile->id);
+            })
             ->with('version')->latest('assigned_at')->paginate(15);
 
         return response()->view('questionnaires.assigned-list', compact('profile', 'assignments'))->header('Cache-Control', 'private, no-store');
@@ -100,6 +104,7 @@ class QuestionnaireResponseController extends Controller
         }
         $consent = DB::table('child_profile_professional')->where('child_profile_id', $record->child_profile_id)
             ->where('professional_profile_id', $record->questionnaire->professional_profile_id);
+        ProfessionalConsent::restrict($consent, 'allow_questionnaires');
         abort_unless(($lock ? $consent->lockForUpdate() : $consent)->first(), 404);
         return $record->load('version');
     }

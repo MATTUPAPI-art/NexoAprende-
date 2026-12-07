@@ -33,6 +33,25 @@ La prueba manual confirmó que Google retorna y que el widget Managed completa e
 3. Si aparece `invalid-input-secret`, comprueba en privado que la clave secreta vigente corresponda al widget. Si aparece `timeout-or-duplicate`, renueva el desafío. Si aparece `connection_failure`, comprueba el transporte y los certificados CA del PHP que atiende la web. Si aparece `metadata_mismatch`, coteja los metadatos registrados con los esperados.
 4. Confirma el resultado con el acceso al panel o el aviso de verificación de correo, según corresponda. Repite en el registro tradicional con una cuenta ficticia distinta.
 
+## Validación del Bloque 05
+
+El esquema de consentimiento y rutinas está activo en desarrollo desde el 07/12/2026. Usa un entorno autorizado y cuentas y perfiles ficticios.
+
+| Flujo | Resultado esperado |
+| --- | --- |
+| Panel familiar | Crea dos perfiles, edita uno y prueba edades fuera del intervalo. Comprueba que los avisos y la meta de rutina se mantienen por perfil. Completa una actividad y revisa solo el historial y contador del perfil correcto. |
+| Consentimiento | Busca por ID exacto. Prueba una solicitud sin aceptación explícita y una con solo permiso de cuestionarios. Antes de aceptar, el profesional no puede abrir el perfil. Intenta responder desde otro profesional. Acepta con el destinatario, asigna un cuestionario y comprueba que progreso sigue bloqueado. |
+| Revocación e historial | Abre una tarea e imagen asociadas, revoca desde el tutor y repite enlaces, escrituras y navegación Atrás. Confirma que las consultas protegidas se bloquean y que el historial registra la solicitud, aceptación y retiro. Prueba cancelar una solicitud pendiente antes de que se acepte. |
+| Modo supervisado | Entra desde el perfil A. Prueba las actividades, tareas y medios de A y el acceso directo a los de B. Intenta abrir edición, seguridad, rutina y consentimiento. El acceso se bloquea. Prueba salir con contraseña incorrecta y luego con la correcta. |
+| Interfaz | Recorre panel, consentimiento, invitaciones, rutina y modo supervisado con teclado, a 360 px y en escritorio. Revisa mensajes, foco, casillas y navegación. |
+
+## Sesión de cierre en Chrome · Bloques 05 y 04
+
+1. En Chrome, usa tres perfiles de navegador para un tutor ficticio, el profesional invitado y otro profesional. Crea dos perfiles de estudiante ficticios desde el tutor. En una sola pasada, completa las cinco filas de la validación del Bloque 05. Conserva una tarea y una imagen abiertas para probar revocación, enlaces directos y el botón Atrás. Si el entorno permite hacer la prueba, acepta una segunda invitación con permiso exclusivo de progreso y confirma que la asignación de cuestionarios queda bloqueada.
+2. En el dominio autorizado, abre un registro nuevo y resuelve Turnstile. Pulsa **Renovar desafío**, comprueba que el formulario conserva los campos y que exige resolver el desafío nuevo. Completa el registro con una cuenta de prueba. Para Google, usa una cuenta de pruebas y verifica el retorno si cambió el callback o la configuración del widget.
+3. Con el profesional de pruebas, intenta abrir el panel antes de configurar MFA. Completa la configuración, cierra sesión y vuelve a entrar con contraseña y, si está vinculado, con Google. El panel exige MFA en ambos accesos. Si existe un administrador ficticio habilitado, repite el bloqueo al abrir su panel. Comprueba que el tutor sin MFA conserva acceso legítimo. En otra sesión, provoca tres fallos de contraseña para la misma cuenta ficticia y comprueba que aparece Turnstile y que se requiere un desafío válido para continuar.
+4. Recorre los formularios con Tab y revisa foco, mensajes y controles a 360 px, tablet y escritorio. Registra cada grupo como aprobado, fallido o pendiente, con el paso exacto si hay un fallo. Omite datos privados, contraseñas, códigos, tokens y capturas que los muestren.
+
 ## Revisión pendiente de la fase 1
 
 La última captura del usuario confirmó que el cuestionario era accesible. Las 15 comprobaciones restantes del formulario anterior siguen sin confirmación individual. Hay cobertura automatizada de privacidad, revocación, validación de los diez tipos, persistencia, reintentos y progreso. La presentación y el comportamiento en navegador requieren esta revisión agrupada con perfiles ficticios.

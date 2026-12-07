@@ -18,7 +18,7 @@ class PrivatePanel
             'professional.questionnaires.results.show', 'assigned-questionnaires.index', 'assigned-questionnaires.show',
             'assigned-questionnaires.store', 'activity-assignments.index'
         )) {
-            $request->attributes->set('consentState', self::consentState($request->user()));
+            $request->attributes->set('consentState', self::consentState($request->user(), $request->attributes->get('supervised_profile')?->id));
         }
 
         $response = $next($request);
@@ -29,19 +29,22 @@ class PrivatePanel
         return $response;
     }
 
-    public static function consentState(User $user): string
+    public static function consentState(User $user, ?int $supervisedProfile = null): string
     {
         $links = DB::table('child_profile_professional');
         if ($user->isProfessional()) {
             $links->whereIn('professional_profile_id', $user->professionalProfile()->select('id')->getQuery());
         } elseif ($user->isTutor()) {
             $links->whereIn('child_profile_id', $user->childProfiles()->select('id')->getQuery());
+            if ($supervisedProfile !== null) {
+                $links->where('child_profile_id', $supervisedProfile);
+            }
         } else {
             abort(403);
         }
         $links = $links->orderBy('child_profile_id')->orderBy('professional_profile_id')
-            ->get(['child_profile_id', 'professional_profile_id']);
+            ->get(['id', 'child_profile_id', 'professional_profile_id']);
 
-        return hash_hmac('sha256', json_encode([$user->id, $user->role, $links], JSON_THROW_ON_ERROR), (string) config('app.key'));
+        return hash_hmac('sha256', json_encode([$user->id, $user->role, $supervisedProfile, $links], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }
 }

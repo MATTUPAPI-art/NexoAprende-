@@ -981,7 +981,9 @@
         backButton.addEventListener('click', showMenu);
         returnButton.addEventListener('click', showMenu);
         progressButton.addEventListener('click', () => {
-            @if (isset($childProfile))
+            @if (request()->attributes->has('supervised_profile'))
+                window.location.href = '{{ route("student.supervised") }}';
+            @elseif (isset($childProfile))
                 window.location.href =
                     '{{ route("child-profiles.progress", $childProfile) }}';
             @else

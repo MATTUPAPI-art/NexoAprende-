@@ -27,8 +27,11 @@ class ProfessionalIdentityTest extends TestCase
         $this->actingAs($professional)->get(route('professional.child-profiles.progress', $child))->assertNotFound();
         $this->actingAs($tutor)->postJson(route('child-profiles.professionals.store', $child), ['professional_profile_id' => $profile->id])
             ->assertUnprocessable()->assertJsonValidationErrors('public_id');
-        $this->post(route('child-profiles.professionals.store', $child), ['public_id' => $profile->public_id])->assertRedirect();
-        $this->assertDatabaseHas('child_profile_professional', ['child_profile_id' => $child->id, 'professional_profile_id' => $profile->id]);
+        $this->post(route('child-profiles.professionals.store', $child), [
+            'public_id' => $profile->public_id, 'consent' => 1, 'allow_progress' => 1,
+        ])->assertRedirect();
+        $this->assertDatabaseCount('child_profile_professional', 0);
+        $this->assertDatabaseHas('professional_consents', ['child_profile_id' => $child->id, 'professional_profile_id' => $profile->id, 'status' => 'pending']);
     }
 
     public function test_verified_status_requires_operator_and_a_current_credential_review(): void

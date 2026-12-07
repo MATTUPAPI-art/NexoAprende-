@@ -47,8 +47,13 @@ class ProfessionalPanelWorkflowTest extends TestCase
         $this->actingAs($tutor)->get(route('child-profiles.professionals', [$child, 'public_id' => $profile->public_id]))
             ->assertOk()->assertSee($professional->name);
         $this->actingAs($professional)->get($progress)->assertNotFound();
-        $this->actingAs($tutor)->post($consent, ['public_id' => $profile->public_id])->assertRedirect();
-        $this->actingAs($professional)->get($progress)->assertOk();
+        $this->actingAs($tutor)->post($consent, [
+            'public_id' => $profile->public_id, 'consent' => 1, 'allow_progress' => 1, 'allow_questionnaires' => 1,
+        ])->assertRedirect();
+        $invitation = \App\Models\ProfessionalConsent::where('child_profile_id', $child->id)->sole();
+        $this->actingAs($professional)->get($progress)->assertNotFound();
+        $this->post(route('professional.invitations.decide', $invitation), ['decision' => 'accept'])->assertRedirect();
+        $this->get($progress)->assertOk();
 
         $draft = $profile->questionnaires()->create(['title' => 'Cuestionario ficticio integrado', 'visibility' => 'assigned', 'is_active' => true]);
         $question = $draft->questions()->create(['question_text' => 'Pregunta ficticia', 'question_type' => 'written', 'is_required' => true]);

@@ -7,10 +7,11 @@ use App\Services\ActivityCatalog;
 use App\Models\ActivityAssignment;
 use App\Models\ChildProfile;
 use App\Models\ProfessionalProfile;
+use App\Models\ProfessionalConsent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfessionalAccessController extends Controller
@@ -29,8 +30,13 @@ class ProfessionalAccessController extends Controller
             ->findOrFail($childProfile);
 
         $identityAvailable = ProfessionalProfile::identityAvailable();
+        $consentAvailable = ProfessionalConsent::available();
         $linked = $profile->professionals()->with('user:id,name')->orderBy('specialty')->get();
         $authorizedIds = $linked->modelKeys();
+        $pending = $consentAvailable ? $this->consents($profile)->where('status', 'pending')
+            ->with('professionalProfile.user:id,name')->get() : collect();
+        $history = $consentAvailable ? $this->consents($profile)->with('professionalProfile.user:id,name')
+            ->latest('id')->simplePaginate(12)->withQueryString() : null;
         $publicId = null;
         if ($identityAvailable) {
             $validated = $request->validate(['public_id' => ['nullable', 'string', 'regex:/^[a-fA-F0-9]{24}$/D']]);
@@ -38,7 +44,7 @@ class ProfessionalAccessController extends Controller
             $match = $publicId ? ProfessionalProfile::query()->with('user:id,name')->where('public_id', $publicId)->first() : null;
             $professionals = $match && !in_array($match->id, $authorizedIds, true) ? $linked->concat([$match]) : $linked;
         } else {
-            $professionals = ProfessionalProfile::query()->with('user:id,name')->orderBy('specialty')->get();
+            $professionals = $linked;
         }
 
         return view('child-profiles.professionals', [
@@ -47,6 +53,10 @@ class ProfessionalAccessController extends Controller
             'authorizedIds' => $authorizedIds,
             'identityAvailable' => $identityAvailable,
             'publicId' => $publicId,
+            'consentAvailable' => $consentAvailable,
+            'pending' => $pending,
+            'history' => $history,
+            'scopeLabels' => ProfessionalConsent::SCOPES,
         ]);
     }
 
@@ -63,25 +73,29 @@ class ProfessionalAccessController extends Controller
             ->childProfiles()
             ->findOrFail($childProfile);
 
-        if (ProfessionalProfile::identityAvailable()) {
-            $validated = $request->validate(['public_id' => ['required', 'string', 'regex:/^[a-fA-F0-9]{24}$/D']]);
-            $id = ProfessionalProfile::query()->where('public_id', strtolower($validated['public_id']))->firstOrFail()->id;
-        } else {
-            $validated = $request->validate([
-            'professional_profile_id' => [
-                'required',
-                'integer',
-                Rule::exists(
-                    'professional_profiles',
-                    'id'
-                ),
-            ],
-            ]);
-            $id = $validated['professional_profile_id'];
-        }
+        abort_unless(ProfessionalConsent::available() && ProfessionalProfile::identityAvailable(), 503);
+        $validated = $request->validate([
+            'public_id' => ['required', 'string', 'regex:/^[a-fA-F0-9]{24}$/D'],
+            'consent' => ['accepted'],
+            'allow_progress' => ['sometimes', 'boolean'],
+            'allow_questionnaires' => ['sometimes', 'boolean'],
+        ]);
+        $scopes = [
+            'allow_progress' => (bool) ($validated['allow_progress'] ?? false),
+            'allow_questionnaires' => (bool) ($validated['allow_questionnaires'] ?? false),
+        ];
+        if (!in_array(true, $scopes, true)) throw ValidationException::withMessages(['consent' => 'Selecciona al menos un permiso.']);
+        $id = ProfessionalProfile::query()->where('public_id', strtolower($validated['public_id']))->firstOrFail()->id;
 
-        DB::transaction(function () use ($profile, $id): void {
-            $this->lockConsentProfile($profile)->professionals()->syncWithoutDetaching([$id]);
+        DB::transaction(function () use ($profile, $id, $scopes): void {
+            $locked = $this->lockConsentProfile($profile->id);
+            abort_if($locked->professionals()->whereKey($id)->exists()
+                || $this->consents($locked)->where('professional_profile_id', $id)->where('status', 'pending')->exists(),
+                409, 'Ya hay una autorización vigente o pendiente para este profesional.');
+            ProfessionalConsent::create($scopes + [
+                'child_profile_id' => $locked->id, 'professional_profile_id' => $id,
+                'status' => 'pending', 'requested_at' => now(),
+            ]);
         });
 
         return redirect()
@@ -91,7 +105,7 @@ class ProfessionalAccessController extends Controller
             )
             ->with(
                 'success',
-                'Profesional autorizado correctamente.'
+                'Solicitud enviada. El acceso comienza cuando el profesional acepte.'
             );
     }
 
@@ -110,7 +124,21 @@ class ProfessionalAccessController extends Controller
             ->findOrFail($childProfile);
 
         DB::transaction(function () use ($profile, $professionalProfile): void {
-            $this->lockConsentProfile($profile)->professionals()->detach($professionalProfile);
+            $locked = $this->lockConsentProfile($profile->id);
+            $pivot = DB::table('child_profile_professional')->where('child_profile_id', $locked->id)
+                ->where('professional_profile_id', $professionalProfile)->first();
+            if (ProfessionalConsent::available()) {
+                $closed = $this->consents($locked)->where('professional_profile_id', $professionalProfile)
+                    ->whereIn('status', ['pending', 'active'])->update(['status' => 'revoked', 'closed_at' => now()]);
+                if ($pivot && !$closed) {
+                    ProfessionalConsent::create([
+                        'child_profile_id' => $locked->id, 'professional_profile_id' => $professionalProfile,
+                        'allow_progress' => (bool) $pivot->allow_progress, 'allow_questionnaires' => (bool) $pivot->allow_questionnaires,
+                        'status' => 'revoked', 'legacy' => true, 'closed_at' => now(),
+                    ]);
+                }
+            }
+            $locked->professionals()->detach($professionalProfile);
         });
 
         return redirect()
@@ -122,6 +150,40 @@ class ProfessionalAccessController extends Controller
                 'success',
                 'La autorización fue retirada.'
             );
+    }
+
+    public function invitations(Request $request): View
+    {
+        $professional = $this->ownProfessional($request);
+        abort_unless(ProfessionalConsent::available(), 404);
+        $invitations = ProfessionalConsent::where('professional_profile_id', $professional->id)
+            ->where('status', 'pending')->with('childProfile:id,user_id', 'childProfile.user:id,name')
+            ->latest('id')->simplePaginate(12);
+
+        return view('professional-invitations', ['invitations' => $invitations, 'scopeLabels' => ProfessionalConsent::SCOPES]);
+    }
+
+    public function decide(Request $request, int $consent): RedirectResponse
+    {
+        $professional = $this->ownProfessional($request);
+        abort_unless(ProfessionalConsent::available(), 404);
+        $decision = $request->validate(['decision' => ['required', 'in:accept,decline']])['decision'];
+        $query = ProfessionalConsent::where('professional_profile_id', $professional->id);
+        $original = (clone $query)->findOrFail($consent);
+
+        DB::transaction(function () use ($query, $original, $decision, $professional): void {
+            $profile = $this->lockConsentProfile($original->child_profile_id);
+            $record = $query->findOrFail($original->id);
+            abort_unless($record->status === 'pending', 409, 'Esta solicitud ya se resolvió.');
+            if ($decision === 'accept') {
+                $profile->professionals()->syncWithoutDetaching([$professional->id => $record->only(array_keys(ProfessionalConsent::SCOPES))]);
+                $record->update(['status' => 'active', 'accepted_at' => now()]);
+            } else {
+                $record->update(['status' => 'declined', 'closed_at' => now()]);
+            }
+        });
+
+        return redirect()->route('professional.invitations')->with('success', 'Solicitud actualizada.');
     }
 
     /**
@@ -141,9 +203,9 @@ class ProfessionalAccessController extends Controller
         ->professionalProfile()
         ->firstOrFail();
 
-    $profile = $professional
-        ->childProfiles()
-        ->findOrFail($childProfile);
+    $profiles = $professional->childProfiles();
+    ProfessionalConsent::restrict($profiles, 'allow_progress');
+    $profile = $profiles->findOrFail($childProfile);
 
     $results = $profile
     ->activityResults()
@@ -181,11 +243,23 @@ class ProfessionalAccessController extends Controller
         );
     }
 
-    private function lockConsentProfile(ChildProfile $profile): ChildProfile
+    private function ownProfessional(Request $request): ProfessionalProfile
     {
-        $query = $profile->newQuery();
+        abort_unless($request->user()->isProfessional(), 403);
+
+        return $request->user()->professionalProfile()->firstOrFail();
+    }
+
+    private function consents(ChildProfile $profile): \Illuminate\Database\Eloquent\Builder
+    {
+        return ProfessionalConsent::where('child_profile_id', $profile->id);
+    }
+
+    private function lockConsentProfile(int $id): ChildProfile
+    {
+        $query = ChildProfile::query();
         // Serialize consent changes while allowing foreign-key references to the profile.
-        $lock = $profile->getConnection()->getDriverName() === 'pgsql' ? 'for no key update' : true;
-        return $query->lock($lock)->findOrFail($profile->getKey());
+        $lock = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'for no key update' : true;
+        return $query->lock($lock)->findOrFail($id);
     }
 }

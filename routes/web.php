@@ -107,8 +107,22 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccountProtection::c
 
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa::class, \App\Http\Middleware\PrivatePanel::class])->group(function () {
     Route::get('/panel/estado-consentimiento', function (\Illuminate\Http\Request $request) {
-        return response()->json(['state' => \App\Http\Middleware\PrivatePanel::consentState($request->user())]);
+        return response()->json(['state' => \App\Http\Middleware\PrivatePanel::consentState(
+            $request->user(), $request->attributes->get('supervised_profile')?->id,
+        )]);
     })->middleware('throttle:90,1,consent-state')->name('private-consent.state');
+    Route::controller(\App\Http\Controllers\SupervisedStudentController::class)->group(function (): void {
+        Route::post('/perfiles/{childProfile}/modo-supervisado', 'start')->whereNumber('childProfile')->name('student.start');
+        Route::get('/modo-supervisado', 'show')->name('student.supervised');
+        Route::post('/modo-supervisado/salir', 'leave')->middleware('throttle:5,5,student-leave')->name('student.leave');
+    });
+    Route::get('/perfiles/{childProfile}/rutina', [ChildProfileController::class, 'routine'])
+        ->whereNumber('childProfile')->name('child-profiles.routine');
+    Route::put('/perfiles/{childProfile}/rutina', [ChildProfileController::class, 'updateRoutine'])
+        ->whereNumber('childProfile')->name('child-profiles.routine.update');
+    Route::get('/panel-profesional/solicitudes', [ProfessionalAccessController::class, 'invitations'])->name('professional.invitations');
+    Route::post('/panel-profesional/solicitudes/{consent}', [ProfessionalAccessController::class, 'decide'])
+        ->whereNumber('consent')->middleware('throttle:20,1,consent-decision')->name('professional.invitations.decide');
     Route::controller(ActivityAssignmentController::class)->group(function (): void {
         Route::get('/perfiles/{childProfile}/actividades-asignadas', 'index')->whereNumber('childProfile')->name('activity-assignments.index');
         Route::post('/panel-profesional/perfiles/{childProfile}/actividades', 'store')->whereNumber('childProfile')->middleware('throttle:20,1')->name('professional.activity-assignments.store');

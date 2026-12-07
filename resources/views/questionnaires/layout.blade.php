@@ -358,7 +358,7 @@
 <body>
     <header class="topbar">
         <nav class="navigation" aria-label="Navegación principal">
-            <a class="brand" href="{{ route('inicio') }}">
+            <a class="brand" href="{{ route(request()->attributes->has('supervised_profile') ? 'student.supervised' : 'inicio') }}">
                 Lúmina
             </a>
 

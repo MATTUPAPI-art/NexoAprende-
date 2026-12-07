@@ -104,10 +104,9 @@ class QuestionnaireController extends Controller
 ): View {
     $professional = $this->professional($request);
 
-    $authorizedChildren = $professional
-        ->childProfiles()
-        ->orderBy('name')
-        ->get();
+    $eligibleProfiles = $professional->childProfiles();
+    \App\Models\ProfessionalConsent::restrict($eligibleProfiles, 'allow_questionnaires');
+    $authorizedChildren = $eligibleProfiles->orderBy('name')->get();
 
     $questionnaire = $professional
         ->questionnaires()

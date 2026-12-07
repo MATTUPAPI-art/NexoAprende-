@@ -384,11 +384,11 @@
                 <a
                     class="button button-secondary"
                     href="{{ route(
-                        'child-profiles.progress',
-                        $childProfile
+                        request()->attributes->has('supervised_profile') ? 'student.supervised' : 'child-profiles.progress',
+                        request()->attributes->has('supervised_profile') ? [] : [$childProfile]
                     ) }}"
                 >
-                    Ver progreso
+                    {{ request()->attributes->has('supervised_profile') ? 'Volver a mis actividades' : 'Ver progreso' }}
                 </a>
             </div>
 
