@@ -12,17 +12,17 @@
 
     <style>
         :root {
-            --primary: #5747e8;
-            --primary-dark: #4031bd;
-            --primary-soft: #efedff;
-            --background: #f5f7fc;
+            --primary: #176B5B;
+            --primary-dark: #105446;
+            --primary-soft: #e6f4ef;
+            --background: #F7F6F0;
             --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
+            --text: #25342F;
+            --muted: #53635b;
+            --border: #D7DED4;
             --danger: #b42318;
             --danger-soft: #fff1f0;
-            --shadow: 0 18px 45px rgba(31, 45, 78, 0.09);
+            --shadow: 0 18px 45px rgba(23, 37, 34, 0.08);
         }
 
         * {
@@ -35,12 +35,12 @@
             background:
                 radial-gradient(
                     circle at top left,
-                    #eeecff,
+                    #d4ede5,
                     transparent 35%
                 ),
                 var(--background);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
         }
 
         .topbar {
@@ -152,7 +152,7 @@
         .field input:focus,
         .field select:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px var(--primary-soft);
+            box-shadow: 0 0 0 4px rgba(23, 107, 91, 0.12);
         }
 
         .hint {
@@ -215,8 +215,9 @@
         .privacy {
             margin: 24px 0 0;
             padding: 16px;
-            border-radius: 13px;
-            background: #f8f9fc;
+            border-left: 3px solid var(--primary);
+            border-radius: 0 13px 13px 0;
+            background: var(--primary-soft);
             color: var(--muted);
             font-size: 0.84rem;
             line-height: 1.5;

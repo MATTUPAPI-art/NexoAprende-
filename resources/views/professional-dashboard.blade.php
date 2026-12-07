@@ -2,497 +2,455 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel profesional | Lúmina</title>
 
     <style>
         :root {
-            --primary: #5747e8;
-            --primary-dark: #4031bd;
-            --primary-soft: #efedff;
-            --success: #16805d;
+            --pine:         #176B5B;
+            --pine-dark:    #105446;
+            --pine-light:   #e6f4ef;
+            --forest:       #172522;
+            --cream:        #F7F6F0;
+            --amber:        #D99A45;
+            --amber-soft:   #FFF3D9;
+            --ink:          #25342F;
+            --muted:        #53635b;
+            --success:      #16805d;
             --success-soft: #e8f7f1;
-            --warning: #9a6700;
-            --warning-soft: #fff8df;
-            --background: #f5f7fc;
-            --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
-            --shadow: 0 12px 32px rgba(31, 45, 78, 0.08);
+            --warn:         #9a6700;
+            --warn-soft:    #fff8df;
+            --white:        #ffffff;
+            --border:       #D7DED4;
+            --border-soft:  #E8EDE5;
+            --bg:           #F7F6F0;
+            --shadow-sm:    0 2px 8px rgba(23,37,34,.08);
+            --shadow-md:    0 8px 28px rgba(23,37,34,.1);
+            --ease:         cubic-bezier(.25,.46,.45,.94);
+            --spring:       cubic-bezier(.34,1.56,.64,1);
         }
 
-        * {
-            box-sizing: border-box;
-        }
-
+        *, *::before, *::after { box-sizing: border-box; }
         body {
-            margin: 0;
-            background: var(--background);
-            color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            margin: 0; background: var(--bg); color: var(--ink);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
+        h1,h2,h3,h4 { margin-top: 0; }
+        p { margin-top: 0; }
+        a { color: inherit; text-decoration: none; }
 
+        /* ─── TOPBAR ─── */
         .topbar {
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
+            position: sticky; top: 0; z-index: 50;
+            border-bottom: 1px solid rgba(215,222,212,.9);
+            background: rgba(247,246,240,.94);
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
         }
 
-        .nav,
-        .container {
-            width: min(1120px, calc(100% - 32px));
-            margin: 0 auto;
+        .nav, .container {
+            width: min(1160px, calc(100% - 32px)); margin: 0 auto;
         }
 
         .nav {
-            display: flex;
-            min-height: 76px;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 20px; min-height: 68px;
         }
 
         .brand {
-            color: var(--primary);
-            font-size: 1.3rem;
-            font-weight: 900;
-            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 10px;
+            font-size: 1.15rem; font-weight: 800; letter-spacing: -.04em;
+            color: var(--ink); flex-shrink: 0;
+        }
+        .brand-mark {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: var(--pine); display: grid; place-items: center; color: white;
+            transition: transform .2s var(--spring);
+        }
+        .brand:hover .brand-mark { transform: rotate(-6deg) scale(1.08); }
+
+        .nav-links {
+            display: flex; align-items: center; gap: 2px;
+        }
+        .nav-link {
+            padding: 8px 12px; border-radius: 9px; color: var(--muted);
+            font-size: .88rem; font-weight: 600; transition: all .18s var(--ease);
+        }
+        .nav-link:hover { color: var(--pine-dark); background: rgba(23,107,91,.09); }
+        .nav-link--active { color: var(--pine-dark); background: var(--pine-light); }
+
+        .nav-actions { display: flex; align-items: center; gap: 8px; }
+
+        .btn-nav-out {
+            padding: 8px 14px; border-radius: 9px;
+            border: 1px solid var(--border); background: white;
+            color: var(--ink); font-size: .87rem; font-weight: 600;
+            transition: all .18s var(--ease);
+        }
+        .btn-nav-out:hover { border-color: var(--pine); color: var(--pine-dark); }
+
+        .btn-nav-logout {
+            padding: 9px 14px; border-radius: 9px;
+            background: var(--pine); color: white;
+            font-size: .88rem; font-weight: 700; border: none;
+            cursor: pointer; font-family: inherit; transition: all .18s var(--ease);
+        }
+        .btn-nav-logout:hover { background: var(--pine-dark); }
+        .logout-form { margin: 0; }
+
+        /* ─── CONTAINER ─── */
+        .container { padding: 36px 0 64px; }
+
+        /* ─── ALERT ─── */
+        .alert-success {
+            margin-bottom: 24px; padding: 15px 18px;
+            border: 1px solid #9ed8b8; border-radius: 13px;
+            color: #146c43; background: #e9f8f0; font-weight: 600;
         }
 
-        .nav-actions {
-            display: flex;
-            align-items: center;
-            gap: 12px;
+        /* ─── WELCOME BANNER ─── */
+        .welcome-banner {
+            padding: 32px 36px; border-radius: 22px;
+            background: linear-gradient(135deg, var(--forest) 0%, #1d3330 100%);
+            color: white; margin-bottom: 24px;
+            box-shadow: 0 12px 40px rgba(23,37,34,.2);
+            position: relative; overflow: hidden;
         }
-
-        .home-link {
-            color: var(--muted);
-            font-weight: 700;
-            text-decoration: none;
+        .welcome-banner::before {
+            content: ''; position: absolute; top: -60px; right: -60px;
+            width: 240px; height: 240px; border-radius: 50%;
+            background: rgba(23,107,91,.25); filter: blur(60px); pointer-events: none;
         }
-
-        .logout-button {
-            padding: 10px 14px;
-            border: 0;
-            border-radius: 10px;
-            background: var(--primary);
-            color: #ffffff;
-            cursor: pointer;
-            font-weight: 800;
+        .welcome-banner-eyebrow {
+            font-size: .72rem; font-weight: 800; color: rgba(255,255,255,.65);
+            letter-spacing: .07em; text-transform: uppercase; margin-bottom: 7px;
         }
-
-        .container {
-            padding: 44px 0 70px;
+        .welcome-banner h1 {
+            font-size: clamp(1.9rem,4vw,2.8rem); font-weight: 850;
+            letter-spacing: -.04em; margin-bottom: 8px; color: white;
         }
+        .welcome-banner p { color: rgba(255,255,255,.72); line-height: 1.65; margin: 0; }
 
-        .welcome {
-            margin-bottom: 28px;
-            padding: 30px;
-            border-radius: 22px;
-            background: linear-gradient(135deg, #5747e8, #4031bd);
-            color: #ffffff;
-            box-shadow: var(--shadow);
+        /* ─── QUESTIONNAIRE CTA ─── */
+        .q-cta {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 24px; padding: 24px 28px; border-radius: 18px;
+            border: 1px solid #c5e4d8; background: white;
+            box-shadow: var(--shadow-sm); margin-bottom: 24px;
         }
+        .q-cta h2 { font-size: 1.15rem; font-weight: 800; margin-bottom: 5px; color: var(--pine-dark); }
+        .q-cta p { color: var(--muted); font-size: .9rem; line-height: 1.6; margin: 0; }
 
-        .welcome p {
-            margin: 0 0 8px;
-            color: #e7e4ff;
-            font-weight: 700;
+        .btn-q {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 11px 20px; border-radius: 11px; flex-shrink: 0;
+            background: var(--pine); color: white;
+            font-weight: 700; font-size: .9rem; white-space: nowrap;
+            transition: all .18s var(--ease);
         }
+        .btn-q:hover { background: var(--pine-dark); transform: translateY(-1px); }
 
-        .welcome h1 {
-            margin: 0 0 10px;
-            font-size: clamp(2rem, 5vw, 3rem);
+        /* ─── GRID ─── */
+        .main-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 22px;
         }
+        .col-full { grid-column: 1 / -1; }
 
-        .welcome span {
-            color: #e7e4ff;
-            line-height: 1.6;
-        }
-
-        .success-message {
-            margin-bottom: 24px;
-            padding: 16px 18px;
-            border-radius: 14px;
-            background: var(--success-soft);
-            color: var(--success);
-            font-weight: 700;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 22px;
-        }
-
+        /* ─── CARD ─── */
         .card {
-            padding: 25px;
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            background: var(--surface);
-            box-shadow: var(--shadow);
+            padding: 26px; border-radius: 20px;
+            border: 1px solid var(--border-soft); background: white;
+            box-shadow: var(--shadow-sm);
+        }
+        .card h2 { font-size: 1.1rem; font-weight: 800; margin-bottom: 20px; }
+
+        /* ─── ACTIVITY STATS ─── */
+        .act-stat-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+        .act-stat-item { display: grid; gap: 6px; }
+
+        .act-stat-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .act-stat-name { font-size: .9rem; font-weight: 700; }
+        .act-stat-count {
+            font-size: .82rem; font-weight: 700; color: var(--pine-dark);
+            background: var(--pine-light); padding: 3px 9px; border-radius: 999px;
         }
 
-        .card h2 {
-            margin: 0 0 20px;
-            font-size: 1.25rem;
+        .act-bar-track {
+            height: 8px; border-radius: 999px; background: var(--border-soft); overflow: hidden;
+        }
+        .act-bar-fill {
+            height: 100%; border-radius: 999px;
+            background: linear-gradient(90deg, var(--pine), #2a9478);
+            transition: width .6s var(--ease);
         }
 
-        .information {
-            display: grid;
-            gap: 16px;
-            margin: 0;
+        .pending-note {
+            margin-top: 16px; padding: 12px 14px; border-radius: 11px;
+            background: var(--warn-soft); color: var(--warn); font-size: .87rem;
+            border-left: 3px solid var(--amber);
         }
 
-        .information div {
-            padding-bottom: 14px;
-            border-bottom: 1px solid var(--border);
+        /* ─── PROFESSIONAL INFO ─── */
+        .info-dl { display: grid; gap: 0; margin: 0; }
+        .info-dl div {
+            padding: 13px 0; border-bottom: 1px solid var(--border-soft);
         }
+        .info-dl div:last-child { padding-bottom: 0; border-bottom: none; }
+        .info-dl dt { font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+        .info-dl dd { margin: 0; font-weight: 700; line-height: 1.5; }
 
-        .information div:last-child {
-            padding-bottom: 0;
-            border-bottom: 0;
+        .verify-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 11px; border-radius: 999px; font-size: .8rem; font-weight: 800;
         }
+        .verify-badge--ok { background: var(--success-soft); color: var(--success); }
+        .verify-badge--pending { background: var(--warn-soft); color: var(--warn); }
+        .verify-badge--unverified { background: #f5f5f5; color: var(--muted); }
 
-        .information dt {
-            margin-bottom: 5px;
-            color: var(--muted);
-            font-size: 0.85rem;
-            font-weight: 800;
-            text-transform: uppercase;
+        .profile-link {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 10px 14px; border-radius: 11px; border: 1px solid var(--border);
+            color: var(--ink); font-size: .87rem; font-weight: 700; margin-top: 16px;
+            transition: all .18s var(--ease);
         }
+        .profile-link:hover { border-color: var(--pine); color: var(--pine-dark); background: var(--pine-light); }
 
-        .information dd {
-            margin: 0;
-            font-weight: 700;
-            line-height: 1.5;
-        }
+        /* ─── CHILD PROFILES ─── */
+        .consented-profiles { display: grid; gap: 12px; }
 
-        .status {
-            display: inline-flex;
-            padding: 7px 11px;
-            border-radius: 999px;
-            background: var(--warning-soft);
-            color: var(--warning);
-            font-size: 0.84rem;
-            font-weight: 900;
+        .cp-card {
+            padding: 16px 18px; border-radius: 14px;
+            border: 1px solid var(--border-soft); background: #FAFAF8;
+            transition: all .2s var(--ease);
         }
+        .cp-card:hover { border-color: var(--pine); box-shadow: var(--shadow-sm); }
+
+        .cp-header { margin-bottom: 12px; }
+        .cp-name { font-size: 1rem; font-weight: 800; display: block; margin-bottom: 4px; }
+        .cp-meta { color: var(--muted); font-size: .84rem; }
+
+        .btn-progress {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 10px 15px; border-radius: 10px;
+            background: var(--pine); color: white;
+            font-weight: 700; font-size: .84rem;
+            transition: all .18s var(--ease);
+        }
+        .btn-progress:hover { background: var(--pine-dark); transform: translateY(-1px); }
 
         .empty-state {
-            padding: 22px;
-            border: 1px dashed var(--border);
-            border-radius: 14px;
-            color: var(--muted);
-            line-height: 1.7;
-            text-align: center;
+            padding: 22px; border: 2px dashed var(--border); border-radius: 14px;
+            color: var(--muted); line-height: 1.7; text-align: center;
         }
 
-                .questionnaire-access {
-            display: flex;
-            margin-bottom: 22px;
-            padding: 22px 25px;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            border: 1px solid #d8d3ff;
-            border-radius: 18px;
-            background: var(--primary-soft);
-            box-shadow: var(--shadow);
+        /* ─── PRIVACY NOTE ─── */
+        .privacy-note {
+            margin-top: 22px; padding: 16px 18px; border-radius: 13px;
+            border-left: 3px solid var(--pine); background: var(--pine-light);
+            color: var(--pine-dark); font-size: .9rem; line-height: 1.6;
         }
 
-        .questionnaire-access h2 {
-            margin: 0 0 7px;
-            color: var(--primary-dark);
-            font-size: 1.25rem;
+        /* ─── FOCUS ─── */
+        a:focus-visible, button:focus-visible {
+            outline: 3px solid var(--pine); outline-offset: 3px; border-radius: 6px;
         }
 
-        .questionnaire-access p {
-            margin: 0;
-            color: var(--muted);
-            line-height: 1.6;
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 860px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .q-cta { flex-direction: column; align-items: stretch; }
+            .btn-q { width: 100%; justify-content: center; }
         }
-
-        .questionnaire-button {
-            display: inline-flex;
-            min-height: 46px;
-            padding: 11px 18px;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            border-radius: 11px;
-            color: #ffffff;
-            background: var(--primary);
-            font-weight: 800;
-            text-decoration: none;
-            transition:
-                background 0.2s ease,
-                transform 0.2s ease;
+        @media (max-width: 640px) {
+            .nav-links { display: none; }
+            .welcome-banner { padding: 24px; }
         }
-
-        .questionnaire-button:hover {
-            background: var(--primary-dark);
-            transform: translateY(-1px);
-        }
-
-        .privacy {
-            margin-top: 22px;
-            padding: 18px;
-            border-left: 4px solid var(--primary);
-            border-radius: 12px;
-            background: var(--primary-soft);
-            color: var(--primary-dark);
-            line-height: 1.6;
-        }
-
-                @media (max-width: 760px) {
-            .questionnaire-access {
-                align-items: stretch;
-                flex-direction: column;
-            }
-
-            .questionnaire-button {
-                width: 100%;
-            }
-
-            .grid {
-                grid-template-columns: 1fr;
-            }
-
-            .nav {
-                align-items: flex-start;
-                flex-direction: column;
-                padding: 18px 0;
-            }
-
-            .nav-actions {
-                width: 100%;
-                justify-content: space-between;
-            }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
         }
     </style>
 </head>
 
 <body>
-    <header class="topbar">
-        <nav class="nav">
-            <a class="brand" href="{{ route('inicio') }}">
-                Lúmina
-            </a>
-
-            <div class="nav-actions">
-                <a class="home-link" href="{{ route('inicio') }}">
-                    Ir al inicio
-                </a>
-
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-
-                    <a class="home-link" href="{{ route('account.security') }}">Seguridad</a>
-                    <button class="logout-button" type="submit">
-                        Cerrar sesión
-                    </button>
-                </form>
-            </div>
-        </nav>
-    </header>
-
-    <main class="container">
-        @include('partials.consent-guard')
-        @if (session('success'))
-            <div class="success-message">
-                {{ session('success') }}
-            </div>
-        @endif
-
-
-                <section class="welcome">
-            <p>Panel profesional</p>
-
-            <h1>
-                Bienvenido, {{ auth()->user()->name }}
-            </h1>
-
-            <span>
-                Desde este espacio podrás acompañar a las familias que
-                autoricen el acceso a sus perfiles infantiles.
+<header class="topbar">
+    <nav class="nav" aria-label="Navegación profesional">
+        <a class="brand" href="{{ route('inicio') }}">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <circle cx="8" cy="4.5" r="2.5" fill="white" opacity=".95"/>
+                    <path d="M2 13c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="white" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>
+                </svg>
             </span>
-        </section>
+            <span>Lúmina</span>
+        </a>
 
-        <section class="questionnaire-access">
-            <div>
-                <h2>Gestión de cuestionarios</h2>
-
-                <p>
-                    Crea cuestionarios y administra sus preguntas para
-                    utilizarlos en el acompañamiento de las familias.
-                </p>
-            </div>
-
-            <a
-                class="questionnaire-button"
-                href="{{ route(
-                    'professional.questionnaires.index'
-                ) }}"
-            >
-                Administrar cuestionarios
-            </a>
-        </section>
-
-        <section class="card">
-            <h2>Sesiones completadas por actividad</h2>
-            @if ($activityCounts->isEmpty())
-                <p>Aún no hay sesiones completadas en los perfiles autorizados.</p>
+        <div class="nav-links">
+            <a class="nav-link nav-link--active" href="{{ route('professional.dashboard') }}">Panel</a>
+            <a class="nav-link" href="{{ route('professional.questionnaires.index') }}">Cuestionarios</a>
+            <a class="nav-link" href="{{ route('professional.profile.edit') }}">Mi perfil</a>
+            @if ($consentsAvailable)
+                <a class="nav-link" href="{{ route('professional.invitations') }}">Solicitudes</a>
             @endif
-            @php $maximum = max(1, (int) $activityCounts->max()); @endphp
-            <ul style="list-style: none; padding: 0; display: grid; gap: .65rem">
-                @foreach ($activityCatalog as $code => $activity)
-                    @php $count = (int) $activityCounts->get($code, 0); @endphp
-                    <li>
-                        <span id="sessions-{{ $code }}">{{ $activity['name'] }} · {{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}</span>
-                        @unless ($activityCounts->isEmpty())
-                            <meter style="display: block; width: min(100%, 28rem); min-height: 1rem"
-                                min="0" max="{{ $maximum }}" value="{{ $count }}" aria-labelledby="sessions-{{ $code }}"></meter>
-                        @endunless
-                    </li>
-                @endforeach
-            </ul>
-            @if ($pendingActivities !== null)
-                <p>Actividades asignadas pendientes: {{ $pendingActivities }}</p>
-            @endif
-        </section>
-
-        <div class="grid">
-            <section class="card">
-                <h2>Información profesional</h2>
-                @if ($professional->public_id)
-                    @include('partials.public-id')
-                    <a href="{{ route('professional.profile.edit') }}">Editar perfil y gestionar verificación</a>
-                @endif
-
-                <dl class="information">
-                    <div>
-                        <dt>Especialidad</dt>
-                        <dd>{{ $professional->specialty }}</dd>
-                    </div>
-
-                    <div>
-                        <dt>Número de matrícula</dt>
-                        <dd>{{ $professional->license_number }}</dd>
-                    </div>
-
-                    <div>
-                        <dt>Experiencia</dt>
-                        <dd>
-                            {{ $professional->years_experience }}
-                            años
-                        </dd>
-                    </div>
-
-                    <div>
-                        <dt>Estado de verificación</dt>
-                        <dd>
-                            @if ($professional->verified)
-                                <span class="profile-verification" data-verified="true">
-                                    Perfil verificado
-                                </span>
-                            @else
-                                <span class="profile-verification" data-verified="false">
-                                    {{ $professional->verificationLabel() }}
-                                </span>
-                            @endif
-                        </dd>
-                    </div>
-
-                    @if ($professional->biography)
-                        <div>
-                            <dt>Presentación</dt>
-                            <dd>{{ $professional->biography }}</dd>
-                        </div>
-                    @endif
-                </dl>
-            </section>
-
-            <section class="card">
-                <h2>Perfiles infantiles autorizados</h2>
-                <p><a href="{{ route('foxy.show') }}">Ayuda de Foxy</a></p>
-                @if ($consentsAvailable)
-                    <p><a href="{{ route('professional.invitations') }}">Revisar solicitudes de acompañamiento</a></p>
-                @endif
-
-                                @forelse ($professional->childProfiles as $profile)
-                    <article
-                        style="
-                            margin-bottom: 14px;
-                            padding: 18px;
-                            border: 1px solid var(--border);
-                            border-radius: 14px;
-                            background: var(--background);
-                        "
-                    >
-                        <div style="margin-bottom: 14px;">
-                            <strong
-                                style="
-                                    display: block;
-                                    margin-bottom: 6px;
-                                    font-size: 1.08rem;
-                                "
-                            >
-                                {{ $profile->name }}
-                            </strong>
-
-                            <span
-                                style="
-                                    display: block;
-                                    color: var(--muted);
-                                    line-height: 1.5;
-                                "
-                            >
-                                {{ $profile->age }} años · Tutor:
-                                {{ $profile->user->name }}
-                            </span>
-                        </div>
-
-                        <a
-                            href="{{ route(
-                                'professional.child-profiles.progress',
-                                $profile
-                            ) }}"
-                            style="
-                                display: inline-flex;
-                                padding: 11px 15px;
-                                border-radius: 10px;
-                                color: #ffffff;
-                                background: var(--primary);
-                                font-weight: 800;
-                                text-decoration: none;
-                            "
-                        >
-                            Consultar progreso
-                        </a>
-                    </article>
-                @empty
-                    <div class="empty-state">
-                        Todavía no tienes perfiles infantiles autorizados.
-
-                        <br><br>
-
-                        El tutor debe autorizar tu acceso desde el panel
-                        correspondiente al perfil infantil.
-                    </div>
-                @endforelse
-            </section>
+            <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
         </div>
 
-        <aside class="privacy">
-            La información mostrada en Lúmina tiene una finalidad
-            educativa y descriptiva. No reemplaza una evaluación clínica
-            ni constituye un diagnóstico.
-        </aside>
-    </main>
+        <div class="nav-actions">
+            <a class="btn-nav-out" href="{{ route('account.security') }}">Seguridad</a>
+            <form class="logout-form" method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button class="btn-nav-logout" type="submit">Cerrar sesión</button>
+            </form>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    @include('partials.consent-guard')
+
+    @if (session('success'))
+        <div class="alert-success" role="status">{{ session('success') }}</div>
+    @endif
+
+    <!-- Welcome -->
+    <section class="welcome-banner">
+        <p class="welcome-banner-eyebrow">Panel profesional</p>
+        <h1>Bienvenido, {{ auth()->user()->name }}</h1>
+        <p>Desde aquí acompañas a las familias que autorizan tu acceso y gestionas tus cuestionarios educativos.</p>
+    </section>
+
+    <!-- Questionnaire CTA -->
+    <section class="q-cta">
+        <div>
+            <h2>Cuestionarios educativos</h2>
+            <p>
+                Crea y gestiona cuestionarios personalizados para acompañar
+                el proceso educativo de las familias autorizadas.
+            </p>
+        </div>
+        <a class="btn-q" href="{{ route('professional.questionnaires.index') }}">
+            Administrar cuestionarios
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </a>
+    </section>
+
+    <!-- Sesiones -->
+    <div class="card col-full" style="margin-bottom:22px;">
+        <h2>Sesiones completadas por actividad</h2>
+
+        @php $maximum = max(1, (int) $activityCounts->max()); @endphp
+        <ul class="act-stat-list">
+            @foreach ($activityCatalog as $code => $activity)
+                @php $count = (int) $activityCounts->get($code, 0); @endphp
+                <li class="act-stat-item" aria-label="{{ $activity['name'] }} · {{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}">
+                    <div class="act-stat-row">
+                        <span class="act-stat-name" id="sessions-{{ $code }}">{{ $activity['name'] }}</span>
+                        <span class="act-stat-count">{{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}</span>
+                    </div>
+                    <div class="act-bar-track" role="meter" aria-labelledby="sessions-{{ $code }}" aria-valuenow="{{ $count }}" aria-valuemin="0" aria-valuemax="{{ $maximum }}">
+                        <div class="act-bar-fill" style="width:{{ $maximum > 0 ? round($count / $maximum * 100) : 0 }}%"></div>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+
+        @if ($pendingActivities !== null)
+            <div class="pending-note">
+                Actividades asignadas pendientes de completar: <strong>{{ $pendingActivities }}</strong>
+            </div>
+        @endif
+    </div>
+
+    <div class="main-grid">
+        <!-- Professional Info -->
+        <section class="card">
+            <h2>Mi perfil profesional</h2>
+
+            @if ($professional->public_id)
+                @include('partials.public-id')
+            @endif
+
+            <dl class="info-dl">
+                <div>
+                    <dt>Especialidad</dt>
+                    <dd>{{ $professional->specialty }}</dd>
+                </div>
+                <div>
+                    <dt>Número de matrícula</dt>
+                    <dd>{{ $professional->license_number }}</dd>
+                </div>
+                <div>
+                    <dt>Experiencia</dt>
+                    <dd>{{ $professional->years_experience }} años</dd>
+                </div>
+                <div>
+                    <dt>Verificación</dt>
+                    <dd>
+                        @if ($professional->verified)
+                            <span class="verify-badge verify-badge--ok" data-verified="true">✓ Perfil verificado</span>
+                        @else
+                            <span class="verify-badge verify-badge--pending"
+                                  data-verified="false"
+                                  class="profile-verification">
+                                {{ $professional->verificationLabel() }}
+                            </span>
+                        @endif
+                    </dd>
+                </div>
+                @if ($professional->biography)
+                    <div>
+                        <dt>Presentación</dt>
+                        <dd>{{ $professional->biography }}</dd>
+                    </div>
+                @endif
+            </dl>
+
+            <a class="profile-link" href="{{ route('professional.profile.edit') }}">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M10 2l2 2-7 7H3V9l7-7z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Editar perfil y verificación
+            </a>
+        </section>
+
+        <!-- Child Profiles -->
+        <section class="card">
+            <h2>Perfiles infantiles autorizados</h2>
+
+            @if ($consentsAvailable)
+                <p style="margin-bottom:16px;font-size:.88rem;">
+                    <a href="{{ route('professional.invitations') }}" style="color:var(--pine-dark);font-weight:700;">
+                        → Revisar solicitudes de acompañamiento
+                    </a>
+                </p>
+            @endif
+
+            @forelse ($professional->childProfiles as $profile)
+                <article class="cp-card">
+                    <div class="cp-header">
+                        <strong class="cp-name">{{ $profile->name }}</strong>
+                        <span class="cp-meta">{{ $profile->age }} años · Tutor: {{ $profile->user->name }}</span>
+                    </div>
+                    <a class="btn-progress" href="{{ route('professional.child-profiles.progress', $profile) }}">
+                        Consultar progreso
+                        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </a>
+                </article>
+            @empty
+                <div class="empty-state">
+                    <p>Todavía no tienes perfiles infantiles autorizados.</p>
+                    <p style="margin:0;font-size:.88rem;">
+                        El tutor debe autorizar tu acceso desde el perfil infantil
+                        correspondiente usando tu identificador público.
+                    </p>
+                </div>
+            @endforelse
+        </section>
+    </div>
+
+    <aside class="privacy-note">
+        La información mostrada tiene una finalidad educativa y descriptiva.
+        No reemplaza una evaluación clínica ni constituye un diagnóstico.
+    </aside>
+</main>
 </body>
 </html>

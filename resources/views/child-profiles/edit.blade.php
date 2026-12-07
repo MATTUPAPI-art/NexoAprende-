@@ -14,17 +14,17 @@
 
     <style>
         :root {
-            --primary: #5747e8;
-            --primary-dark: #4031bd;
-            --primary-soft: #efedff;
-            --background: #f5f7fc;
+            --primary: #176B5B;
+            --primary-dark: #105446;
+            --primary-soft: #e6f4ef;
+            --background: #F7F6F0;
             --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
+            --text: #25342F;
+            --muted: #53635b;
+            --border: #D7DED4;
             --danger: #b42318;
             --danger-soft: #fff1f0;
-            --shadow: 0 20px 55px rgba(31, 45, 78, 0.12);
+            --shadow: 0 20px 55px rgba(23, 37, 34, 0.1);
         }
 
         * {
@@ -38,7 +38,7 @@
             background:
                 radial-gradient(
                     circle at top right,
-                    #e9e6ff 0,
+                    #d4ede5 0,
                     transparent 35%
                 ),
                 var(--background);
@@ -220,7 +220,7 @@
 
         input:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(87, 71, 232, 0.12);
+            box-shadow: 0 0 0 4px rgba(23, 107, 91, 0.12);
         }
 
         .field-help {

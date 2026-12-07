@@ -605,7 +605,7 @@
     }
 
     .new-question {
-        border-color: #c9c2ff;
+        border-color: #9bcfbf;
     }
 
     .question-grid,
@@ -629,7 +629,7 @@
 
     select:focus {
         border-color: var(--primary);
-        box-shadow: 0 0 0 4px rgba(87, 71, 232, 0.11);
+        box-shadow: 0 0 0 4px rgba(23, 107, 91, 0.12);
     }
 
     .compact-checkbox {
@@ -647,7 +647,7 @@
         padding: 20px;
         border: 1px solid var(--border);
         border-radius: 14px;
-        background: #fafaff;
+        background: #f4f8f6;
     }
 
     .options-fieldset legend {

@@ -12,21 +12,21 @@
 
     <style>
         :root {
-            --primary: #5747e8;
-            --primary-dark: #4031bd;
-            --primary-soft: #efedff;
-            --accent: #e87924;
-            --accent-soft: #fff2e8;
+            --primary: #176B5B;
+            --primary-dark: #105446;
+            --primary-soft: #e6f4ef;
+            --accent: #D99A45;
+            --accent-soft: #FFF3D9;
             --success: #16805d;
             --success-soft: #e8f7f1;
             --danger: #b42318;
             --danger-soft: #fff0ef;
-            --background: #f6f7fc;
+            --background: #F7F6F0;
             --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
-            --shadow: 0 18px 45px rgba(31, 45, 78, 0.1);
+            --text: #25342F;
+            --muted: #53635b;
+            --border: #D7DED4;
+            --shadow: 0 18px 45px rgba(23, 37, 34, 0.08);
         }
 
         * {
@@ -39,17 +39,17 @@
             background:
                 radial-gradient(
                     circle at top right,
-                    #fff0df 0,
+                    #FFF3D9 0,
                     transparent 30%
                 ),
                 radial-gradient(
                     circle at bottom left,
-                    #ece9ff 0,
+                    #d4ede5 0,
                     transparent 32%
                 ),
                 var(--background);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
         }
 
         button,
@@ -105,14 +105,14 @@
             margin-bottom: 24px;
             padding: 28px;
             border-radius: 24px;
-            background: linear-gradient(135deg, #5747e8, #4031bd);
+            background: linear-gradient(135deg, #176B5B, #105446);
             color: #ffffff;
             box-shadow: var(--shadow);
         }
 
         .eyebrow {
             margin: 0 0 8px;
-            color: #e6e3ff;
+            color: rgba(255, 255, 255, 0.72);
             font-size: 0.8rem;
             font-weight: 900;
             letter-spacing: 0.08em;
@@ -127,7 +127,7 @@
         .hero-description {
             max-width: 680px;
             margin: 0;
-            color: #e8e5ff;
+            color: rgba(255, 255, 255, 0.82);
             line-height: 1.6;
         }
 
@@ -263,9 +263,9 @@
             min-height: 125px;
             margin: 0 0 25px;
             padding: 24px;
-            border: 2px dashed #d8d2ff;
+            border: 2px dashed #9bcfbf;
             border-radius: 18px;
-            background: #faf9ff;
+            background: #f0faf6;
             font-size: clamp(1.35rem, 3vw, 1.8rem);
             font-weight: 800;
             line-height: 1.55;
@@ -331,7 +331,7 @@
             padding: 14px 16px;
             border-radius: 14px;
             color: var(--muted);
-            background: #f6f7fa;
+            background: #f2f8f5;
             font-weight: 800;
             line-height: 1.5;
         }

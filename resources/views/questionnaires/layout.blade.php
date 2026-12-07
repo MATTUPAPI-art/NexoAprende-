@@ -14,19 +14,19 @@
 
     <style>
         :root {
-            --primary: #5747e8;
-            --primary-dark: #4031bd;
-            --primary-soft: #efedff;
-            --accent: #16865d;
-            --accent-soft: #e7f8f0;
+            --primary: #176B5B;
+            --primary-dark: #105446;
+            --primary-soft: #e6f4ef;
+            --accent: #D99A45;
+            --accent-soft: #FFF3D9;
             --danger: #b42318;
             --danger-soft: #fff1f0;
-            --background: #f5f7fc;
+            --background: #F7F6F0;
             --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
-            --shadow: 0 15px 45px rgba(31, 45, 78, 0.09);
+            --text: #25342F;
+            --muted: #53635b;
+            --border: #D7DED4;
+            --shadow: 0 15px 45px rgba(23, 37, 34, 0.08);
         }
 
         * {
@@ -40,7 +40,7 @@
             background:
                 radial-gradient(
                     circle at top right,
-                    #e9e6ff 0,
+                    #d4ede5 0,
                     transparent 32%
                 ),
                 var(--background);
@@ -272,7 +272,7 @@
         input:focus,
         textarea:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(87, 71, 232, 0.11);
+            box-shadow: 0 0 0 4px rgba(23, 107, 91, 0.12);
         }
 
         .checkbox-field {
@@ -282,7 +282,7 @@
             gap: 11px;
             border: 1px solid var(--border);
             border-radius: 12px;
-            background: #fafaff;
+            background: #f4f8f6;
         }
 
         .checkbox-field input {

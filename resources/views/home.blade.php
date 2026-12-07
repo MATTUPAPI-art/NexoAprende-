@@ -2,952 +2,966 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <meta
-        name="description"
-        content="Lúmina, plataforma web de apoyo educativo infantil y acompañamiento familiar."
-    >
-
-    <title>Lúmina | Apoyo educativo desde el hogar</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Lúmina: plataforma de apoyo educativo para niños, acompañada por sus familias y profesionales. Atención, memoria y lectura en un entorno seguro.">
+    <title>Lúmina | Apoyo educativo con amor</title>
 
     <style>
         :root {
-            --primary: #5746e8;
-            --primary-dark: #3f31b6;
-            --primary-light: #efedff;
-            --accent: #18a673;
-            --accent-light: #e7f8f1;
-            --text: #172033;
-            --muted: #64748b;
-            --background: #f7f8fc;
-            --surface: #ffffff;
-            --border: #dfe5ef;
-            --warning: #fff8e5;
-            --warning-border: #f0cf7c;
-            --shadow: 0 18px 50px rgba(26, 35, 58, 0.09);
+            --pine:         #176B5B;
+            --pine-dark:    #105446;
+            --pine-light:   #e6f4ef;
+            --forest:       #172522;
+            --forest-mid:   #1d3330;
+            --cream:        #F7F6F0;
+            --cream-dark:   #EDE8DC;
+            --amber:        #D99A45;
+            --amber-soft:   #FFF3D9;
+            --ink:          #25342F;
+            --muted:        #53635b;
+            --muted-light:  #8fa296;
+            --white:        #ffffff;
+            --border:       #D7DED4;
+            --border-soft:  #E8EDE5;
+            --shadow-sm:    0 2px 8px rgba(23,37,34,.08);
+            --shadow-md:    0 8px 28px rgba(23,37,34,.11);
+            --shadow-lg:    0 20px 56px rgba(23,37,34,.15);
+            --ease:         cubic-bezier(.25,.46,.45,.94);
+            --spring:       cubic-bezier(.34,1.56,.64,1);
+            --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 36px;
         }
 
-        * {
-            box-sizing: border-box;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
-            margin: 0;
-            color: var(--text);
-            background: var(--background);
-            font-family:
-                Inter, system-ui, -apple-system, BlinkMacSystemFont,
-                "Segoe UI", sans-serif;
+            margin: 0; background: var(--cream); color: var(--ink);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
+        h1,h2,h3,h4 { margin-top: 0; }
+        p { margin-top: 0; }
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; display: block; }
 
-        a {
-            color: inherit;
-        }
-
+        /* SKIP */
         .skip-link {
-            position: absolute;
-            top: -60px;
-            left: 18px;
-            z-index: 100;
-            padding: 10px 14px;
-            border-radius: 8px;
-            color: #ffffff;
-            background: var(--primary-dark);
+            position: absolute; top: -100px; left: 16px; z-index: 9999;
+            padding: 10px 16px; border-radius: 8px;
+            background: var(--pine); color: white; font-weight: 700;
+            transition: top .2s;
         }
+        .skip-link:focus { top: 16px; }
 
-        .skip-link:focus {
-            top: 12px;
-        }
+        /* LAYOUT */
+        .container { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 
+        /* ───── TOPBAR ───── */
         .topbar {
-            position: sticky;
-            top: 0;
-            z-index: 20;
-            border-bottom: 1px solid rgba(223, 229, 239, 0.9);
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid rgba(215,222,212,.85);
+            background: rgba(247,246,240,.92);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
         }
 
-        .nav-container,
-        .container {
-            width: min(1120px, calc(100% - 36px));
-            margin: 0 auto;
-        }
-
-        .nav-container {
-            display: flex;
-            min-height: 76px;
-            align-items: center;
-            justify-content: space-between;
-            gap: 28px;
+        .nav-wrap {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 24px; min-height: 70px;
         }
 
         .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.2rem;
-            font-weight: 900;
-            text-decoration: none;
+            display: inline-flex; align-items: center; gap: 10px;
+            font-size: 1.2rem; font-weight: 800; letter-spacing: -.04em;
+            color: var(--ink); text-decoration: none; flex-shrink: 0;
         }
-
-        .brand-icon {
-            display: grid;
-            width: 40px;
-            height: 40px;
-            place-items: center;
-            border-radius: 13px;
-            color: #ffffff;
-            background: var(--primary);
+        .brand-mark {
+            width: 36px; height: 36px; border-radius: 11px;
+            background: var(--pine); display: grid; place-items: center; color: white;
+            transition: transform .2s var(--spring);
         }
+        .brand:hover .brand-mark { transform: rotate(-6deg) scale(1.1); }
 
-        .navigation {
-            display: flex;
-            align-items: center;
-            gap: 6px;
+        .nav-links {
+            display: flex; align-items: center; gap: 2px; flex: 1; justify-content: center;
         }
-
-        .navigation a {
-            padding: 9px 11px;
-            border-radius: 10px;
-            color: var(--muted);
-            font-size: 0.94rem;
-            font-weight: 700;
-            text-decoration: none;
+        .nav-link {
+            padding: 8px 13px; border-radius: 9px;
+            color: var(--muted); font-size: .9rem; font-weight: 600;
+            transition: all .18s var(--ease);
         }
+        .nav-link:hover { color: var(--pine-dark); background: rgba(23,107,91,.09); }
 
-        .navigation a:hover,
-        .navigation a:focus-visible {
-            color: var(--primary-dark);
-            background: var(--primary-light);
+        .nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+        .btn-nav-out {
+            padding: 9px 15px; border-radius: 9px;
+            border: 1px solid var(--border); background: white;
+            color: var(--ink); font-weight: 600; font-size: .88rem;
+            transition: all .18s var(--ease);
         }
+        .btn-nav-out:hover { border-color: var(--pine); color: var(--pine-dark); }
 
-        .navigation .nav-cta {
-            padding: 11px 16px;
-            color: #ffffff;
-            background: var(--primary);
+        .btn-nav-cta {
+            padding: 10px 18px; border-radius: 10px;
+            background: var(--pine); color: white; font-weight: 700; font-size: .9rem;
+            transition: all .18s var(--ease); display: inline-flex; align-items: center; gap: 6px;
         }
+        .btn-nav-cta:hover { background: var(--pine-dark); transform: translateY(-1px); }
 
-        .navigation .nav-cta:hover,
-        .navigation .nav-cta:focus-visible {
-            color: #ffffff;
-            background: var(--primary-dark);
+        .nav-user { font-size: .88rem; font-weight: 700; color: var(--pine-dark); padding: 8px 12px; }
+
+        .nav-logout-form { margin: 0; }
+        .btn-nav-logout {
+            padding: 9px 13px; border-radius: 9px; border: 1px solid var(--border);
+            background: white; color: var(--muted); font-weight: 600; font-size: .88rem;
+            cursor: pointer; font-family: inherit; transition: all .18s;
         }
-    .navigation .user-name {
-    padding: 9px 11px;
-    color: var(--primary-dark);
-    font-size: 0.9rem;
-    font-weight: 800;
-}
+        .btn-nav-logout:hover { border-color: var(--pine); color: var(--pine-dark); }
 
-.logout-form {
-    margin: 0;
-}
-
-.logout-button {
-    padding: 10px 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    color: var(--muted);
-    background: #ffffff;
-    cursor: pointer;
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 800;
-}
-
-.logout-button:hover,
-.logout-button:focus-visible {
-    border-color: var(--primary);
-    color: var(--primary-dark);
-    background: var(--primary-light);
-}
+        /* ───── HERO ───── */
         .hero {
-            position: relative;
-            overflow: hidden;
-            padding: 82px 0 72px;
+            position: relative; overflow: hidden;
+            background: linear-gradient(145deg, var(--forest) 0%, var(--forest-mid) 55%, #0d2420 100%);
+            color: white; padding: 100px 0 110px;
+        }
+        .hero::after {
+            content: ''; position: absolute; bottom: -1px; left: 0; right: 0;
+            height: 72px;
+            background: linear-gradient(to bottom, transparent, var(--cream));
         }
 
-        .hero::before {
-            position: absolute;
-            top: -180px;
-            right: -140px;
-            width: 480px;
-            height: 480px;
-            border-radius: 50%;
-            background: #ebe8ff;
-            content: "";
-            filter: blur(2px);
+        /* Animated orbs */
+        .hero-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(72px); opacity: .28;
+            will-change: transform;
         }
+        .orb-a { width: 420px; height: 420px; background: #176B5B; top: -100px; right: -60px; animation: orb-drift-a 14s ease-in-out infinite; }
+        .orb-b { width: 280px; height: 280px; background: #2a9478; bottom: -40px; left: 12%; animation: orb-drift-b 18s ease-in-out infinite; }
+        .orb-c { width: 220px; height: 220px; background: #D99A45; top: 35%; left: -60px; opacity: .18; animation: orb-drift-c 11s ease-in-out infinite; }
+        .orb-d { width: 160px; height: 160px; background: #7de0c3; bottom: 15%; right: 30%; opacity: .15; animation: orb-drift-b 9s ease-in-out infinite reverse; }
+
+        @keyframes orb-drift-a { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(-30px,22px) scale(1.06); } 66% { transform: translate(18px,-14px) scale(.96); } }
+        @keyframes orb-drift-b { 0%,100% { transform: translate(0,0); } 50% { transform: translate(28px,-22px); } }
+        @keyframes orb-drift-c { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(22px,32px) scale(1.1); } }
+
+        /* Particles */
+        .hero-particles { position: absolute; inset: 0; pointer-events: none; }
+        .particle {
+            position: absolute; width: 5px; height: 5px; border-radius: 50%;
+            background: rgba(255,255,255,.12);
+            animation: float-p 7s ease-in-out infinite;
+        }
+        @keyframes float-p { 0%,100% { transform: translateY(0) scale(1); opacity: .12; } 50% { transform: translateY(-22px) scale(1.4); opacity: .32; } }
 
         .hero-grid {
-            position: relative;
-            display: grid;
-            grid-template-columns: 1.08fr 0.92fr;
-            gap: 58px;
-            align-items: center;
+            position: relative; z-index: 2;
+            display: grid; grid-template-columns: 1.1fr .9fr;
+            gap: 56px; align-items: center;
         }
 
-        .eyebrow {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0 0 18px;
-            padding: 7px 11px;
-            border-radius: 999px;
-            color: var(--primary-dark);
-            background: var(--primary-light);
-            font-size: 0.78rem;
-            font-weight: 900;
-            letter-spacing: 0.05em;
-        }
-
-        h1,
-        h2,
-        h3,
-        p {
-            margin-top: 0;
-        }
-
-        h1 {
-            max-width: 700px;
+        .hero-eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 13px; border-radius: 999px;
+            border: 1px solid rgba(217,154,69,.4);
+            background: rgba(217,154,69,.1); color: #f5c76d;
+            font-size: .73rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
             margin-bottom: 20px;
-            font-size: clamp(2.5rem, 6vw, 4.6rem);
-            line-height: 1.02;
-            letter-spacing: -0.045em;
+        }
+        .eyebrow-dot {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--amber);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.75); } }
+
+        .hero h1 {
+            font-size: clamp(2.6rem,5.6vw,4.5rem); font-weight: 900;
+            line-height: 1.03; letter-spacing: -.047em; margin-bottom: 22px; color: white;
+        }
+        .hero-accent { color: #7de0c3; }
+
+        .hero-desc {
+            color: rgba(255,255,255,.73); font-size: clamp(.98rem,1.7vw,1.13rem);
+            line-height: 1.73; margin-bottom: 36px; max-width: 540px;
         }
 
-        .highlight {
-            color: var(--primary);
+        .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 38px; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            min-height: 50px; padding: 13px 22px; border-radius: 13px;
+            font-weight: 750; font-size: .98rem; border: 2px solid transparent;
+            cursor: pointer; transition: all .22s var(--ease);
+        }
+        .btn-green {
+            background: var(--pine); color: white; border-color: var(--pine);
+            box-shadow: 0 4px 22px rgba(23,107,91,.4);
+        }
+        .btn-green:hover { background: #19825f; transform: translateY(-2px); box-shadow: 0 8px 32px rgba(23,107,91,.52); }
+
+        .btn-glass {
+            background: rgba(255,255,255,.1); color: white;
+            border-color: rgba(255,255,255,.24); backdrop-filter: blur(4px);
+        }
+        .btn-glass:hover { background: rgba(255,255,255,.18); transform: translateY(-2px); }
+
+        .hero-trust {
+            display: flex; align-items: center; gap: 10px;
+            color: rgba(255,255,255,.52); font-size: .84rem;
+        }
+        .trust-check {
+            width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+            background: rgba(125,224,195,.18); display: grid; place-items: center;
+            color: #7de0c3; font-size: .7rem;
         }
 
-        .hero-description {
-            max-width: 660px;
-            margin-bottom: 28px;
-            color: var(--muted);
-            font-size: clamp(1.05rem, 2vw, 1.2rem);
-            line-height: 1.7;
-        }
-
-        .hero-actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .button {
-            display: inline-flex;
-            min-height: 48px;
-            padding: 12px 19px;
-            align-items: center;
-            justify-content: center;
-            border: 2px solid transparent;
-            border-radius: 13px;
-            font-weight: 850;
-            text-decoration: none;
-        }
-
-        .button-primary {
-            color: #ffffff;
-            background: var(--primary);
-        }
-
-        .button-primary:hover,
-        .button-primary:focus-visible {
-            background: var(--primary-dark);
-        }
-
-        .button-secondary {
-            border-color: var(--border);
-            background: var(--surface);
-        }
-
-        .button-secondary:hover,
-        .button-secondary:focus-visible {
-            border-color: var(--primary);
-            color: var(--primary-dark);
-        }
-
-        .principle {
-            display: flex;
-            gap: 10px;
-            margin-top: 24px;
-            align-items: flex-start;
-            color: var(--muted);
-            font-size: 0.9rem;
-            line-height: 1.5;
-        }
-
-        .principle-mark {
-            display: grid;
-            width: 23px;
-            height: 23px;
-            flex: 0 0 23px;
-            place-items: center;
-            border-radius: 50%;
-            color: var(--accent);
-            background: var(--accent-light);
-            font-weight: 900;
-        }
+        /* ─ Preview card ─ */
+        .hero-visual { position: relative; }
 
         .preview-card {
-            position: relative;
-            padding: 24px;
-            border: 1px solid var(--border);
-            border-radius: 28px;
-            background: var(--surface);
-            box-shadow: var(--shadow);
+            position: relative; z-index: 2;
+            background: rgba(255,255,255,.07);
+            border: 1px solid rgba(255,255,255,.13); border-radius: 24px;
+            padding: 24px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 20px 64px rgba(0,0,0,.35);
+            animation: card-float 7s ease-in-out infinite;
         }
+        @keyframes card-float { 0%,100% { transform: translateY(0) rotate(.3deg); } 50% { transform: translateY(-13px) rotate(-.4deg); } }
 
-        .preview-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 22px;
+        .preview-pill {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 5px 11px; border-radius: 999px;
+            background: rgba(23,107,91,.3); border: 1px solid rgba(125,224,195,.3);
+            color: #7de0c3; font-size: .71rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+            margin-bottom: 16px;
         }
+        .preview-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #7de0c3; animation: pulse-dot 1.8s ease-in-out infinite; }
 
-        .preview-label {
-            color: var(--primary);
-            font-size: 0.78rem;
-            font-weight: 900;
+        .preview-title { font-size: 1.18rem; font-weight: 800; color: white; margin-bottom: 5px; }
+        .preview-sub { font-size: .84rem; color: rgba(255,255,255,.62); margin-bottom: 18px; }
+
+        .mem-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 20px; }
+        .mem-cell {
+            aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center;
+            font-size: 1.45rem; cursor: default; transition: transform .25s var(--spring);
         }
+        .mem-cell--hidden { background: rgba(23,107,91,.4); border: 1px solid rgba(125,224,195,.18); }
+        .mem-cell--hidden::after { content: '?'; color: rgba(255,255,255,.35); font-size: 1.1rem; font-weight: 800; }
+        .mem-cell--found { background: rgba(23,107,91,.58); border: 1px solid #7de0c3; }
+        .mem-cell--found:hover { transform: scale(1.06); }
 
-        .preview-status {
-            padding: 6px 9px;
-            border-radius: 999px;
-            color: var(--accent);
-            background: var(--accent-light);
-            font-size: 0.72rem;
-            font-weight: 900;
+        .preview-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+        .p-stat { padding: 10px 7px; border-radius: 10px; background: rgba(255,255,255,.07); text-align: center; }
+        .p-stat-l { display: block; font-size: .67rem; color: rgba(255,255,255,.48); margin-bottom: 3px; }
+        .p-stat-v { display: block; font-size: .98rem; font-weight: 800; color: white; }
+
+        /* Floating badges */
+        .float-badge {
+            position: absolute; border-radius: 999px;
+            display: flex; align-items: center; gap: 7px; padding: 8px 14px;
+            font-size: .77rem; font-weight: 700; white-space: nowrap; color: white;
+            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.14);
+            background: rgba(255,255,255,.09); box-shadow: 0 8px 26px rgba(0,0,0,.22);
         }
+        .fbadge-1 { top: -18px; right: -18px; animation: fbadge-a 5s ease-in-out infinite; }
+        .fbadge-2 { bottom: 18px; left: -26px; animation: fbadge-b 7s ease-in-out infinite; }
+        @keyframes fbadge-a { 0%,100% { transform: translateY(0) rotate(2deg); } 50% { transform: translateY(-9px) rotate(-1deg); } }
+        @keyframes fbadge-b { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(1deg); } }
 
-        .preview-card h2 {
-            margin-bottom: 8px;
-            font-size: 1.55rem;
-        }
+        /* ───── SECTIONS ───── */
+        .section { padding: 90px 0; }
+        .section--white { background: white; }
+        .section--cream { background: var(--cream); }
+        .section--dark { background: var(--forest); color: white; }
 
-        .preview-card > p {
-            color: var(--muted);
-            line-height: 1.55;
-        }
-
-        .animal-preview {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin: 22px 0;
-        }
-
-        .animal {
-            display: grid;
-            min-height: 76px;
-            place-items: center;
-            border: 2px solid var(--border);
-            border-radius: 16px;
-            background: #fbfcff;
-            font-size: 2rem;
-        }
-
-        .animal.correct {
-            border-color: var(--accent);
-            background: var(--accent-light);
-        }
-
-        .preview-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 9px;
-        }
-
-        .preview-stat {
-            padding: 12px 8px;
-            border-radius: 13px;
-            background: #f4f6fa;
-            text-align: center;
-        }
-
-        .preview-stat span {
-            display: block;
-            color: var(--muted);
-            font-size: 0.72rem;
-        }
-
-        .preview-stat strong {
-            display: block;
-            margin-top: 4px;
-            font-size: 1.1rem;
-        }
-
-        .section {
-            padding: 76px 0;
-        }
-
-        .section-white {
-            background: var(--surface);
-        }
-
-        .section-heading {
-            max-width: 690px;
-            margin-bottom: 34px;
-        }
-
-        .section-heading h2 {
-            margin-bottom: 12px;
-            font-size: clamp(2rem, 4vw, 3rem);
-            letter-spacing: -0.03em;
-        }
-
-        .section-heading p {
-            margin-bottom: 0;
-            color: var(--muted);
-            font-size: 1.05rem;
-            line-height: 1.65;
-        }
-
-        .steps,
-        .values {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-        }
-
-        .step,
-        .value-card {
-            padding: 25px;
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            background: var(--surface);
-        }
-
-        .step-number,
-        .value-icon {
-            display: grid;
-            width: 46px;
-            height: 46px;
-            margin-bottom: 20px;
-            place-items: center;
-            border-radius: 14px;
-            color: var(--primary-dark);
-            background: var(--primary-light);
-            font-weight: 900;
-        }
-
-        .step h3,
-        .value-card h3 {
-            margin-bottom: 9px;
-        }
-
-        .step p,
-        .value-card p {
-            margin-bottom: 0;
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        .activity-feature {
-            display: grid;
-            grid-template-columns: 0.9fr 1.1fr;
-            gap: 42px;
-            padding: clamp(25px, 5vw, 48px);
-            align-items: center;
-            border: 1px solid var(--border);
-            border-radius: 28px;
-            background: linear-gradient(135deg, #ffffff, #f0eeff);
-            box-shadow: var(--shadow);
-        }
-
-        .activity-symbol {
-            display: grid;
-            min-height: 290px;
-            place-items: center;
-            border-radius: 24px;
-            background: var(--primary);
-            font-size: clamp(5rem, 14vw, 9rem);
-        }
-
-        .activity-copy h2 {
+        .s-eyebrow {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 5px 12px; border-radius: 999px;
+            background: rgba(23,107,91,.1); color: var(--pine-dark);
+            font-size: .72rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
             margin-bottom: 13px;
-            font-size: clamp(2rem, 4vw, 3rem);
+        }
+        .s-eyebrow--amber { background: rgba(217,154,69,.12); color: #7a4d0a; }
+
+        .s-title {
+            font-size: clamp(1.9rem,4vw,2.9rem); font-weight: 850;
+            letter-spacing: -.036em; line-height: 1.08; margin-bottom: 13px;
+        }
+        .s-desc { max-width: 600px; color: var(--muted); font-size: 1.03rem; line-height: 1.72; }
+
+        .s-header { margin-bottom: 52px; }
+        .s-header--center { text-align: center; }
+        .s-header--center .s-eyebrow { margin: 0 auto 13px; }
+        .s-header--center .s-desc { margin: 0 auto; }
+
+        /* ───── ROLES ───── */
+        .roles-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+
+        .role-card {
+            padding: 30px; border-radius: var(--r-lg);
+            border: 1px solid var(--border-soft); background: white;
+            transition: all .25s var(--ease); position: relative; overflow: hidden;
+        }
+        .role-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+            transform: scaleX(0); transform-origin: left;
+            transition: transform .3s var(--ease);
+        }
+        .role-card--family::before { background: var(--pine); }
+        .role-card--student::before { background: #3B82F6; }
+        .role-card--pro::before { background: var(--amber); }
+
+        .role-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); }
+        .role-card:hover::before { transform: scaleX(1); }
+
+        .role-icon {
+            width: 54px; height: 54px; border-radius: 15px;
+            display: grid; place-items: center; font-size: 1.55rem; margin-bottom: 20px;
+        }
+        .role-icon--family { background: #e6f4ef; }
+        .role-icon--student { background: #EFF6FF; }
+        .role-icon--pro { background: #fff4e0; }
+
+        .role-card h3 { font-size: 1.12rem; font-weight: 800; margin-bottom: 10px; }
+        .role-card p { color: var(--muted); font-size: .91rem; line-height: 1.65; margin-bottom: 20px; }
+
+        .role-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            color: var(--pine-dark); font-weight: 700; font-size: .87rem;
+            transition: gap .2s var(--ease);
+        }
+        .role-link:hover { gap: 11px; }
+
+        /* ───── ACTIVITIES ───── */
+        .acts-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 20px; }
+
+        .act-card {
+            padding: 28px; border-radius: var(--r-lg);
+            border: 1px solid var(--border-soft); background: white;
+            transition: all .25s var(--ease);
+        }
+        .act-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); }
+
+        .act-icon {
+            width: 60px; height: 60px; border-radius: 18px;
+            display: grid; place-items: center; font-size: 1.75rem; margin-bottom: 20px;
+        }
+        .act-icon--att { background: linear-gradient(135deg,#e0f2ed,#c5e8dc); }
+        .act-icon--mem { background: linear-gradient(135deg,#fef3e2,#fce0ad); }
+        .act-icon--read { background: linear-gradient(135deg,#EEF2FF,#DDE6FF); }
+
+        .act-card h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
+        .act-card p { color: var(--muted); font-size: .9rem; line-height: 1.62; margin-bottom: 16px; }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tag {
+            padding: 4px 10px; border-radius: 999px;
+            background: var(--cream); color: var(--muted); font-size: .74rem; font-weight: 700;
+        }
+        .tag--green { background: #e6f4ef; color: var(--pine-dark); }
+
+        /* ───── FOXY SECTION ───── */
+        .foxy-wrap {
+            padding: 100px 0; overflow: hidden;
+            background: linear-gradient(140deg, var(--forest) 0%, var(--forest-mid) 100%);
+        }
+        .foxy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+
+        .foxy-visual { position: relative; display: flex; justify-content: center; align-items: center; }
+        .foxy-aura {
+            position: absolute; inset: -40px; border-radius: 50%;
+            background: radial-gradient(circle,rgba(217,154,69,.1),transparent 65%);
+            animation: aura-p 3.5s ease-in-out infinite;
+        }
+        @keyframes aura-p { 0%,100% { opacity: .5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
+
+        .foxy-char {
+            position: relative; z-index: 2;
+            animation: foxy-sway 5s ease-in-out infinite;
+        }
+        @keyframes foxy-sway { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-18px) rotate(2deg); } }
+
+        .foxy-glow {
+            width: 230px; height: 230px; border-radius: 50%;
+            background: radial-gradient(circle,rgba(217,154,69,.13),transparent 70%);
+            display: grid; place-items: center; padding: 20px;
         }
 
-        .activity-copy p {
-            color: var(--muted);
-            line-height: 1.65;
+        .foxy-content { color: white; }
+
+        .foxy-eyebrow {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 6px 13px; border-radius: 999px;
+            border: 1px solid rgba(217,154,69,.4);
+            background: rgba(217,154,69,.12); color: #f5c76d;
+            font-size: .73rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+            margin-bottom: 18px;
         }
 
-        .feature-list {
-            display: grid;
-            gap: 10px;
-            padding: 0;
-            margin: 22px 0 26px;
-            list-style: none;
+        .foxy-title {
+            font-size: clamp(2rem,4vw,3rem); font-weight: 850; letter-spacing: -.04em;
+            line-height: 1.08; margin-bottom: 18px;
         }
+        .foxy-desc { color: rgba(255,255,255,.7); font-size: 1.03rem; line-height: 1.73; margin-bottom: 28px; }
 
-        .feature-list li {
-            display: flex;
-            gap: 10px;
-            align-items: center;
+        .foxy-feats { display: grid; gap: 12px; }
+        .foxy-feat {
+            display: flex; align-items: flex-start; gap: 12px;
+            padding: 14px 16px; border-radius: 13px;
+            border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05);
         }
-
-        .feature-list li::before {
-            display: grid;
-            width: 24px;
-            height: 24px;
-            place-items: center;
-            border-radius: 50%;
-            color: var(--accent);
-            background: var(--accent-light);
-            content: "✓";
-            font-size: 0.8rem;
-            font-weight: 900;
+        .foxy-feat-ico {
+            width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+            background: rgba(217,154,69,.15); display: grid; place-items: center; font-size: 1rem;
         }
+        .foxy-feat-text strong { display: block; color: white; font-size: .9rem; margin-bottom: 2px; }
+        .foxy-feat-text span { color: rgba(255,255,255,.54); font-size: .83rem; }
 
-        .family-panel {
-            display: grid;
-            grid-template-columns: 1.05fr 0.95fr;
-            gap: 38px;
-            padding: clamp(28px, 5vw, 52px);
-            align-items: center;
-            border-radius: 28px;
-            color: #ffffff;
-            background: #172033;
+        /* ───── TRUST ───── */
+        .trust-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
+
+        .trust-card {
+            padding: 30px; border-radius: var(--r-lg); background: white;
+            border: 1px solid var(--border-soft); text-align: center;
+            transition: box-shadow .2s;
         }
+        .trust-card:hover { box-shadow: var(--shadow-md); }
 
-        .family-panel h2 {
-            margin-bottom: 13px;
-            font-size: clamp(2rem, 4vw, 3rem);
+        .trust-ico {
+            width: 64px; height: 64px; border-radius: 50%; background: #e6f4ef;
+            display: grid; place-items: center; margin: 0 auto 18px; font-size: 1.55rem;
         }
+        .trust-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 10px; }
+        .trust-card p { color: var(--muted); font-size: .9rem; line-height: 1.65; margin: 0; }
 
-        .family-panel p {
-            margin-bottom: 0;
-            color: #cbd5e1;
-            line-height: 1.7;
+        /* ───── PRO CTA ───── */
+        .pro-cta {
+            padding: clamp(36px,5vw,64px) clamp(32px,5vw,56px);
+            border-radius: var(--r-xl);
+            background: linear-gradient(135deg, var(--pine) 0%, #1d8a74 100%);
+            color: white; display: grid; grid-template-columns: 1fr auto;
+            gap: 40px; align-items: center;
+            box-shadow: 0 20px 64px rgba(23,107,91,.32);
         }
-
-        .family-points {
-            display: grid;
-            gap: 12px;
+        .pro-cta h2 {
+            font-size: clamp(1.6rem,3vw,2.4rem); font-weight: 850;
+            letter-spacing: -.03em; margin-bottom: 10px;
         }
+        .pro-cta p { color: rgba(255,255,255,.76); font-size: .98rem; line-height: 1.65; margin: 0; }
 
-        .family-point {
-            padding: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 15px;
-            background: rgba(255, 255, 255, 0.07);
+        .btn-pro {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 14px 24px; border-radius: 13px; white-space: nowrap; flex-shrink: 0;
+            background: white; color: var(--pine-dark); font-weight: 750; font-size: .95rem;
+            transition: all .2s var(--ease);
         }
+        .btn-pro:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(0,0,0,.18); }
 
-        .family-point strong {
-            display: block;
-            margin-bottom: 5px;
-        }
-
-        .family-point span {
-            color: #cbd5e1;
-            font-size: 0.92rem;
-            line-height: 1.45;
-        }
-
-        .development-note {
-            margin-top: 30px;
-            padding: 19px 21px;
-            border: 1px solid var(--warning-border);
-            border-radius: 16px;
-            color: #66501c;
-            background: var(--warning);
-            line-height: 1.6;
-        }
-
-        .final-cta {
-            padding: 74px 0;
-            text-align: center;
-        }
-
+        /* ───── FINAL CTA ───── */
+        .final-cta { padding: 100px 0; text-align: center; }
         .final-cta h2 {
-            margin-bottom: 13px;
-            font-size: clamp(2rem, 4vw, 3rem);
+            font-size: clamp(2rem,4vw,3.2rem); font-weight: 850;
+            letter-spacing: -.04em; margin-bottom: 16px;
         }
+        .final-cta p { max-width: 560px; margin: 0 auto 36px; color: var(--muted); font-size: 1.03rem; line-height: 1.7; }
+        .final-cta-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
 
-        .final-cta p {
-            max-width: 660px;
-            margin: 0 auto 25px;
-            color: var(--muted);
-            line-height: 1.65;
+        .btn-solid {
+            display: inline-flex; align-items: center; padding: 14px 26px; border-radius: 13px;
+            background: var(--pine); color: white; font-weight: 750; font-size: 1rem;
+            transition: all .2s var(--ease);
+            box-shadow: 0 4px 18px rgba(23,107,91,.32);
         }
+        .btn-solid:hover { background: var(--pine-dark); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(23,107,91,.44); }
 
-        footer {
-            padding: 28px 0;
-            border-top: 1px solid var(--border);
-            background: var(--surface);
+        .btn-outline {
+            display: inline-flex; align-items: center; padding: 14px 26px; border-radius: 13px;
+            border: 2px solid var(--border); background: white; color: var(--ink);
+            font-weight: 700; font-size: 1rem; transition: all .2s var(--ease);
         }
+        .btn-outline:hover { border-color: var(--pine); color: var(--pine-dark); transform: translateY(-2px); }
 
-        .footer-content {
-            display: flex;
-            justify-content: space-between;
-            gap: 20px;
-            color: var(--muted);
-            font-size: 0.9rem;
+        /* ───── FOOTER ───── */
+        footer { border-top: 1px solid var(--border); background: white; padding: 32px 0; }
+        .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+        .footer-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); letter-spacing: -.03em; }
+        .footer-mark {
+            width: 30px; height: 30px; border-radius: 9px;
+            background: var(--pine); display: grid; place-items: center; color: white; font-size: .75rem;
         }
+        .footer-links { display: flex; gap: 20px; }
+        .footer-links a { color: var(--muted); font-size: .88rem; transition: color .15s; }
+        .footer-links a:hover { color: var(--pine-dark); }
+        .footer-copy { color: var(--muted-light); font-size: .83rem; }
 
-        a:focus-visible,
-        button:focus-visible {
-            outline: 4px solid #c7d2fe;
-            outline-offset: 3px;
+        /* ───── RESPONSIVE ───── */
+        @media (max-width: 1000px) {
+            .hero-grid { grid-template-columns: 1fr; gap: 50px; }
+            .hero { padding: 72px 0 90px; }
+            .foxy-grid { grid-template-columns: 1fr; gap: 50px; }
+            .foxy-visual { order: -1; }
         }
-
         @media (max-width: 860px) {
-            .navigation a:not(.nav-cta) {
-                display: none;
-            }
-
-            .hero {
-                padding-top: 54px;
-            }
-
-            .hero-grid,
-            .activity-feature,
-            .family-panel {
-                grid-template-columns: 1fr;
-            }
-
-            .hero-grid {
-                gap: 38px;
-            }
-
-            .steps,
-            .values {
-                grid-template-columns: 1fr;
-            }
-
-            .activity-symbol {
-                min-height: 220px;
-            }
+            .roles-grid, .acts-grid, .trust-grid { grid-template-columns: 1fr; }
+            .pro-cta { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 680px) {
+            .nav-links { display: none; }
+            .section { padding: 60px 0; }
+            .foxy-wrap { padding: 70px 0; }
+        }
+        @media (max-width: 480px) {
+            .hero-actions, .final-cta-actions { flex-direction: column; align-items: stretch; }
+            .btn, .btn-solid, .btn-outline { width: 100%; justify-content: center; }
+            .hero { padding: 56px 0 80px; }
         }
 
-        @media (max-width: 520px) {
-            .nav-container,
-            .container {
-                width: min(100% - 24px, 1120px);
-            }
-
-            .brand-icon {
-                width: 36px;
-                height: 36px;
-            }
-
-            .navigation .nav-cta {
-                padding: 9px 11px;
-                font-size: 0.84rem;
-            }
-
-            .hero-actions {
-                display: grid;
-            }
-
-            .button {
-                width: 100%;
-            }
-
-            .animal-preview {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .footer-content {
-                flex-direction: column;
-            }
+        /* ───── FOCUS ───── */
+        a:focus-visible, button:focus-visible {
+            outline: 3px solid var(--pine); outline-offset: 3px; border-radius: 6px;
         }
 
+        /* ───── REDUCED MOTION ───── */
         @media (prefers-reduced-motion: reduce) {
-            html {
-                scroll-behavior: auto;
-            }
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
         }
+
+        /* ───── SCROLL FADE IN ───── */
+        .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+        .reveal.in-view { opacity: 1; transform: none; }
+        .reveal-delay-1 { transition-delay: .1s; }
+        .reveal-delay-2 { transition-delay: .2s; }
+        .reveal-delay-3 { transition-delay: .3s; }
     </style>
 </head>
 
 <body>
-    <a class="skip-link" href="#contenido">
-        Saltar al contenido principal
-    </a>
+<a class="skip-link" href="#contenido">Saltar al contenido principal</a>
 
-    <header class="topbar">
-        <div class="nav-container">
+<!-- ══════════ TOPBAR ══════════ -->
+<header class="topbar">
+    <div class="container">
+        <div class="nav-wrap">
             <a class="brand" href="{{ route('inicio') }}">
-                <span class="brand-icon" aria-hidden="true">✦</span>
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                        <circle cx="9" cy="5" r="3" fill="white" opacity=".95"/>
+                        <path d="M3 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".8"/>
+                    </svg>
+                </span>
                 <span>Lúmina</span>
             </a>
 
-            <nav class="navigation" aria-label="Navegación principal">
-    <a href="#como-funciona">Cómo funciona</a>
-    <a href="#actividad">Actividad</a>
-    <a href="#familias">Para familias</a>
+            <nav class="nav-links" aria-label="Navegación principal">
+                <a class="nav-link" href="#como-funciona">Cómo funciona</a>
+                <a class="nav-link" href="#actividades">Actividades</a>
+                <a class="nav-link" href="#foxy">Foxy</a>
+                <a class="nav-link" href="#profesionales">Profesionales</a>
+            </nav>
 
-    @guest
-        <a href="{{ route('login') }}">
-            Iniciar sesión
-        </a>
+            <div class="nav-actions">
+                @guest
+                    <a class="btn-nav-out" href="{{ route('login') }}">Iniciar sesión</a>
+                    <a class="btn-nav-cta" href="{{ route('register') }}">
+                        Crear cuenta
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    </a>
+                @endguest
 
-        <a
-            class="nav-cta"
-            href="{{ route('register') }}"
-        >
-            Crear cuenta
-        </a>
-    @endguest
-
-    @auth
-        <span class="user-name">
-            Hola, {{ auth()->user()->name }}
-        </span>
-
-       <a
-    class="nav-cta"
-    href="{{ route('dashboard') }}"
->
-    Mi panel
-</a>
-
-        <form
-            class="logout-form"
-            method="POST"
-            action="{{ route('logout') }}"
-        >
-            @csrf
-
-            <button class="logout-button" type="submit">
-                Cerrar sesión
-            </button>
-        </form>
-    @endauth
-</nav>
+                @auth
+                    <span class="nav-user">Hola, {{ auth()->user()->name }}</span>
+                    <a class="btn-nav-cta" href="{{ route('dashboard') }}">Mi panel</a>
+                    <form class="nav-logout-form" method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="btn-nav-logout" type="submit">Salir</button>
+                    </form>
+                @endauth
+            </div>
         </div>
-    </header>
+    </div>
+</header>
 
-    <main id="contenido">
-        <section class="hero">
-            <div class="container hero-grid">
-                <div>
-                    <p class="eyebrow">
-                        <span aria-hidden="true">●</span>
-                        APOYO EDUCATIVO DESDE EL HOGAR
-                    </p>
+<main id="contenido">
 
-                    <h1>
-                        Aprender paso a paso,
-                        <span class="highlight">acompañados en casa.</span>
-                    </h1>
+<!-- ══════════ HERO ══════════ -->
+<section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+        <div class="orb orb-a"></div>
+        <div class="orb orb-b"></div>
+        <div class="orb orb-c"></div>
+        <div class="orb orb-d"></div>
+        <div class="hero-particles">
+            <span class="particle" style="left:14%;top:22%;animation-delay:0s"></span>
+            <span class="particle" style="left:26%;top:62%;animation-delay:1.3s"></span>
+            <span class="particle" style="left:42%;top:35%;animation-delay:.7s"></span>
+            <span class="particle" style="left:63%;top:72%;animation-delay:2.1s"></span>
+            <span class="particle" style="left:78%;top:28%;animation-delay:.4s"></span>
+            <span class="particle" style="left:52%;top:17%;animation-delay:1.7s"></span>
+            <span class="particle" style="left:88%;top:55%;animation-delay:.9s"></span>
+        </div>
+    </div>
 
-                    <p class="hero-description">
-                        Lúmina reúne actividades breves y resultados
-                        comprensibles para facilitar el acompañamiento de
-                        niños en edad escolar por parte de sus familias.
-                    </p>
-
-                    <div class="hero-actions">
-                        <a
-                            class="button button-primary"
-                            href="{{ auth()->check() ? route('dashboard') : route('register') }}"
-                        >
-                            Probar actividad de atención
-                        </a>
-
-                        <a
-                            class="button button-secondary"
-                            href="#como-funciona"
-                        >
-                            Conocer la propuesta
-                        </a>
-                    </div>
-
-                    <p class="principle">
-                        <span class="principle-mark" aria-hidden="true">✓</span>
-                        <span>
-                            La plataforma brinda apoyo educativo. No realiza
-                            diagnósticos ni sustituye la orientación profesional.
-                        </span>
-                    </p>
+    <div class="container">
+        <div class="hero-grid">
+            <!-- Copy -->
+            <div>
+                <div class="hero-eyebrow">
+                    <span class="eyebrow-dot" aria-hidden="true"></span>
+                    Plataforma educativa activa
                 </div>
 
-                <aside class="preview-card" aria-label="Vista previa de actividad">
-                    <div class="preview-top">
-                        <span class="preview-label">ATENCIÓN VISUAL</span>
-                        <span class="preview-status">ACTIVIDAD DISPONIBLE</span>
+                <h1>
+                    Aprender juntos,<br>
+                    <span class="hero-accent">crecer con confianza.</span>
+                </h1>
+
+                <p class="hero-desc">
+                    Lúmina conecta niños, familias y profesionales en un entorno
+                    de acompañamiento educativo personalizado, respetuoso y seguro.
+                    Atención, memoria y lectura en un solo lugar.
+                </p>
+
+                <div class="hero-actions">
+                    <a class="btn btn-green" href="{{ auth()->check() ? route('dashboard') : route('register') }}">
+                        Comenzar gratis
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    </a>
+                    <a class="btn btn-glass" href="#como-funciona">
+                        Ver cómo funciona
+                    </a>
+                </div>
+
+                <div class="hero-trust">
+                    <span class="trust-check" aria-hidden="true">✓</span>
+                    <span>Apoyo educativo, no diagnóstico. Tu privacidad siempre protegida.</span>
+                </div>
+            </div>
+
+            <!-- Preview card -->
+            <div class="hero-visual" aria-label="Vista previa: juego de memoria">
+                <span class="float-badge fbadge-1">
+                    <span aria-hidden="true">🧠</span> Memoria visual activa
+                </span>
+
+                <div class="preview-card">
+                    <div class="preview-pill">
+                        <span class="preview-pill-dot" aria-hidden="true"></span>
+                        Juego de Memoria
                     </div>
 
-                    <h2>Encuentra todos los perros</h2>
-                    <p>Observa con calma y selecciona los elementos correctos.</p>
+                    <p class="preview-title">Encuentra las parejas</p>
+                    <p class="preview-sub">Observa, recuerda y empareja. ¡Vas bien!</p>
 
-                    <div class="animal-preview" aria-hidden="true">
-                        <span class="animal correct">🐶</span>
-                        <span class="animal">🐱</span>
-                        <span class="animal correct">🐶</span>
-                        <span class="animal">🐼</span>
+                    <div class="mem-grid" aria-hidden="true">
+                        <div class="mem-cell mem-cell--found">🦊</div>
+                        <div class="mem-cell mem-cell--hidden"></div>
+                        <div class="mem-cell mem-cell--found">🦊</div>
+                        <div class="mem-cell mem-cell--hidden"></div>
+                        <div class="mem-cell mem-cell--found">🐸</div>
+                        <div class="mem-cell mem-cell--hidden"></div>
+                        <div class="mem-cell mem-cell--found">🐸</div>
+                        <div class="mem-cell mem-cell--hidden"></div>
                     </div>
 
                     <div class="preview-stats">
-                        <div class="preview-stat">
-                            <span>Encontrados</span>
-                            <strong>2 / 4</strong>
-                        </div>
-
-                        <div class="preview-stat">
-                            <span>Errores</span>
-                            <strong>1</strong>
-                        </div>
-
-                        <div class="preview-stat">
-                            <span>Tiempo</span>
-                            <strong>12 s</strong>
-                        </div>
-                    </div>
-                </aside>
-            </div>
-        </section>
-
-        <section id="como-funciona" class="section section-white">
-            <div class="container">
-                <div class="section-heading">
-                    <p class="eyebrow">UNA EXPERIENCIA SENCILLA</p>
-                    <h2>¿Cómo funcionará Lúmina?</h2>
-                    <p>
-                        El desarrollo será progresivo. El objetivo es que cada
-                        función tenga una utilidad clara para el niño y su tutor.
-                    </p>
-                </div>
-
-                <div class="steps">
-                    <article class="step">
-                        <span class="step-number">1</span>
-                        <h3>El tutor acompaña</h3>
-                        <p>
-                            El tutor administrará el acceso y seleccionará un
-                            perfil infantil sin exponer datos innecesarios.
-                        </p>
-                    </article>
-
-                    <article class="step">
-                        <span class="step-number">2</span>
-                        <h3>El niño practica</h3>
-                        <p>
-                            Realiza actividades breves, con instrucciones claras
-                            y retroalimentación respetuosa.
-                        </p>
-                    </article>
-
-                    <article class="step">
-                        <span class="step-number">3</span>
-                        <h3>La familia revisa</h3>
-                        <p>
-                            Consulta aciertos, errores, intentos y duración sin
-                            convertir esos resultados en etiquetas clínicas.
-                        </p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section id="actividad" class="section">
-            <div class="container">
-                <div class="activity-feature">
-                    <div class="activity-symbol" aria-hidden="true">🎯</div>
-
-                    <div class="activity-copy">
-                        <p class="eyebrow">ACTIVIDAD DISPONIBLE</p>
-                        <h2>Actividad de atención visual</h2>
-                        <p>
-                            La primera actividad permite encontrar cuatro perros
-                            entre diferentes animales. Al finalizar, el sistema
-                            guarda indicadores descriptivos en PostgreSQL.
-                        </p>
-
-                        <ul class="feature-list">
-                            <li>Registro de aciertos y errores.</li>
-                            <li>Medición de duración e intentos.</li>
-                            <li>Mensajes motivadores sin competencia.</li>
-                            <li>Historial descriptivo de las sesiones.</li>
-                        </ul>
-
-                        <a
-                            class="button button-primary"
-                            href="{{ auth()->check() ? route('dashboard') : route('register') }}"
-                        >
-                            Iniciar actividad
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="familias" class="section section-white">
-            <div class="container">
-                <div class="family-panel">
-                    <div>
-                        <p class="eyebrow">PARA LAS FAMILIAS</p>
-                        <h2>Acompañar sin etiquetar</h2>
-                        <p>
-                            Los resultados describen únicamente lo sucedido
-                            durante una actividad. No se mostrarán porcentajes de
-                            TDAH, dislexia ni otras condiciones.
-                        </p>
-                    </div>
-
-                    <div class="family-points">
-                        <div class="family-point">
-                            <strong>Información comprensible</strong>
-                            <span>Resultados concretos y fáciles de interpretar.</span>
-                        </div>
-
-                        <div class="family-point">
-                            <strong>Privacidad desde el diseño</strong>
-                            <span>Solo se solicitarán los datos realmente necesarios.</span>
-                        </div>
-
-                        <div class="family-point">
-                            <strong>Orientación responsable</strong>
-                            <span>Se recomendará apoyo profesional cuando corresponda.</span>
-                        </div>
+                        <div class="p-stat"><span class="p-stat-l">Parejas</span><span class="p-stat-v">4 / 8</span></div>
+                        <div class="p-stat"><span class="p-stat-l">Intentos</span><span class="p-stat-v">7</span></div>
+                        <div class="p-stat"><span class="p-stat-l">Tiempo</span><span class="p-stat-v">28 s</span></div>
                     </div>
                 </div>
 
-                <aside class="development-note">
-                    <strong>Empieza con atención visual:</strong>
-                    realiza la actividad, guarda el resultado y consulta el
-                    historial de las sesiones completadas.
-                </aside>
+                <span class="float-badge fbadge-2">
+                    <span aria-hidden="true">⭐</span> ¡Excelente ritmo!
+                </span>
             </div>
-        </section>
+        </div>
+    </div>
+</section>
 
-        <section class="final-cta">
-            <div class="container">
-                <h2>Comienza a aprender con Lúmina</h2>
-                <p>
-                    Prueba la primera actividad y revisa cómo la plataforma
-                    registra el desempeño de una sesión de forma descriptiva.
+<!-- ══════════ COMO FUNCIONA ══════════ -->
+<section id="como-funciona" class="section section--white">
+    <div class="container">
+        <div class="s-header s-header--center reveal">
+            <div class="s-eyebrow">Una plataforma, tres roles</div>
+            <h2 class="s-title">Lúmina para cada persona</h2>
+            <p class="s-desc">Cada participante tiene su propio espacio pensado para sus necesidades y responsabilidades específicas.</p>
+        </div>
+
+        <div class="roles-grid">
+            <article class="role-card role-card--family reveal reveal-delay-1">
+                <div class="role-icon role-icon--family" aria-hidden="true">🏠</div>
+                <h3>Para tutores y familias</h3>
+                <p>Administra perfiles infantiles, selecciona actividades y revisa el progreso descriptivo de cada niño. Todo sin jerga técnica.</p>
+                <a class="role-link" href="{{ route('register') }}">
+                    Crear cuenta familiar
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </a>
+            </article>
+
+            <article class="role-card role-card--student reveal reveal-delay-2">
+                <div class="role-icon role-icon--student" aria-hidden="true">🌟</div>
+                <h3>Para estudiantes</h3>
+                <p>Tres experiencias según la edad: exploradores (5–8 años), aventureros (9–13) y desafíos personales (14–18). Con Foxy de guía.</p>
+                <span class="role-link" role="text">
+                    Acceso desde el perfil familiar
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </span>
+            </article>
+
+            <article class="role-card role-card--pro reveal reveal-delay-3">
+                <div class="role-icon role-icon--pro" aria-hidden="true">📋</div>
+                <h3>Para profesionales</h3>
+                <p>Accede al progreso de familias que te autorizan, crea cuestionarios personalizados y acompaña el desarrollo educativo.</p>
+                <a class="role-link" href="{{ route('professional.register') }}">
+                    Registro profesional
+                    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                </a>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ ACTIVIDADES ══════════ -->
+<section id="actividades" class="section section--cream">
+    <div class="container">
+        <div class="s-header reveal">
+            <div class="s-eyebrow">Actividades incluidas</div>
+            <h2 class="s-title">Tres áreas educativas, 150 niveles</h2>
+            <p class="s-desc">Actividades diseñadas para acompañar el aprendizaje con retroalimentación inmediata, sin presión y respetando cada ritmo individual.</p>
+        </div>
+
+        <div class="acts-grid">
+            <article class="act-card reveal reveal-delay-1">
+                <div class="act-icon act-icon--att" aria-hidden="true">🎯</div>
+                <h3>Atención visual</h3>
+                <p>Ejercicios para identificar elementos en contextos visuales variados. Entrena la concentración de forma entretenida y progresiva.</p>
+                <div class="tags">
+                    <span class="tag tag--green">50 niveles</span>
+                    <span class="tag">5–18 años</span>
+                    <span class="tag">3 variantes por etapa</span>
+                </div>
+            </article>
+
+            <article class="act-card reveal reveal-delay-2">
+                <div class="act-icon act-icon--mem" aria-hidden="true">🧠</div>
+                <h3>Memoria visual</h3>
+                <p>Cartas por parejas con dificultad progresiva. Registra el tiempo, intentos y aciertos para un seguimiento descriptivo y honesto.</p>
+                <div class="tags">
+                    <span class="tag tag--green">50 niveles</span>
+                    <span class="tag">5–18 años</span>
+                    <span class="tag">3 variantes por etapa</span>
+                </div>
+            </article>
+
+            <article class="act-card reveal reveal-delay-3">
+                <div class="act-icon act-icon--read" aria-hidden="true">📖</div>
+                <h3>Comprensión lectora</h3>
+                <p>Cuestionarios contextualizados con preguntas de selección múltiple, verdadero/falso, completar respuestas y más tipos.</p>
+                <div class="tags">
+                    <span class="tag tag--green">50 niveles</span>
+                    <span class="tag">5–18 años</span>
+                    <span class="tag">3 variantes por etapa</span>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ FOXY ══════════ -->
+<section id="foxy" class="foxy-wrap">
+    <div class="container">
+        <div class="foxy-grid">
+            <!-- Character -->
+            <div class="foxy-visual" aria-hidden="true">
+                <div class="foxy-aura"></div>
+                <div class="foxy-char">
+                    <div class="foxy-glow">
+                        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" width="186" height="186" role="img" aria-label="Foxy, la mascota de Lúmina">
+                            <!-- Ears -->
+                            <polygon points="38,72 16,18 68,56" fill="#E8742A"/>
+                            <polygon points="41,66 25,25 63,55" fill="#D99A45"/>
+                            <polygon points="162,72 184,18 132,56" fill="#E8742A"/>
+                            <polygon points="159,66 175,25 137,55" fill="#D99A45"/>
+                            <!-- Main face -->
+                            <ellipse cx="100" cy="118" rx="70" ry="66" fill="#E8742A"/>
+                            <!-- White snout area -->
+                            <ellipse cx="100" cy="132" rx="52" ry="46" fill="#FFF3E0"/>
+                            <!-- Eyes -->
+                            <circle cx="77" cy="106" r="13" fill="#2C1810"/>
+                            <circle cx="123" cy="106" r="13" fill="#2C1810"/>
+                            <!-- Eye shine -->
+                            <circle cx="81" cy="101" r="4.5" fill="white"/>
+                            <circle cx="127" cy="101" r="4.5" fill="white"/>
+                            <!-- Inner eye shine -->
+                            <circle cx="83" cy="103" r="2" fill="white" opacity=".6"/>
+                            <circle cx="129" cy="103" r="2" fill="white" opacity=".6"/>
+                            <!-- Nose -->
+                            <ellipse cx="100" cy="130" rx="10" ry="7" fill="#2C1810"/>
+                            <!-- Smile -->
+                            <path d="M84 144 Q100 157 116 144" stroke="#2C1810" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                            <!-- Cheek blush -->
+                            <circle cx="66" cy="128" r="11" fill="#E8742A" opacity=".35"/>
+                            <circle cx="134" cy="128" r="11" fill="#E8742A" opacity=".35"/>
+                            <!-- Tail peek -->
+                            <path d="M158,168 Q194,148 190,186 Q174,202 158,188 Z" fill="#E8742A"/>
+                            <path d="M162,174 Q186,158 184,184 Q172,196 162,184 Z" fill="#D99A45"/>
+                            <!-- Collar/scarf hint -->
+                            <ellipse cx="100" cy="175" rx="38" ry="12" fill="#176B5B" opacity=".7"/>
+                            <path d="M68,172 Q100,183 132,172" fill="none" stroke="#D99A45" stroke-width="2.5" opacity=".8"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="foxy-content">
+                <div class="foxy-eyebrow">
+                    <span>🦊</span>
+                    Mascota de Lúmina
+                </div>
+
+                <h2 class="foxy-title">
+                    Conoce a Foxy,<br>tu guía de aprendizaje
+                </h2>
+
+                <p class="foxy-desc">
+                    Foxy acompaña a niños y familias con mensajes motivadores, pistas amigables
+                    y orientación cuando la necesitas. Siempre presente, nunca intrusivo ni agobiante.
                 </p>
 
-                <a
-                    class="button button-primary"
-                    href="{{ auth()->check() ? route('dashboard') : route('register') }}"
-                >
-                    Probar ahora
-                </a>
+                <div class="foxy-feats">
+                    <div class="foxy-feat">
+                        <div class="foxy-feat-ico" aria-hidden="true">💬</div>
+                        <div class="foxy-feat-text">
+                            <strong>Mensajes personalizados por edad</strong>
+                            <span>Diferentes para exploradores, aventureros y desafiantes</span>
+                        </div>
+                    </div>
+                    <div class="foxy-feat">
+                        <div class="foxy-feat-ico" aria-hidden="true">💡</div>
+                        <div class="foxy-feat-text">
+                            <strong>Pistas cuando se necesitan</strong>
+                            <span>Nunca penaliza, siempre motiva con gentileza y respeto</span>
+                        </div>
+                    </div>
+                    <div class="foxy-feat">
+                        <div class="foxy-feat-ico" aria-hidden="true">🔒</div>
+                        <div class="foxy-feat-text">
+                            <strong>Guía orientada para adultos</strong>
+                            <span>Usa IA local mediante Ollama. Sin envío de datos personales.</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </section>
-    </main>
-
-    <footer>
-        <div class="container footer-content">
-            <strong>Lúmina</strong>
-            <span>Aprendizaje, acompañamiento y progreso</span>
         </div>
-    </footer>
+    </div>
+</section>
+
+<!-- ══════════ CONFIANZA ══════════ -->
+<section class="section section--white">
+    <div class="container">
+        <div class="s-header s-header--center reveal">
+            <div class="s-eyebrow">Nuestra responsabilidad</div>
+            <h2 class="s-title">Diseñado para la confianza</h2>
+            <p class="s-desc">Lúmina ofrece acompañamiento educativo y seguimiento descriptivo. No reemplaza la orientación de profesionales calificados.</p>
+        </div>
+
+        <div class="trust-grid">
+            <div class="trust-card reveal reveal-delay-1">
+                <div class="trust-ico" aria-hidden="true">🛡️</div>
+                <h3>Privacidad desde el diseño</h3>
+                <p>Solo recopilamos lo necesario. Los datos de menores están protegidos y el tutor controla cada acceso profesional.</p>
+            </div>
+            <div class="trust-card reveal reveal-delay-2">
+                <div class="trust-ico" aria-hidden="true">📊</div>
+                <h3>Resultados descriptivos</h3>
+                <p>Presentamos hechos observables: aciertos, tiempo, intentos. Sin porcentajes de condiciones ni etiquetas clínicas.</p>
+            </div>
+            <div class="trust-card reveal reveal-delay-3">
+                <div class="trust-ico" aria-hidden="true">🧒</div>
+                <h3>Pensado para niños con TDAH</h3>
+                <p>Interfaz clara, motivadora y sin saturación visual. Jerarquía fuerte, instrucciones breves y retroalimentación inmediata.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ PRO CTA ══════════ -->
+<section id="profesionales" class="section section--cream">
+    <div class="container reveal">
+        <div class="pro-cta">
+            <div>
+                <h2>¿Eres profesional de la salud o educación?</h2>
+                <p>
+                    Accede a herramientas de seguimiento educativo, crea cuestionarios personalizados
+                    y acompaña a las familias que te autoricen. Verificación profesional incluida.
+                </p>
+            </div>
+            <a class="btn-pro" href="{{ route('professional.register') }}">
+                Registrarse como profesional
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- ══════════ FINAL CTA ══════════ -->
+<section class="final-cta section--cream">
+    <div class="container reveal">
+        <div class="s-eyebrow" style="display:inline-flex;margin:0 auto 14px;">Comienza hoy</div>
+        <h2>Lúmina está listo para tu familia</h2>
+        <p>
+            Crea una cuenta familiar, agrega el perfil de tu hijo y empieza las
+            primeras actividades educativas en minutos. Es gratis.
+        </p>
+        <div class="final-cta-actions">
+            <a class="btn-solid" href="{{ auth()->check() ? route('dashboard') : route('register') }}">
+                Crear cuenta gratis
+            </a>
+            <a class="btn-outline" href="{{ route('login') }}">
+                Ya tengo una cuenta
+            </a>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer>
+    <div class="container">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <span class="footer-mark" aria-hidden="true">✦</span>
+                <span>Lúmina</span>
+            </div>
+
+            <div class="footer-links">
+                <a href="{{ route('inicio') }}">Inicio</a>
+                <a href="{{ route('login') }}">Iniciar sesión</a>
+                <a href="{{ route('register') }}">Crear cuenta</a>
+                <a href="{{ route('professional.register') }}">Profesionales</a>
+                @auth
+                    <a href="{{ route('dashboard') }}">Mi panel</a>
+                @endauth
+            </div>
+
+            <span class="footer-copy">Apoyo educativo, acompañamiento y progreso</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const io = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+            if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); }
+        });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+</script>
 </body>
 </html>

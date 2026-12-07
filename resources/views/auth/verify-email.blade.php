@@ -10,7 +10,7 @@
 
     <title>Verifica tu correo | Lúmina</title>
 
-    @vite('resources/js/password-visibility.js')
+    @vite(['resources/css/auth-controls.css', 'resources/js/password-visibility.js'])
 </head>
 
 <body class="lumina-auth">

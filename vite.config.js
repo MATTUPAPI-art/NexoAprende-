@@ -7,6 +7,7 @@ export default defineConfig({
         laravel({
             input: [
     'resources/css/app.css',
+    'resources/css/auth-controls.css',
     'resources/js/app.js',
     'resources/css/questionnaire-builder.css',
     'resources/js/questionnaire-builder.js',

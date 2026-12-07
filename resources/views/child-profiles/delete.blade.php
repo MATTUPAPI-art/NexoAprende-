@@ -15,11 +15,11 @@
             --danger: #b42318;
             --danger-dark: #8a1711;
             --danger-soft: #fff1f0;
-            --background: #f5f7fc;
+            --background: #F7F6F0;
             --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
+            --text: #25342F;
+            --muted: #53635b;
+            --border: #D7DED4;
         }
 
         * {
@@ -31,7 +31,7 @@
             margin: 0;
             background: var(--background);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
         }
 
         .container {

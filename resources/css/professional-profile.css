@@ -23,8 +23,8 @@
     margin: .4rem 0 .85rem;
     padding: .4rem .7rem;
     border-radius: .5rem;
-    background: #f1edff;
-    color: #3b2d82;
+    background: #e6f4ef;
+    color: #105446;
     font-weight: 650;
 }
 .profile-verification[data-verified="true"] { background: #e7f8f0; color: #146249; }
@@ -32,7 +32,7 @@
 .profile-fields :focus-visible,
 [data-public-id-copy] :focus-visible,
 .professional-profile :is(a, button):focus-visible {
-    outline: 3px solid #4031bd;
+    outline: 3px solid rgba(23, 107, 91, 0.55);
     outline-offset: 3px;
 }
 @media (min-width: 680px) {

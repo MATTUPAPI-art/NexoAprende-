@@ -14,20 +14,20 @@
 
     <style>
         :root {
-            --primary: #5747e8;
-            --primary-dark: #4031bd;
-            --primary-soft: #efedff;
-            --background: #f5f7fc;
+            --primary: #176B5B;
+            --primary-dark: #105446;
+            --primary-soft: #e6f4ef;
+            --background: #F7F6F0;
             --surface: #ffffff;
-            --text: #182235;
-            --muted: #68758a;
-            --border: #dfe5ef;
+            --text: #25342F;
+            --muted: #53635b;
+            --border: #D7DED4;
             --success: #198754;
             --success-soft: #effbf4;
             --warning: #6b541f;
             --warning-soft: #fff9e9;
             --shadow:
-                0 8px 24px rgba(31, 45, 78, 0.06);
+                0 8px 24px rgba(23, 37, 34, 0.06);
         }
 
         * {
@@ -38,7 +38,7 @@
             margin: 0;
             background: var(--background);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: Inter, system-ui, -apple-system, sans-serif;
         }
 
         .container {
@@ -162,6 +162,8 @@
             background: var(--primary-soft);
             font-size: 0.76rem;
             font-weight: 900;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
         }
 
         .insight-card--positive .insight-label {
@@ -233,7 +235,7 @@
         .activity-metrics div {
             padding: 10px;
             border-radius: 11px;
-            background: #f7f8fc;
+            background: #f2f8f5;
         }
 
         .activity-metrics dt {
@@ -288,17 +290,17 @@
         }
 
         th {
-            background: #f0f2ff;
-            color: #3f4960;
+            background: #eef5f2;
+            color: #2d453e;
             font-size: 0.85rem;
         }
 
         td {
-            color: #354056;
+            color: #354040;
         }
 
         tbody tr:hover {
-            background: #fafaff;
+            background: #f4faf7;
         }
 
         tbody tr:last-child td {

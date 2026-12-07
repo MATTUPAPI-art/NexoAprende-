@@ -1,12 +1,12 @@
 :root {
-    --primary: #5747e8;
-    --primary-dark: #4031bd;
-    --primary-soft: #efedff;
-    --background: #f2f1f9;
+    --primary: #176B5B;
+    --primary-dark: #105446;
+    --primary-soft: #e6f4ef;
+    --background: #F7F6F0;
     --surface: #ffffff;
-    --text: #182235;
-    --muted: #68758a;
-    --border: #dfe3ec;
+    --text: #25342F;
+    --muted: #53635b;
+    --border: #D7DED4;
     --success: #116849;
 }
 
@@ -50,7 +50,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid #a79bf9;
+    outline: 3px solid rgba(23, 107, 91, 0.55);
     outline-offset: 3px;
 }
 
@@ -373,7 +373,7 @@ textarea:focus-visible {
 
 .question-card.is-selected {
     border-left-color: var(--primary);
-    box-shadow: 0 4px 20px rgba(87, 71, 232, .09);
+    box-shadow: 0 4px 20px rgba(23, 107, 91, 0.1);
 }
 
 .drag-handle {
@@ -694,7 +694,7 @@ textarea:focus-visible {
 .add-question-button {
     width: 100%;
     min-height: 55px;
-    border: 2px dashed #c4bdf7;
+    border: 2px dashed #9bcfbf;
     border-radius: 11px;
     background: transparent;
     color: var(--primary);
@@ -831,13 +831,13 @@ textarea:focus-visible {
     }
 }
 .question-text:not([readonly]):hover {
-    background: #f1effc;
+    background: #eef5f2;
 }
 
 .question-text:focus {
     outline: none;
     border-bottom-color: var(--primary);
-    background: #f5f3ff;
+    background: #f0faf6;
 }
 
 .question-text[aria-invalid="true"] {
@@ -872,7 +872,7 @@ textarea:focus-visible {
 }
 
 .builder-select:focus {
-    outline: 2px solid #c4bdf7;
+    outline: 2px solid rgba(23, 107, 91, 0.4);
     border-color: var(--primary);
 }
 
@@ -921,7 +921,7 @@ textarea:focus-visible {
 .builder-option-input:focus-visible,
 .builder-select:focus-visible,
 .required-switch input:focus-visible {
-    outline: 2px solid var(--primary-dark);
+    outline: 2px solid rgba(23, 107, 91, 0.55);
     outline-offset: 2px;
 }
 
