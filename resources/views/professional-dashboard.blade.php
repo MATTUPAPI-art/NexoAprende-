@@ -419,6 +419,7 @@
 
             <section class="card">
                 <h2>Perfiles infantiles autorizados</h2>
+                <p><a href="{{ route('foxy.show') }}">Ayuda de Foxy</a></p>
                 @if ($consentsAvailable)
                     <p><a href="{{ route('professional.invitations') }}">Revisar solicitudes de acompañamiento</a></p>
                 @endif

@@ -120,6 +120,8 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
         Route::post('/modo-supervisado/salir', 'leave')->middleware('throttle:5,5,student-leave')->name('student.leave');
     });
     Route::get('/autonomia', [\App\Http\Controllers\StudentAutonomyController::class, 'index'])->name('student.autonomy');
+    Route::get('/ayuda', [\App\Http\Controllers\FoxyController::class, 'show'])->name('foxy.show');
+    Route::post('/ayuda', [\App\Http\Controllers\FoxyController::class, 'help'])->middleware('throttle:8,1,foxy')->name('foxy.help');
     Route::controller(\App\Http\Controllers\EducationalGameController::class)->prefix('perfiles/{childProfile}/juegos')->whereNumber('childProfile')->group(function (): void {
         Route::get('/', 'index')->name('student.games.index');
         Route::post('/', 'start')->middleware('throttle:30,1,game-start')->name('student.games.start');

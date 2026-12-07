@@ -767,6 +767,7 @@
 
             <aside class="panel-card" id="perfiles">
                 <h2>Perfiles educativos</h2>
+                <p><a href="{{ route('foxy.show') }}">Ayuda de Foxy</a></p>
                 @if (\App\Services\StudentAutonomy::available())
                     <p><a href="{{ route('student.autonomy') }}">Solicitudes de control del perfil a los 18 años</a></p>
                 @endif

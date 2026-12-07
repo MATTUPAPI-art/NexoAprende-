@@ -1,5 +1,9 @@
 # Historial técnico de Lúmina
 
+## Bloque 09 · Fase 8
+
+- Foxy ofrece bienvenida y pistas por etapa. Para adultos, Llama local selecciona orientación de un catálogo cerrado, con ayuda revisada disponible cuando el servicio no responde. Se comprobó la selección local con `llama3.2:3b` y se probaron el aislamiento y la degradación.
+
 ## Bloque 08 · Fase 6
 
 - Seguimiento con filtros, paginación, barras y tendencia de sesiones comparables, avisos derivados de asignaciones y acceso a entregas según perfil y consentimiento. Suite dirigida de 20 pruebas aprobada.

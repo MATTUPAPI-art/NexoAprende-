@@ -2,11 +2,17 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Bloque 09 · Fase 8
+
+- Foxy usa el componente `resources/views/components/foxy.blade.php` para bienvenida por etapa y pistas fijas. La ruta `/ayuda` exige cuenta adulta verificada y el MFA aplicable. Solo ofrece temas cerrados. `FoxyGuide` envía a Ollama local opciones del catálogo, valida la selección y muestra exclusivamente orientación revisada. Sigue funcionando con la guía local durante una caída o respuesta inválida.
+- `ollama list` confirmó `llama3.2:3b` y una consulta sintética completó una selección válida mediante el servicio. Pasaron 10 pruebas dirigidas y 9142 aserciones. Sin migraciones. Pendientes revisión visual y evaluación integral del servicio.
+- Siguiente acción: panel administrativo, operaciones auditadas y controles de cuentas y contenidos.
+
 ## Bloque 08 · Fase 6
 
 - `EducationalTracking`, `ProgressInsights` y `progress.blade.php` ofrecen filtros por actividad y fechas, historial paginado, barras, línea de aciertos, niveles distintos, rutina y avisos obtenidos de asignaciones y cuestionarios efectivos. Las tendencias comparan actividad, nivel, versión y etapa. El tutor y el estudiante consultan el perfil propio. El profesional necesita progreso vigente y su propio permiso de cuestionarios para ver entregas.
 - Sin migración nueva. Verificación esencial: 20 pruebas y 9237 aserciones en SQLite aislado, con filtros e integración de revocación. La revisión visual queda pendiente.
-- Siguiente acción: implementar Foxy educativo y asistencia adulta con degradación cuando Ollama no está disponible.
+- Checkpoint confirmado localmente y en GitHub: `8891a09c1566dae209c4ae2e3a90f2bd7dce2228`.
 
 ## Bloque 07 · Fase 5
 

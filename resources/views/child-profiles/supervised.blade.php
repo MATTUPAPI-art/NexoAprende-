@@ -21,6 +21,7 @@
         </header>
         <div class="security-grid">
             @if ($profile)
+                <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" />
                 <section class="card">
                     <h2>Actividades y tareas</h2>
                     <ul>

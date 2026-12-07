@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
+
+class FoxyGuide
+{
+    public const WELCOME = [
+        'infantil' => 'Elige algo para jugar. Si necesitas una pausa, puedes volver después.',
+        'preadolescente' => '¿Listo para una misión? También puedes continuar donde lo dejaste.',
+        'adolescente' => 'Puedes revisar tus objetivos, retomar tareas o practicar a tu ritmo.',
+    ];
+
+    public const SITUATIONS = [
+        'routine' => ['Quiero organizar una rutina de práctica', ['plan', 'pause']],
+        'tracking' => ['Quiero revisar los resultados de las actividades', ['compare', 'plan']],
+        'permissions' => ['Quiero controlar qué se comparte', ['consent']],
+        'access' => ['Necesito encontrar las actividades asignadas', ['tasks']],
+    ];
+
+    private const TIPS = [
+        'plan' => 'Elige una actividad y una meta semanal que se pueda cumplir. Revisa la rutina al final de la semana y ajusta la meta si hace falta.',
+        'pause' => 'Acuerda pausas y deja tiempo para retomar. Las actividades se pueden repetir. La velocidad no decide cuándo avanzar.',
+        'compare' => 'Abre Seguimiento y filtra por actividad. Compara sesiones del mismo nivel, versión y etapa. Usa los resultados para conversar sobre la práctica.',
+        'consent' => 'Desde el perfil, abre Profesionales. Revisa o retira los permisos de progreso y de cuestionarios por separado.',
+        'tasks' => 'En el panel del perfil, abre Actividades asignadas o Cuestionarios asignados. Cada sección muestra las tareas disponibles.',
+    ];
+
+    public function answer(string $scenario): array
+    {
+        [$question, $allowed] = self::SITUATIONS[$scenario];
+        $selected = count($allowed) > 1 ? $this->selectTip($question, $allowed) : null;
+
+        return ['text' => self::TIPS[$selected ?? $allowed[0]], 'assisted' => $selected !== null];
+    }
+
+    private function selectTip(string $question, array $allowed): ?string
+    {
+        $model = config('foxy.model');
+        if (!config('foxy.ollama') || !is_string($model) || !preg_match('/^llama[0-9a-z.]*:[a-z0-9_.-]+$/D', $model)) {
+            return null;
+        }
+
+        $client = Http::baseUrl('http://127.0.0.1:11434')->acceptJson()->withoutRedirecting()
+            ->connectTimeout(1)->timeout(8)->withOptions(['proxy' => '']);
+
+        try {
+            $availability = $client->get('/api/tags');
+            $models = $availability->json('models');
+            if (!$availability->successful() || !is_array($models) || !in_array($model, array_column($models, 'name'), true)) {
+                return null;
+            }
+            $choices = array_intersect_key(['plan' => 'plan semanal', 'pause' => 'pausas', 'compare' => 'comparar sesiones'], array_flip($allowed));
+            $response = $client->post('/api/generate', [
+                'model' => $model, 'stream' => false, 'format' => [
+                    'type' => 'object', 'required' => ['tip'], 'additionalProperties' => false,
+                    'properties' => ['tip' => ['type' => 'string', 'enum' => $allowed]],
+                ],
+                'options' => ['temperature' => 0, 'num_predict' => 24],
+                'prompt' => 'Elige una clave. Solo JSON {"tip":"clave"}. '.$question.' '
+                    .json_encode($choices, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+            ]);
+            if (!$response->successful()) {
+                return null;
+            }
+            $payload = $response->json('response');
+            $selection = is_string($payload) && strlen($payload) <= 160 ? json_decode($payload, true) : null;
+            $tip = $selection['tip'] ?? null;
+
+            return is_string($tip) && in_array($tip, $allowed, true) ? $tip : null;
+        } catch (ConnectionException) {
+            return null;
+        }
+    }
+}

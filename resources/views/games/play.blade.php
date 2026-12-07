@@ -38,7 +38,7 @@
                         @endforeach
                     </fieldset>
                     @if ($run->hinted)
-                        <p role="status">{{ $card['hint'] }} {{ $card['preview'] }}</p>
+                        <div role="status"><x-foxy :message="trim($card['hint'].' '.($card['preview'] ?? ''))" state="hint" /></div>
                     @else
                         <button name="action" value="hint" formnovalidate class="button-secondary">Ver pista</button>
                     @endif
