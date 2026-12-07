@@ -141,6 +141,12 @@ function perform(array $command): array
             'authorize' => ['status' => app(ProfessionalAccessController::class)->store($request, $arguments['child_profile_id'])->getStatusCode()],
             'update-credentials' => ['status' => app(ProfessionalProfileController::class)->update($request)->getStatusCode()],
             'review-credentials' => ['status' => Artisan::call('professional:verification', $arguments) === 0 ? 200 : 409],
+            'game-step' => ['status' => app(\App\Http\Controllers\EducationalGameController::class)
+                ->step($request, $arguments['child_profile_id'], $arguments['attempt'])->getStatusCode()],
+            'accept-autonomy' => (function () use ($owner, $arguments): array {
+                app(\App\Services\StudentAutonomy::class)->decide(User::findOrFail($owner), $arguments['transfer'], 'accept');
+                return ['status' => 200];
+            })(),
         };
     } catch (ValidationException $error) {
         return ['status' => 422, 'fields' => array_keys($error->errors())];
@@ -165,6 +171,9 @@ function race(string $schema, string $label, array $first, array $second, array 
         } elseif ($consent === null) {
             Questionnaire::findOrFail($first['draft'])->lockForMutation();
         } else {
+            if ($first['name'] === 'activity-result' || $second['name'] === 'activity-result') {
+                \App\Models\ChildProfile::query()->lock('for no key update')->findOrFail($consent[1]);
+            }
             ActivityAssignment::ensureConsent($consent[0], $consent[1], true);
         }
         fwrite($pipes[0], json_encode($second, JSON_THROW_ON_ERROR));
@@ -436,20 +445,53 @@ try {
         commandFor('publish', $owner, $draft, publicationRequest($draft)), $assignOld, [201, 409]);
     verify($draft->assignments()->count() === 0 && $draft->latestPublication()->number === 2, 'Se asignó otra versión desde el formulario antiguo.');
 
-    if (in_array('--account-security', $argv, true)) {
+    if (in_array('--account-security', $argv, true) || in_array('--platform', $argv, true)) {
         $accountsBefore = User::count();
         migrateLab(['database/migrations/2026_12_01_140001_add_two_factor_columns_to_users.php']);
         verify(User::supportsTwoFactor() && User::count() === $accountsBefore && User::whereNotNull('two_factor_secret')->count() === 0,
             'La migración de MFA modificó cuentas existentes.');
         echo "APROBADO · migración de MFA nullable aplicada sobre cuentas ficticias sin activación automática\n";
     }
-    if (in_array('--family', $argv, true)) {
+    if (in_array('--family', $argv, true) || in_array('--platform', $argv, true)) {
         $profilesBefore = \App\Models\ChildProfile::count();
         migrateLab(['database/migrations/2026_12_02_100002_add_weekly_activity_routines.php']);
         verify(\App\Models\ChildProfile::supportsRoutines() && \App\Models\ChildProfile::count() === $profilesBefore
             && \App\Models\ChildProfile::whereNotNull('routine_activity')->count() === 0,
             'La migración de rutinas modificó los perfiles existentes.');
         echo "APROBADO · las migraciones familiares preservan los perfiles y permiten consentimiento por alcance\n";
+    }
+    if (in_array('--platform', $argv, true)) {
+        $profilesBefore = \App\Models\ChildProfile::count();
+        $accountsBefore = User::count();
+        migrateLab(glob('database/migrations/2026_12_07_14000*.php'));
+        verify(DB::table('migrations')->count() === 28 && \App\Models\ChildProfile::count() === $profilesBefore
+            && User::count() === $accountsBefore && User::whereNotNull('suspended_at')->count() === 0
+            && \App\Models\ChildProfile::whereNotNull('autonomous_at')->count() === 0,
+            'Las migraciones nuevas modificaron el acceso heredado.');
+
+        [$owner, $draft, , $child] = fixture('partida y titularidad', true);
+        $tutor = $child->user;
+        $child->update(['age' => 18]);
+        $cards = app(\App\Services\EducationalLevels::class)->build('attention-dogs', 1, 'adolescente', 42)['cards'];
+        $run = new \App\Models\EducationalGameAttempt;
+        $run->forceFill(['child_profile_id' => $child->id, 'game' => 'attention-dogs', 'level' => 1,
+            'stage' => 'adolescente', 'version' => 1, 'cards' => $cards, 'step' => 3, 'correct' => 3])->save();
+        $step = commandFor('game-step', $tutor, $draft, ['child_profile_id' => $child->id, 'attempt' => $run->id,
+            'step' => 3, 'action' => 'answer', 'choice' => $cards[3]['answer']]);
+        $profileGate = fn () => \App\Models\ChildProfile::lockOwned($child->id, $tutor->id);
+        race($schema, 'finalizar nivel → repetir última respuesta', $step, $step, [302, 302], gate: $profileGate);
+        verify($child->activityResults()->count() === 1 && $run->fresh()->finished_at, 'El reintento duplicó resultados.');
+
+        $recipient = User::factory()->tutor()->create();
+        $autonomy = app(\App\Services\StudentAutonomy::class);
+        $autonomy->offer($child->id, $recipient->id);
+        $transfer = DB::table('student_autonomy_transfers')->where('child_profile_id', $child->id)->value('id');
+        $autonomy->decide($tutor, $transfer, 'confirm');
+        race($schema, 'transferir perfil → escritura del tutor anterior', commandFor('accept-autonomy', $recipient, $draft, ['transfer' => $transfer]),
+            $step, [200, 404], gate: $profileGate);
+        verify($child->fresh()->user_id === $recipient->id && $child->professionals()->count() === 0
+            && $child->activityResults()->count() === 1, 'La transferencia no preservó el historial o conservó permisos antiguos.');
+        echo "APROBADO · 28 migraciones y compatibilidad de accesos de la plataforma\n";
     }
 } catch (Throwable $failure) {
     $detail = $failure instanceof RuntimeException && get_class($failure) === RuntimeException::class

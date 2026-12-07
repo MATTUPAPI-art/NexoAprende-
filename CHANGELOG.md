@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## Bloque 11 · Entrega funcional
+
+- Demo ficticia aislada, traspaso de frontend, guía de validación integral y propuesta conservadora de retención y recuperación de medios. La revisión visual integral queda para Claude.
+- Regresión final de 251 pruebas PHP, 10950 aserciones, 33 JavaScript y 76 módulos Vite. PostgreSQL aislado comprobó 28 migraciones y 22 carreras. Chrome a 360 px aprobó el recorrido automatizado estudiantil. Las cuatro migraciones nuevas de desarrollo y la revisión manual integral siguen pendientes.
+
 ## Bloque 10 · Fases 9–10
 
 - Administración con MFA, contraseña reciente para escrituras, revisión profesional, control del catálogo, estados de cuentas e incidencias con auditoría. Las transiciones de acceso invalidan sesiones previas. Se preparó una migración y pasaron 35 pruebas dirigidas.

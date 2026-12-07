@@ -2,12 +2,19 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Bloque 11 · Entrega funcional para la defensa
+
+- [Traspaso a Claude](CLAUDE_FRONTEND_HANDOFF.md), [demo y QA final](DEMO_Y_QA_FINAL.md) y [propuesta de retención](DATA_RETENTION.md) disponibles. `lumina:demo` prepara cuatro cuentas, tres perfiles, una rutina y una actividad asignada en una base ficticia dedicada. Los resultados se generan al jugar o responder.
+- Regresión integral en SQLite aislado: 251 pruebas PHP y 10950 aserciones. Pasaron 33 pruebas JavaScript y Vite compiló 76 módulos. PostgreSQL 18.6 aislado aplicó 28 migraciones y pasó 22 carreras observadas, incluidas la entrega duplicada de un juego y una escritura del tutor anterior durante el traspaso. Se verificó Llama local con `llama3.2:3b` usando una consulta sintética.
+- Prueba automatizada de Chrome a 360 px aprobada con SQLite temporal y una cuenta ficticia. Incluyó entrada al panel familiar, etapa Aventureros, Foxy, primera jugada, avatar, bloqueo de autonomía y salida supervisada. Siguen pendientes la revisión manual completa, los servicios externos en hostname autorizado y la validación pedagógica de contenidos. La fase 7 queda para el rediseño de Claude.
+- Desarrollo mantiene 24 migraciones activas. Las cuatro `2026_12_07_140001` a `2026_12_07_140004` se verificaron aisladas. Siguiente acción: solicitar autorización conjunta, preparar respaldo emparejado actualizado y restaurarlo aisladamente, aplicar solo las cuatro migraciones y ejecutar los recorridos manuales con la demo ficticia. Leer el SHA de entrega con `git rev-parse HEAD` y contrastarlo con `git ls-remote origin refs/heads/feat/questionnaire-builder`.
+
 ## Bloque 10 · Fases 9–10
 
 - Panel `/administracion` para cuentas, verificación profesional, catálogo, incidencias y auditoría mínima. Las escrituras requieren rol, MFA y contraseña reciente. La activación inicial se prepara con `php artisan admin:provision-first ID_CUENTA --verified` tras comprobar una cuenta operativa sin expedientes vinculados. Los administradores no reciben rutas de expedientes por su rol.
 - La suspensión y los cambios de rol invalidan sesiones y cookies de recuerdo mediante revisión de acceso. Se preservan credenciales y datos asociados. El catálogo permite pausar juego libre y nuevas asignaciones y conserva las tareas ya emitidas.
 - Migración `2026_12_07_140004` probada en SQLite aislado. Pendiente con las otras tres migraciones nuevas. Pasaron 35 pruebas dirigidas y 9382 aserciones, incluidos acceso administrativo, MFA, recuperación de acceso, Google y catálogo.
-- Siguiente acción: documentar retención, recuperación, traspaso a Claude y demo reproducible. Ejecutar la regresión integral automatizada. Las verificaciones en navegador y el ensayo PostgreSQL de cambios nuevos se mantienen pendientes.
+- Checkpoint confirmado localmente y en GitHub: `56a37c29da88e4771a3d065baa5dbd33248b0b07`.
 
 ## Bloque 09 · Fase 8
 

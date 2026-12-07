@@ -18,7 +18,7 @@ class StudentAutonomy
     public function offer(int $profileId, int $recipientId): void
     {
         DB::transaction(function () use ($profileId, $recipientId): void {
-            $profile = ChildProfile::query()->lockForUpdate()->findOrFail($profileId);
+            $profile = $this->lockProfile($profileId);
             $recipient = User::query()->findOrFail($recipientId);
             abort_unless($profile->age === 18 && !$profile->autonomous_at && $recipient->isTutor()
                 && $recipient->hasVerifiedEmail() && $profile->user_id !== $recipient->id, 422);
@@ -40,7 +40,7 @@ class StudentAutonomy
             $query = $transfers->where('id', $id)->where($participant, $actor->id);
             $original = (clone $query)->first();
             abort_unless($original, 404);
-            $profile = ChildProfile::query()->lockForUpdate()->findOrFail($original->child_profile_id);
+            $profile = $this->lockProfile($original->child_profile_id);
             $transfer = (clone $query)->first();
             abort_unless($transfer && $profile->user_id === $transfer->requester_id && $profile->age === 18
                 && !$profile->autonomous_at && !$transfer->accepted_at && now()->lt($transfer->expires_at), 409);
@@ -74,5 +74,13 @@ class StudentAutonomy
         }
         $records->whereIn('status', ['pending', 'active'])->update(['status' => 'revoked', 'closed_at' => now()]);
         $profile->professionals()->detach();
+    }
+
+    private function lockProfile(int $id): ChildProfile
+    {
+        $query = ChildProfile::query();
+        $lock = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'for no key update' : true;
+
+        return $query->lock($lock)->findOrFail($id);
     }
 }

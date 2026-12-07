@@ -7,6 +7,23 @@ use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
 use Illuminate\Support\Facades\DB;
 
+Artisan::command('lumina:demo', function (\Database\Seeders\UniversityDemoSeeder $demo): int {
+    if (!app()->environment('demo')) {
+        $this->error('Este comando requiere el entorno demo aislado.');
+        return 1;
+    }
+    $password = $this->secret('Contraseña temporal compartida por las cuatro cuentas ficticias');
+    try {
+        $demo->run((string) $password);
+    } catch (\RuntimeException $error) {
+        $this->error('No se pudo preparar la demo. Verifica la base vacía, las migraciones y la longitud de la contraseña.');
+        return 1;
+    }
+    $this->info('Demo preparada. Configura MFA para administración y profesional desde sus sesiones.');
+
+    return 0;
+})->purpose('Preparar cuentas y perfiles ficticios en una base de demostración dedicada');
+
 Artisan::command('admin:provision-first {account} {--verified}', function (): int {
     $id = (string) $this->argument('account');
     if (!ctype_digit($id) || !$this->option('verified') || !\Illuminate\Support\Facades\Schema::hasTable('administrative_events')) {

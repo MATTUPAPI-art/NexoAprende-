@@ -1,21 +1,21 @@
 # Hoja de ruta de Lúmina
 
-Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md) amplía el alcance funcional. Cada subfase requiere evidencia, revisión y autorización para avanzar. El respaldo en GitHub se comprueba por SHA tras el commit y push expresamente autorizados.
+Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md) define el alcance funcional. La [metodología V4](DEVELOPMENT_WORKFLOW.md) organiza el avance por bloques con evidencia y respaldo comprobado por SHA.
 
 | Fase | Trabajo | Criterio de aceptación |
 |---|---|---|
-| 0 | Auditoría y respaldo | Auditoría aprobada y baseline reproducido. Respaldo del builder pendiente. |
+| 0 | Auditoría y respaldo | Baseline reproducido y checkpoints de la rama confirmados. |
 | 1 | Panel profesional completo | Validado y respaldado en `9b1316e`. Pendiente revisión visual de la presentación añadida al cierre. |
 | 2 | Autenticación y seguridad de cuentas | Ocho verificaciones manuales aprobadas. Renovación de Turnstile, MFA obligatorio para roles privilegiados y desafío adaptativo listos para repetir en navegador. [Guía de validación](ACCOUNT_SECURITY_QA.md). |
-| 3 | Panel del padre o tutor | Implementados consentimiento por alcance, aceptación y revocación, avisos, rutinas y acceso supervisado. Esquema activo en desarrollo. Pendientes revisión manual y checkpoint. |
+| 3 | Panel del padre o tutor | Esquema activo y checkpoint `2a494c9` confirmado. Revisión manual pendiente. |
 | 4 | Panel del estudiante | Panel, acceso supervisado, etapas, progreso, logros, avatares y traspaso de titularidad implementados. Pendientes activación del esquema en desarrollo y revisión manual final. |
-| 5 | Juegos y motor de niveles | 150 niveles base de atención, memoria y lectura, con variantes por etapa, logros y resultados persistentes. |
-| 6 | Estadísticas y seguimiento | Gráficos, filtros, historial, informes descriptivos y notificaciones autorizadas. |
-| 7 | Rediseño integral | Referencia Experience evaluada, landing accesible, temas claro, oscuro y de sistema y paneles profesional, tutor y estudiante con navegación clara y accesos rápidos. Propuesta de foto profesional opcional y avatar de respaldo. |
-| 8 | Foxy e IA | Zorro animado a partir de la referencia aprobada, Llama mediante Ollama local y alternativa funcional sin IA. |
-| 9 | Administración | Gestión de usuarios, verificación profesional, contenidos y mínimo privilegio. |
-| 10 | Seguridad avanzada y rendimiento | Auditoría adicional, privacidad, sesiones, backups/restauración, rendimiento y accesibilidad. |
-| 11 | Entrega final | QA integral, manuales, demo ficticia, defensa y versión estable respaldada. |
+| 5 | Juegos y motor de niveles | 150 niveles base y 450 configuraciones evaluadas en automatización. Motor respaldado en `05473f3`. Pendientes activación y revisión pedagógica. |
+| 6 | Estadísticas y seguimiento | Historial, gráficos, filtros, niveles y avisos según consentimiento respaldados en `8891a09`. Pendiente revisión manual. |
+| 7 | Rediseño integral | Pendiente para Claude. [Traspaso de frontend](CLAUDE_FRONTEND_HANDOFF.md) disponible. Se conserva el alcance de Experience, landing, temas, paneles e identidad visual. |
+| 8 | Foxy e IA | Guía fija para menores y orientación adulta con Llama local comprobada. Checkpoint `b23f485`. Animaciones pendientes para el rediseño. |
+| 9 | Administración | Controles de cuentas, verificación, catálogo e incidencias con auditoría respaldados en `56a37c2`. Pendientes esquema en desarrollo y revisión manual. |
+| 10 | Seguridad avanzada y rendimiento | Controles de sesiones, roles, consentimiento y concurrencia probados en aislado. Propuesta de retención preparada. Restan aprobación operativa, pruebas en entorno de despliegue y revisión de privacidad. |
+| 11 | Entrega final | Regresión integral y prueba automatizada de Chrome aprobadas. [Demo y QA](DEMO_Y_QA_FINAL.md) disponibles. Pendientes activación local, revisión manual integral y rediseño. |
 
 ## Subfases del panel profesional
 
@@ -32,7 +32,7 @@ Numeración oficial aprobada el 30/11/2026. El [Plan V2](NEXOAPRENDE_PLAN_V2.md)
 | 1.9 | Validación técnica, migraciones y checkpoint de fase confirmados. La captura posterior confirma acceso al cuestionario. Quedan por confirmar 15 comprobaciones individuales y la presentación de resolución. |
 
 ## Reglas de priorización
-Cerrar la validación manual del esquema activo antes de habilitar respuestas reales. Mantener las restricciones de seguridad durante todas las fases. La IA queda planificada para la fase 8 con Llama mediante Ollama local, orientación educativa para adultos y ayuda infantil controlada. El runtime se comprobará al llegar a esa fase. Usar Kanban con estados pendiente, en curso, en revisión y verificado.
+Completar la validación manual en un entorno ficticio antes de habilitar uso real. Mantener las restricciones de seguridad y registrar la evidencia verificable. Usar Kanban con estados pendiente, en curso, en revisión y verificado.
 
 ## Matriz a completar con evidencia
 Comparar autenticación, roles, perfiles, actividades, resultados, historial, cuestionarios, UI por edad, IA, persistencia y seguridad: columnas Experience / Laravel / objetivo final / evidencia. No afirmar equivalencia sin inspección.
