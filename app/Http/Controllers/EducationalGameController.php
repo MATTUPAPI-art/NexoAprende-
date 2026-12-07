@@ -18,12 +18,13 @@ class EducationalGameController extends Controller
     {
         $profile = $this->profile($request, $childProfile);
         $games = ActivityCatalog::ITEMS;
+        $settings = ActivityCatalog::settings();
         $completed = $profile->activityResults()->where('game_version', EducationalLevels::VERSION)->where('completed', true)
             ->select('activity_code', 'level')->distinct()->get()->groupBy('activity_code');
         $highest = $completed->map(fn ($rows) => $this->nextLevel($rows->pluck('level')->all()) - 1);
         $progress = $profile->activityResults()->where('game_version', EducationalLevels::VERSION)->latest('id')->simplePaginate(12);
 
-        return view('games.index', compact('profile', 'games', 'highest', 'progress'));
+        return view('games.index', compact('profile', 'games', 'settings', 'highest', 'progress'));
     }
 
     public function start(Request $request, int $childProfile, EducationalLevels $levels): RedirectResponse
@@ -40,6 +41,7 @@ class EducationalGameController extends Controller
             $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
             $assignment = $this->assignment($profile, $input['assignment'] ?? null, $game, $level, true);
             if (!$assignment) {
+                abort_unless((bool) (ActivityCatalog::settings()->get($game)?->enabled ?? true), 409, 'La actividad está en pausa.');
                 $completed = $profile->activityResults()->where('activity_code', $game)->where('game_version', EducationalLevels::VERSION)
                     ->where('completed', true)->distinct()->pluck('level')->all();
                 abort_if($level > $this->nextLevel($completed), 403, 'Completa el nivel anterior antes de continuar.');

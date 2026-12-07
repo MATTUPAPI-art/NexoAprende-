@@ -303,6 +303,9 @@ class GoogleAuthController extends Controller
     private function login(Request $request, User $user): RedirectResponse
     {
         $request->session()->forget(['google_registration', 'login']);
+        if ($user->isSuspended()) {
+            return $this->googleError('login');
+        }
         if ($user->hasEnabledTwoFactorAuthentication()) {
             $request->session()->put(['login.id' => $user->id, 'login.remember' => false]);
             TwoFactorAuthenticationChallenged::dispatch($user);

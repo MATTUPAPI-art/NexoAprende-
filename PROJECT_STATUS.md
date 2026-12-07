@@ -2,11 +2,18 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Bloque 10 · Fases 9–10
+
+- Panel `/administracion` para cuentas, verificación profesional, catálogo, incidencias y auditoría mínima. Las escrituras requieren rol, MFA y contraseña reciente. La activación inicial se prepara con `php artisan admin:provision-first ID_CUENTA --verified` tras comprobar una cuenta operativa sin expedientes vinculados. Los administradores no reciben rutas de expedientes por su rol.
+- La suspensión y los cambios de rol invalidan sesiones y cookies de recuerdo mediante revisión de acceso. Se preservan credenciales y datos asociados. El catálogo permite pausar juego libre y nuevas asignaciones y conserva las tareas ya emitidas.
+- Migración `2026_12_07_140004` probada en SQLite aislado. Pendiente con las otras tres migraciones nuevas. Pasaron 35 pruebas dirigidas y 9382 aserciones, incluidos acceso administrativo, MFA, recuperación de acceso, Google y catálogo.
+- Siguiente acción: documentar retención, recuperación, traspaso a Claude y demo reproducible. Ejecutar la regresión integral automatizada. Las verificaciones en navegador y el ensayo PostgreSQL de cambios nuevos se mantienen pendientes.
+
 ## Bloque 09 · Fase 8
 
 - Foxy usa el componente `resources/views/components/foxy.blade.php` para bienvenida por etapa y pistas fijas. La ruta `/ayuda` exige cuenta adulta verificada y el MFA aplicable. Solo ofrece temas cerrados. `FoxyGuide` envía a Ollama local opciones del catálogo, valida la selección y muestra exclusivamente orientación revisada. Sigue funcionando con la guía local durante una caída o respuesta inválida.
 - `ollama list` confirmó `llama3.2:3b` y una consulta sintética completó una selección válida mediante el servicio. Pasaron 10 pruebas dirigidas y 9142 aserciones. Sin migraciones. Pendientes revisión visual y evaluación integral del servicio.
-- Siguiente acción: panel administrativo, operaciones auditadas y controles de cuentas y contenidos.
+- Checkpoint confirmado localmente y en GitHub: `b23f485655a0c94998fc671f1f20b484163cf49c`.
 
 ## Bloque 08 · Fase 6
 

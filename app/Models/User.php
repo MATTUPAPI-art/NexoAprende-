@@ -61,6 +61,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'professional';
     }
 
+    public function isAdministrator(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
     public function requiresTwoFactor(): bool
     {
         return in_array($this->role, ['professional', 'admin'], true);

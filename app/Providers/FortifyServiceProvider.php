@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Actions\AttemptToAuthenticate;
 use Laravel\Fortify\Actions\CanonicalizeUsername;
@@ -63,6 +64,21 @@ class FortifyServiceProvider extends ServiceProvider
             AttemptToAuthenticate::class,
             PrepareAuthenticatedSession::class,
         ]);
+        Fortify::authenticateUsing(function (Request $request) {
+            $provider = Auth::guard(config('fortify.guard'))->getProvider();
+            $credentials = $request->only(Fortify::username(), 'password');
+
+            return (new Timebox)->call(function (Timebox $timebox) use ($provider, $credentials) {
+                $user = $provider->retrieveByCredentials($credentials);
+                if (!$user || !$provider->validateCredentials($user, $credentials) || $user->isSuspended()) {
+                    return null;
+                }
+                $provider->rehashPasswordIfRequired($user, $credentials);
+                $timebox->returnEarly();
+
+                return $user;
+            }, 200000);
+        });
         Event::listen(Failed::class, function (): void {
             if (request()->routeIs('login.store')) {
                 RequireLoginTurnstile::recordFailure(request());
@@ -94,6 +110,7 @@ class FortifyServiceProvider extends ServiceProvider
                 }
                 $request->session()->forget(['login', 'google_registration', 'google_account_type', 'google_link', 'state']);
                 $request->session()->forget('auth.mfa_proof');
+                $request->session()->put('auth.access_revision', (int) $event->user->access_revision);
                 if ($request->attributes->get('mfa_verified_user') === $event->user->getAuthIdentifier()) {
                     $request->session()->put('auth.mfa_proof', RequirePrivilegedMfa::proof($event->user));
                 }

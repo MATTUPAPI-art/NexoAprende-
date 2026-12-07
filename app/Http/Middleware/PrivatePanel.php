@@ -39,6 +39,8 @@ class PrivatePanel
             if ($supervisedProfile !== null) {
                 $links->where('child_profile_id', $supervisedProfile);
             }
+        } elseif ($user->isAdministrator()) {
+            return hash_hmac('sha256', 'admin:'.$user->id, (string) config('app.key'));
         } else {
             abort(403);
         }

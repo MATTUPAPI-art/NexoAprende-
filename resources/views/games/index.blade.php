@@ -11,6 +11,10 @@
             @php($unlocked = min(50, ($highest[$code] ?? 0) + 1))
             <section class="card">
                 <h2>{{ $game['area'] }}</h2>
+                @if ($settings->get($code)?->guidance)
+                    <p>{{ $settings->get($code)->guidance }}</p>
+                @endif
+                @if ((bool) ($settings->get($code)?->enabled ?? true))
                 <p>Disponible hasta el nivel {{ $unlocked }} de 50.</p>
                 <form method="POST" action="{{ route('student.games.start', $profile) }}">
                     @csrf
@@ -25,6 +29,9 @@
                     </div>
                     <button class="button-primary">Empezar</button>
                 </form>
+                @else
+                    <p>Juego libre en pausa. Las tareas asignadas siguen disponibles.</p>
+                @endif
             </section>
         @endforeach
     </div>

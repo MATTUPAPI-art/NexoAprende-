@@ -1,5 +1,9 @@
 # Historial técnico de Lúmina
 
+## Bloque 10 · Fases 9–10
+
+- Administración con MFA, contraseña reciente para escrituras, revisión profesional, control del catálogo, estados de cuentas e incidencias con auditoría. Las transiciones de acceso invalidan sesiones previas. Se preparó una migración y pasaron 35 pruebas dirigidas.
+
 ## Bloque 09 · Fase 8
 
 - Foxy ofrece bienvenida y pistas por etapa. Para adultos, Llama local selecciona orientación de un catálogo cerrado, con ayuda revisada disponible cuando el servicio no responde. Se comprobó la selección local con `llama3.2:3b` y se probaron el aislamiento y la degradación.

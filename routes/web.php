@@ -106,6 +106,17 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccountProtection::c
 */
 
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa::class, \App\Http\Middleware\PrivatePanel::class])->group(function () {
+    Route::prefix('administracion')->middleware(\App\Http\Middleware\Administrator::class)
+        ->controller(\App\Http\Controllers\AdministrationController::class)->group(function (): void {
+            Route::get('/', 'index')->name('admin.dashboard');
+            Route::middleware(['password.confirm', 'throttle:30,1,admin-operations'])->group(function (): void {
+                Route::put('/cuentas/{user}', 'account')->whereNumber('user')->name('admin.account');
+                Route::put('/verificaciones/{professional}', 'verify')->whereNumber('professional')->name('admin.verify');
+                Route::put('/actividades/{activity}', 'activity')->name('admin.activity');
+                Route::post('/incidencias', 'incident')->name('admin.incident.open');
+                Route::put('/incidencias/{incident}', 'incident')->whereNumber('incident')->name('admin.incident.close');
+            });
+        });
     Route::get('/panel/estado-consentimiento', function (\Illuminate\Http\Request $request) {
         return response()->json(['state' => \App\Http\Middleware\PrivatePanel::consentState(
             $request->user(), $request->attributes->get('supervised_profile')?->id,

@@ -76,7 +76,7 @@ class AccountProtection
         $user = User::find($request->session()->get('login.id'));
         $started = $request->session()->get('login.started_at');
         $expected = $request->session()->get('login.revision');
-        if (!$user?->hasEnabledTwoFactorAuthentication() || !is_int($started) || $started < now()->timestamp - 300
+        if (!$user?->hasEnabledTwoFactorAuthentication() || $user->isSuspended() || !is_int($started) || $started < now()->timestamp - 300
             || !is_string($expected) || !hash_equals(self::challengeRevision($user), $expected)) {
             $request->session()->forget('login');
             return $request->expectsJson() ? response()->json(['message' => 'El inicio de sesión expiró.'], 401)
@@ -87,6 +87,6 @@ class AccountProtection
 
     public static function challengeRevision(User $user): string
     {
-        return hash_hmac('sha256', $user->id.'|'.$user->getAuthPassword().'|'.$user->two_factor_secret, (string) config('app.key'));
+        return hash_hmac('sha256', $user->id.'|'.$user->getAuthPassword().'|'.$user->two_factor_secret.'|'.(int) $user->access_revision, (string) config('app.key'));
     }
 }

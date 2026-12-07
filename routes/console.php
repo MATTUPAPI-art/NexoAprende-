@@ -7,6 +7,32 @@ use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
 use Illuminate\Support\Facades\DB;
 
+Artisan::command('admin:provision-first {account} {--verified}', function (): int {
+    $id = (string) $this->argument('account');
+    if (!ctype_digit($id) || !$this->option('verified') || !\Illuminate\Support\Facades\Schema::hasTable('administrative_events')) {
+        $this->error('Verifica la cuenta operativa y activa el esquema antes de provisionar.');
+        return 1;
+    }
+    $created = DB::transaction(function () use ($id): bool {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::select('select pg_advisory_xact_lock(619028014)');
+        }
+        $account = \App\Models\User::query()->lockForUpdate()->find($id);
+        if (!$account?->isTutor() || !$account->hasVerifiedEmail() || $account->isSuspended() || $account->childProfiles()->exists()
+            || $account->professionalProfile()->exists() || \App\Models\User::where('role', 'admin')->exists()) {
+            return false;
+        }
+        $account->forceFill(['role' => 'admin', 'access_revision' => (int) $account->access_revision + 1,
+            'remember_token' => \Illuminate\Support\Str::random(60)])->save();
+        DB::table('administrative_events')->insert(['action' => 'admin.provision', 'subject' => 'user:'.$account->id, 'created_at' => now()]);
+
+        return true;
+    });
+    $created ? $this->info('Cuenta operativa habilitada. Configura MFA en el próximo acceso.')
+        : $this->error('La cuenta no es apta o ya existe un administrador.');
+    return $created ? 0 : 1;
+})->purpose('Provisionar la primera cuenta administrativa verificada');
+
 Artisan::command('students:offer-autonomy {profile} {recipient} {--verified}', function (\App\Services\StudentAutonomy $autonomy): int {
     $profile = (string) $this->argument('profile');
     $recipient = (string) $this->argument('recipient');

@@ -22,6 +22,9 @@ class ChildProfileController extends Controller
     public function index(
         Request $request
     ): View|RedirectResponse {
+        if ($request->user()->isAdministrator()) {
+            return redirect()->route('admin.dashboard');
+        }
         if ($request->user()->isProfessional()) {
             return redirect()
                 ->route('professional.dashboard');

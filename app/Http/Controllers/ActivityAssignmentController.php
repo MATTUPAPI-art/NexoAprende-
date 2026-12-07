@@ -38,6 +38,7 @@ class ActivityAssignmentController extends Controller
         if (!isset($payload['target_level'])) {
             unset($payload['target_level']);
         }
+        abort_unless((bool) (ActivityCatalog::settings()->get($payload['activity_code'])?->enabled ?? true), 409, 'La actividad está en pausa.');
         $created = DB::transaction(function () use ($professional, $childProfile, $payload): bool {
             ActivityAssignment::ensureConsent($professional, $childProfile, true);
             $ongoing = ActivityAssignment::query()->where('professional_profile_id', $professional)->where('child_profile_id', $childProfile)
