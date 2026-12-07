@@ -2,6 +2,14 @@
 
 - **Metodología V4.** [Flujo autónomo por bloques y checkpoints](DEVELOPMENT_WORKFLOW.md). El Plan V2 conserva el alcance funcional. Las revisiones manuales se acumulan para el cierre integral.
 
+## Bloque 06 · Fase 4
+
+- Panel del estudiante en `SupervisedStudentController` y `child-profiles/supervised.blade.php`, con etapas 5–8, 9–13 y 14–18, tareas autorizadas, historial, rutina, logros descriptivos y preferencias validadas en servidor.
+- `StudentAutonomy` conserva el perfil y sus registros al transferir titularidad, retira los permisos profesionales anteriores y exige verificación operativa, dos cuentas distintas, correo verificado, contraseña y confirmación de ambas partes. Para preparar un caso ficticio, el operador usa `php artisan students:offer-autonomy ID_PERFIL ID_CUENTA --verified` tras verificar edad, identidad y titularidad. Ambas partes confirman desde `/autonomia`.
+- Migraciones de preferencias y traspaso `2026_12_07_140001` y `2026_12_07_140002` probadas en SQLite aislado. Pendientes de autorización agrupada para aplicarlas a desarrollo. Las funciones anteriores siguen disponibles con el esquema actual.
+- Verificación esencial en SQLite aislado: 35 pruebas y 284 aserciones, incluidos los límites de edad, separación de perfiles, autorización, consentimientos y traspaso. Revisión en Chrome y ensayo de concurrencia PostgreSQL del traspaso pendientes para la validación integral.
+- Siguiente acción: construir el catálogo y motor de niveles, la validación de jugadas en servidor y la integración con asignaciones y resultados.
+
 ## Bloque 05 · Fase 3
 
 - **Panel familiar.** Se reutiliza el CRUD de perfiles propios con edad entre 5 y 18, el catálogo educativo y el historial existente. Se incorporan avisos de actividades y cuestionarios pendientes por perfil y una rutina semanal opcional con meta de 1–7 sesiones de una actividad del catálogo. La consulta del progreso conserva sus recomendaciones descriptivas.
@@ -12,7 +20,7 @@
 - **Verificación automatizada.** 21 pruebas PHP dirigidas y 273 aserciones. Suite completa de 240 PHP y 1828 aserciones en SQLite en memoria, 33 JavaScript y Vite de 76 módulos en 691 ms. Sintaxis y diff aprobados. En PostgreSQL 18.6 temporal pasaron 24 migraciones y 20 carreras con bloqueo observado, incluidos ambos órdenes de solicitud y revocación. El clúster de prueba quedó detenido.
 - **Regresión del 07/12 tras la activación.** Pasaron 240 pruebas PHP con 1828 aserciones en SQLite en memoria, 33 pruebas JavaScript y el build Vite de 76 módulos. Sintaxis PHP, sintaxis del editor JavaScript y `git diff --check` correctos. La sesión de Chrome sigue pendiente.
 - **Decisiones y pendientes.** Se evaluó el PIN infantil opcional. Se difiere su implementación: un PIN infantil no debe desbloquear el panel adulto. Si se añade para identificar al estudiante, debe usar hash, límites por perfil y recuperación exclusivamente por el tutor. No se automatiza autonomía a los 18 años sin una confirmación y un flujo de titularidad. Panel y etapas por edades, avatares, juegos, Foxy y Llama local permanecen en sus fases. Continúan pendientes las verificaciones residuales de fase 1, la retención de datos y la recuperación de archivos huérfanos.
-- **Cierre funcional.** Las [pruebas manuales](ACCOUNT_SECURITY_QA.md#validación-del-bloque-05) siguen pendientes para el cierre integral. Tras verificar el checkpoint remoto del Bloque 05, continuar con la fase 4 y su prueba aislada de acceso por perfil y titularidad.
+- **Checkpoint confirmado.** GitHub y Git local coincidieron en `2a494c9b3f570e00d9f41f3d1ecb92645a027c71` en `feat/questionnaire-builder`. Las [pruebas manuales](ACCOUNT_SECURITY_QA.md#validación-del-bloque-05) siguen pendientes para el cierre integral.
 
 ## Bloque 04 · Fase 2
 

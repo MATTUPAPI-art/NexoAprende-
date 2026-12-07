@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\ChildProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\ActivityAssignment;
 use App\Models\ProfessionalConsent;
 use App\Models\QuestionnaireAssignment;
 use App\Services\ActivityCatalog;
+use App\Services\StudentExperience;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -62,10 +64,7 @@ class ChildProfileController extends Controller
         $profile = $this->ownedProfile($request, $childProfile);
         abort_unless(ChildProfile::supportsRoutines(), 404);
         $catalog = ActivityCatalog::ITEMS;
-        $completed = $profile->routine_activity
-            ? $profile->activityResults()->where('activity_code', $profile->routine_activity)
-                ->where('completed', true)->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])->count()
-            : 0;
+        $completed = StudentExperience::completedRoutine($profile);
 
         return view('child-profiles.routine', compact('profile', 'catalog', 'completed'));
     }
@@ -79,10 +78,10 @@ class ChildProfileController extends Controller
             'activity' => ['exclude_unless:action,save', 'required', Rule::in(array_keys(ActivityCatalog::ITEMS))],
             'weekly_target' => ['exclude_unless:action,save', 'required', 'integer', 'min:1', 'max:7'],
         ]);
-        $profile->forceFill([
+        $profile->newQuery()->whereKey($profile->id)->where('user_id', $request->user()->id)->update([
             'routine_activity' => $input['activity'] ?? null,
             'routine_weekly_target' => $input['weekly_target'] ?? null,
-        ])->save();
+        ]);
 
         return redirect()->route('child-profiles.routine', $profile)->with('success', 'Rutina actualizada.');
     }
@@ -147,9 +146,14 @@ class ChildProfileController extends Controller
             $childProfile
         );
 
-        $profile->update(
-            $this->validateProfile($request)
-        );
+        $data = $this->validateProfile($request);
+        DB::transaction(function () use ($request, $profile, $data): void {
+            $locked = ChildProfile::lockOwned($profile->id, $request->user()->id);
+            if ($locked->autonomous_at) {
+                unset($data['age']);
+            }
+            $locked->update($data);
+        });
 
         return redirect()
             ->route('dashboard')
@@ -205,7 +209,7 @@ class ChildProfileController extends Controller
 
         $profileName = $profile->name;
 
-        $profile->delete();
+        DB::transaction(fn () => ChildProfile::lockOwned($profile->id, $request->user()->id)->delete());
 
         return redirect()
             ->route('dashboard')

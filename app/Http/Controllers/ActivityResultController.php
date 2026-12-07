@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Http\Controllers;
+
+use App\Models\ChildProfile;
 use App\Models\ActivityAssignment;
 use App\Services\ActivityCatalog;
 use App\Services\ProgressInsights;
@@ -110,7 +112,8 @@ class ActivityResultController extends Controller
         ];
         if (isset($validated['activity_assignment_id'])) {
             abort_unless(ActivityAssignment::available(), 404);
-            [$result, $created] = DB::transaction(function () use ($profile, $validated, $attributes): array {
+            [$result, $created] = DB::transaction(function () use ($request, $profile, $validated, $attributes): array {
+                $profile = ChildProfile::lockOwned($profile->id, $request->user()->id);
                 $query = ActivityAssignment::query()->where('child_profile_id', $profile->id)
                     ->where('activity_code', $validated['activity_code'])->whereNull('withdrawn_at');
                 $assignment = $query->findOrFail($validated['activity_assignment_id']);
@@ -126,9 +129,8 @@ class ActivityResultController extends Controller
                 return [$result, true];
             });
         } else {
-            $result = $profile
-            ->activityResults()
-            ->create($attributes);
+            $result = DB::transaction(fn () => ChildProfile::lockOwned($profile->id, $request->user()->id)
+                ->activityResults()->create($attributes));
             $created = true;
         }
 

@@ -26,10 +26,10 @@ class SupervisedStudent
             $request->attributes->set('supervised_profile', $profile);
             return $next($request);
         }
-        abort_unless($profile, 404);
+        abort_unless($profile && !$profile->autonomous_at, 404);
 
         $allowed = match (true) {
-            $request->routeIs('private-consent.state') => true,
+            $request->routeIs('private-consent.state', 'student.preferences') => true,
             $request->routeIs('child-profiles.activities.*', 'assigned-questionnaires.index', 'activity-assignments.index') =>
                 (string) $request->route('childProfile') === (string) $profile->id,
             $request->routeIs('activity-results.store') =>

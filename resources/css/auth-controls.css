@@ -180,3 +180,6 @@
 @media (prefers-reduced-motion: reduce) {
     .lumina-auth :is(button, .button, .google-button) { transition: none; }
 }
+.student-panel--large { font-size: 1.2rem; }
+.student-panel--quiet .security-grid { grid-template-columns: minmax(0, 1fr); }
+.student-panel select { max-width: 100%; }

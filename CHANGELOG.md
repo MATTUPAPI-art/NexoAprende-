@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## Bloque 06 · Fase 4
+
+- Panel estudiantil con historial, logros descriptivos, rutinas, tres etapas educativas y preferencias de avatar y presentación.
+- Traspaso explícito de titularidad a una cuenta verificada desde los 18 años, con confirmación de ambas partes, retiro de permisos anteriores y conservación del historial. Se prepararon dos migraciones y pasaron 35 pruebas dirigidas con 284 aserciones. Activación del esquema de desarrollo y revisión manual pendientes.
+
 ## Bloque 05 · Fase 3
 
 - Consentimiento explícito por perfil, con permisos independientes, aceptación profesional, revocación e historial. Las consultas de progreso, actividades, cuestionarios, respuestas e imágenes respetan el alcance efectivo.

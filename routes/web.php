@@ -114,8 +114,14 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
     Route::controller(\App\Http\Controllers\SupervisedStudentController::class)->group(function (): void {
         Route::post('/perfiles/{childProfile}/modo-supervisado', 'start')->whereNumber('childProfile')->name('student.start');
         Route::get('/modo-supervisado', 'show')->name('student.supervised');
+        Route::put('/modo-supervisado/preferencias', 'preferences')->name('student.preferences');
+        Route::get('/mi-perfil/{childProfile}', 'own')->whereNumber('childProfile')->name('student.own');
+        Route::put('/mi-perfil/{childProfile}/preferencias', 'preferences')->whereNumber('childProfile')->name('student.own.preferences');
         Route::post('/modo-supervisado/salir', 'leave')->middleware('throttle:5,5,student-leave')->name('student.leave');
     });
+    Route::get('/autonomia', [\App\Http\Controllers\StudentAutonomyController::class, 'index'])->name('student.autonomy');
+    Route::post('/autonomia/{transfer}', [\App\Http\Controllers\StudentAutonomyController::class, 'decide'])
+        ->whereNumber('transfer')->middleware('throttle:5,5,autonomy')->name('student.autonomy.decide');
     Route::get('/perfiles/{childProfile}/rutina', [ChildProfileController::class, 'routine'])
         ->whereNumber('childProfile')->name('child-profiles.routine');
     Route::put('/perfiles/{childProfile}/rutina', [ChildProfileController::class, 'updateRoutine'])

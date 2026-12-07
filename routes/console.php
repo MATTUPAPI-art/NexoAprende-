@@ -7,6 +7,23 @@ use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
 use Illuminate\Support\Facades\DB;
 
+Artisan::command('students:offer-autonomy {profile} {recipient} {--verified}', function (\App\Services\StudentAutonomy $autonomy): int {
+    $profile = (string) $this->argument('profile');
+    $recipient = (string) $this->argument('recipient');
+    if (!$this->option('verified') || !ctype_digit($profile) || !ctype_digit($recipient) || !$autonomy::available()) {
+        $this->error('Se requiere esquema activo y verificación de identidad, titularidad y edad por el operador.');
+        return 1;
+    }
+    try {
+        $autonomy->offer((int) $profile, (int) $recipient);
+    } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+        $this->error('El perfil o la cuenta no cumple las condiciones, o existe una solicitud vigente.');
+        return 1;
+    }
+    $this->info('Solicitud disponible para confirmación de ambas cuentas.');
+    return 0;
+})->purpose('Habilitar el traspaso después de comprobar la titularidad y mayoría de edad');
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

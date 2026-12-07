@@ -766,7 +766,10 @@
             </article>
 
             <aside class="panel-card" id="perfiles">
-                <h2>Perfiles infantiles</h2>
+                <h2>Perfiles educativos</h2>
+                @if (\App\Services\StudentAutonomy::available())
+                    <p><a href="{{ route('student.autonomy') }}">Solicitudes de control del perfil a los 18 años</a></p>
+                @endif
 
                 <p class="panel-description">
                     Los perfiles permiten organizar los resultados de cada
@@ -825,10 +828,14 @@
                 </p>
 
                 <div class="profile-actions">
+    @if ($profile->autonomous_at)
+    <a class="primary-button" href="{{ route('student.own', $profile) }}">Abrir mi panel estudiantil</a>
+    @else
     <form method="POST" action="{{ route('student.start', $profile) }}">
         @csrf
         <button class="primary-button" type="submit">Iniciar modo supervisado</button>
     </form>
+    @endif
     <a
         class="primary-button"
         href="{{ route(

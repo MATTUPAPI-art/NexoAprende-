@@ -89,6 +89,7 @@ class ProfessionalAccessController extends Controller
 
         DB::transaction(function () use ($profile, $id, $scopes): void {
             $locked = $this->lockConsentProfile($profile->id);
+            abort_unless($locked->user_id === $profile->user_id, 404);
             abort_if($locked->professionals()->whereKey($id)->exists()
                 || $this->consents($locked)->where('professional_profile_id', $id)->where('status', 'pending')->exists(),
                 409, 'Ya hay una autorización vigente o pendiente para este profesional.');
@@ -125,6 +126,7 @@ class ProfessionalAccessController extends Controller
 
         DB::transaction(function () use ($profile, $professionalProfile): void {
             $locked = $this->lockConsentProfile($profile->id);
+            abort_unless($locked->user_id === $profile->user_id, 404);
             $pivot = DB::table('child_profile_professional')->where('child_profile_id', $locked->id)
                 ->where('professional_profile_id', $professionalProfile)->first();
             if (ProfessionalConsent::available()) {

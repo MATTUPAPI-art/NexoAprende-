@@ -12,6 +12,19 @@ use Illuminate\Support\Facades\Schema;
 #[Fillable(['name', 'age'])]
 class ChildProfile extends Model
 {
+    public static function supportsStudentPreferences(): bool
+    {
+        return Schema::hasColumns('child_profiles', ['student_avatar', 'student_display']);
+    }
+
+    public static function lockOwned(int $id, int $owner): self
+    {
+        $query = self::query()->where('user_id', $owner);
+        $lock = $query->getModel()->getConnection()->getDriverName() === 'pgsql' ? 'for no key update' : true;
+
+        return $query->lock($lock)->findOrFail($id);
+    }
+
     public static function supportsRoutines(): bool
     {
         return Schema::hasColumns('child_profiles', ['routine_activity', 'routine_weekly_target']);
@@ -61,7 +74,7 @@ class ChildProfile extends Model
     public function ageGroup(): string
     {
         return match (true) {
-            $this->age <= 9 => 'infantil',
+            $this->age <= 8 => 'infantil',
             $this->age <= 13 => 'preadolescente',
             default => 'adolescente',
         };

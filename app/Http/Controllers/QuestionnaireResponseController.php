@@ -106,6 +106,9 @@ class QuestionnaireResponseController extends Controller
             ->where('professional_profile_id', $record->questionnaire->professional_profile_id);
         ProfessionalConsent::restrict($consent, 'allow_questionnaires');
         abort_unless(($lock ? $consent->lockForUpdate() : $consent)->first(), 404);
+        if ($lock && $user->isTutor()) {
+            abort_unless($user->childProfiles()->whereKey($record->child_profile_id)->exists(), 404);
+        }
         return $record->load('version');
     }
 
