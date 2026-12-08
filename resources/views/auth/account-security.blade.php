@@ -3,6 +3,40 @@
 @section('title', 'Seguridad de la cuenta')
 
 @section('content')
+<style>
+    body.lumina-auth { display: block; padding: 0; min-height: 100vh; background: #F7F6F0; }
+    .security-layout { margin: 0 auto; padding: 0 1rem 4rem; }
+    .security-layout > header {
+        position: sticky; top: 0; z-index: 10;
+        background: rgba(247,246,240,.96); border-bottom: 1px solid #D7DED4;
+        backdrop-filter: blur(14px); padding: .85rem 0 .95rem; margin-bottom: 1.75rem;
+    }
+    .security-layout > header h1 { font-size: 1.5rem; margin: .15rem 0 .2rem; letter-spacing: -.03em; }
+    .security-layout > header > p:not(.status):not(.errors) { margin: 0; color: #53635b; font-size: .88rem; }
+    .status { display: block; margin-top: .5rem; padding: 8px 12px; background: #e6f4ef; border-radius: 8px; border: 1px solid #c8dbd4; color: #105446; font-size: .85rem; font-weight: 600; }
+    .security-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,20rem),1fr)); gap: 14px; }
+    .card { padding: 20px 22px; }
+    .card h2 { margin-top: 0; font-size: 1.05rem; }
+    .card > p, .card .email { font-size: .88rem; color: #53635b; margin: 4px 0 10px; line-height: 1.55; }
+    .card .email { font-weight: 600; color: #25342F; }
+    .verified-label { display: inline-block; padding: 3px 10px; background: #e6f4ef; color: #105446; border-radius: 999px; font-size: .78rem; font-weight: 700; margin: 2px 0 10px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; margin-bottom: 5px; font-size: .88rem; font-weight: 700; color: #25342F; }
+    .field input[type=password] { width: 100%; padding: 9px 12px; border: 1px solid #D7DED4; border-radius: 9px; font: inherit; font-size: .9rem; color: #25342F; background: #fff; outline: none; }
+    .field input[type=password]:focus { border-color: #176B5B; box-shadow: 0 0 0 3px rgba(23,107,91,.12); }
+    .field-error { display: block; margin-top: 5px; color: #b42318; font-size: .82rem; }
+    .security-setup { padding: 24px 26px; }
+    .security-setup h2 { margin-top: 0; }
+    .security-setup ol { padding-left: 1.4rem; color: #53635b; font-size: .9rem; line-height: 1.65; }
+    .security-setup .setup-qr { margin: 1rem 0; }
+    .security-setup .setup-qr svg { max-width: 180px; display: block; border-radius: 10px; overflow: hidden; }
+    .security-setup .setup-key { background: #f0f0f0; border-radius: 8px; padding: 10px 14px; font-size: .82rem; overflow-wrap: break-word; }
+    .otp-field { width: 100%; max-width: 160px; padding: 10px 12px; border: 1.5px solid #D7DED4; border-radius: 9px; font: inherit; font-size: 1.3rem; font-weight: 700; letter-spacing: .2em; text-align: center; color: #25342F; outline: none; }
+    .otp-field:focus { border-color: #176B5B; box-shadow: 0 0 0 3px rgba(23,107,91,.12); }
+    .recovery-codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill,minmax(10rem,1fr)); gap: 6px; margin: .75rem 0; }
+    .recovery-codes li code { display: block; padding: 7px 10px; background: #f4f8f6; border-radius: 7px; font-family: monospace; font-size: .9rem; color: #25342F; }
+    .security-setup > a { display: inline-block; margin-bottom: 1rem; font-size: .88rem; color: #176B5B; font-weight: 600; }
+</style>
     @php
         $account = auth()->user();
         $available = \App\Models\User::supportsTwoFactor();

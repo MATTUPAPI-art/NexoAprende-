@@ -13,6 +13,25 @@
         'resources/css/questionnaire-builder.css',
         'resources/js/questionnaire-builder.js'
     ])
+    <style>
+        [data-color-mode=dark] {
+            --background: #111c19;
+            --surface: #1a2b25;
+            --text: #e8f0ec;
+            --muted: #9ab5aa;
+            --border: #263d34;
+            --primary: #2a9d84;
+            --primary-dark: #1e7a66;
+            --primary-soft: #132d26;
+        }
+        .btn-theme-builder {
+            padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+            background: transparent; color: var(--muted); font: inherit; font-size: .78rem;
+            cursor: pointer; transition: all .15s;
+        }
+        .btn-theme-builder:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+    </style>
+    <script>(function(){var m=localStorage.getItem('lumina.colorMode')||'system';document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';})();</script>
 </head>
 
 <body>
@@ -44,6 +63,8 @@
         </div>
 
         <div class="header-actions">
+
+            <button type="button" id="builder-theme-btn" class="btn-theme-builder" aria-label="Cambiar tema de color">◑</button>
 
             <span class="save-status" role="status">
                 {{ $contentLocked ? 'Contenido bloqueado por asignaciones' : 'Preparando editor…' }}
@@ -579,6 +600,14 @@ data-options="{{ json_encode(
         </aside>
 
     </main>
-
+    <script>
+        (function(){
+            var KEY='lumina.colorMode',M=['system','day','night'],L={system:'◑ Auto',day:'☀ Claro',night:'☾ Oscuro'};
+            function ap(m){document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
+            var s=localStorage.getItem(KEY)||'system';
+            var b=document.getElementById('builder-theme-btn');
+            if(b){b.textContent=L[s];b.addEventListener('click',function(){var i=(M.indexOf(s)+1)%M.length;s=M[i];localStorage.setItem(KEY,s);ap(s);b.textContent=L[s];});}
+        })();
+    </script>
 </body>
 </html>

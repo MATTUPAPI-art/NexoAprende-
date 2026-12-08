@@ -285,6 +285,36 @@
             background: var(--primary-soft);
         }
 
+        [data-color-mode=dark] {
+            --background: #111c19;
+            --surface: #1a2b25;
+            --text: #e8f0ec;
+            --muted: #9ab5aa;
+            --border: #263d34;
+            --primary: #2a9d84;
+            --primary-dark: #1e7a66;
+            --primary-soft: #132d26;
+        }
+
+        [data-color-mode=dark] .information {
+            background: linear-gradient(145deg, #1e7a66, #145a4d);
+        }
+
+        .btn-theme {
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font: inherit;
+            font-size: .82rem;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+        .btn-theme:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
         @media (max-width: 760px) {
             .page {
                 padding: 28px 0;
@@ -316,6 +346,7 @@
             }
         }
     </style>
+    <script>(function(){var m=localStorage.getItem('lumina.colorMode')||'system';document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';})();</script>
 </head>
 
 <body>
@@ -328,6 +359,7 @@
             <a class="back-link" href="{{ route('dashboard') }}">
                 ← Volver al panel
             </a>
+            <button type="button" id="theme-btn" class="btn-theme" aria-label="Cambiar tema de color">◑</button>
         </nav>
     </header>
 
@@ -449,5 +481,15 @@
             </section>
         </div>
     </main>
+    <script>
+        (function(){
+            var KEY='lumina.colorMode',M=['system','day','night'],L={system:'◑ Auto',day:'☀ Claro',night:'☾ Oscuro'};
+            function ap(m){document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
+            var s=localStorage.getItem(KEY)||'system';
+            var b=document.getElementById('theme-btn');
+            if(b){b.textContent=L[s];b.addEventListener('click',function(){var i=(M.indexOf(s)+1)%M.length;s=M[i];localStorage.setItem(KEY,s);ap(s);b.textContent=L[s];});}
+        })();
+    </script>
+    @include('partials.foxy-widget')
 </body>
 </html>

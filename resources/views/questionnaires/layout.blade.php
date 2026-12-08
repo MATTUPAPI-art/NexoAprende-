@@ -319,6 +319,64 @@
             flex-wrap: wrap;
         }
 
+        [data-color-mode=dark] {
+            --background: #111c19;
+            --surface: #1a2b25;
+            --text: #e8f0ec;
+            --muted: #9ab5aa;
+            --border: #263d34;
+            --primary: #2a9d84;
+            --primary-dark: #1e7a66;
+            --primary-soft: #132d26;
+            --accent: #c8872e;
+            --accent-soft: #2a1f10;
+            --shadow: 0 15px 45px rgba(0,0,0,.28);
+        }
+
+        [data-color-mode=dark] body { background: var(--background); }
+
+        [data-color-mode=dark] .topbar {
+            background: rgba(17,28,25,.96);
+            border-bottom-color: var(--border);
+        }
+
+        [data-color-mode=dark] input[type="text"],
+        [data-color-mode=dark] textarea {
+            background: var(--surface);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        [data-color-mode=dark] .card { background: var(--surface); border-color: var(--border); }
+
+        [data-color-mode=dark] .button-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        [data-color-mode=dark] .success-message {
+            background: var(--accent-soft);
+            color: #c8872e;
+            border-color: rgba(200,135,46,.3);
+        }
+
+        .btn-theme {
+            padding: 7px 11px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font: inherit;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+        .btn-theme:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
         @media (max-width: 700px) {
             .page-header {
                 align-items: flex-start;
@@ -353,6 +411,7 @@
 
         @stack('styles')
     </style>
+    <script>(function(){var m=localStorage.getItem('lumina.colorMode')||'system';document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';})();</script>
 </head>
 
 <body>
@@ -369,6 +428,7 @@
                 >
                     Volver al panel
                 </a>
+                <button type="button" id="q-theme-btn" class="btn-theme" aria-label="Cambiar tema de color">◑</button>
             </div>
         </nav>
     </header>
@@ -384,5 +444,14 @@
         @yield('content')
     </main>
     @include('partials.foxy-widget')
+    <script>
+        (function(){
+            var KEY='lumina.colorMode',M=['system','day','night'],L={system:'◑ Auto',day:'☀ Claro',night:'☾ Oscuro'};
+            function ap(m){document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
+            var s=localStorage.getItem(KEY)||'system';
+            var b=document.getElementById('q-theme-btn');
+            if(b){b.textContent=L[s];b.addEventListener('click',function(){var i=(M.indexOf(s)+1)%M.length;s=M[i];localStorage.setItem(KEY,s);ap(s);b.textContent=L[s];});}
+        })();
+    </script>
 </body>
 </html>
