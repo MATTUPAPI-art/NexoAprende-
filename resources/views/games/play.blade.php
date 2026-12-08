@@ -304,6 +304,37 @@
         .gp-hint-wrap { margin-left: 1.25rem; margin-right: 1.25rem; }
     }
 
+    /* ── GAME BOARD ─── */
+    .gp-board-wrap { margin-block: .75rem; }
+    .gp-board-label { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 .4rem; }
+    .gp-board {
+        border-collapse: separate;
+        border-spacing: 4px;
+        margin: 0 auto;
+    }
+    .gp-cell {
+        min-width: 36px; min-height: 36px;
+        padding: .25rem .4rem;
+        font-weight: 700; font-size: 1rem; text-align: center;
+        background: var(--cream); border: 2px solid var(--border);
+        border-radius: .4rem; cursor: pointer;
+        transition: background .12s, border-color .12s, transform .1s;
+        line-height: 1.4; vertical-align: middle;
+        user-select: none;
+    }
+    .gp-cell:hover { background: var(--pine-light); border-color: var(--pine); }
+    .gp-cell:focus-visible { outline: 3px solid var(--amber); outline-offset: 1px; }
+    .gp-cell.is-selected { background: var(--pine); border-color: var(--pine-dark); color: #fff; transform: scale(1.08); }
+    .gp-options { margin-top: .75rem; }
+
+    @media (max-width: 540px) {
+        .gp-card-body { padding: 1.5rem 1.25rem 1.25rem; }
+        .gp-actions { padding: 0 1.25rem 1.5rem; gap: 0.5rem; }
+        .gp-result { padding: 2rem 1.25rem 1.5rem; }
+        .gp-hint-wrap { margin-left: 1.25rem; margin-right: 1.25rem; }
+        .gp-cell { min-width: 28px; min-height: 28px; font-size: .88rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
     }
@@ -355,8 +386,7 @@
 
     @elseif ($card)
 
-        @php($total = count($run->cards))
-        @php($step = $run->step)
+        @php $total = count($run->cards); $step = $run->step; @endphp
 
         <details data-game-stopwatch data-elapsed="{{ max(0, (int) $run->created_at->diffInSeconds(now())) }}">
             <summary>Mostrar cronómetro opcional</summary>
@@ -414,23 +444,28 @@
                             @if (isset($card['picture']))
                                 <p class="gp-picture level-picture" role="img" aria-label="{{ $card['picture_description'] }}">{{ $card['picture'] }}</p>
                             @endif
-                            @foreach ($card['boards'] ?? [] as $board)
-                                <div style="overflow:auto">
-                                    <table style="border-spacing:.4rem; text-align:center; margin-block:1rem">
-                                        <caption>Tablero {{ $loop->iteration }}</caption>
-                                        <thead><tr><th scope="col">Fila</th>@foreach ($board[0] as $cell)<th scope="col">{{ $loop->iteration }}</th>@endforeach</tr></thead>
+                            @foreach ($card['boards'] ?? [] as $boardIdx => $board)
+                                <div class="gp-board-wrap" style="overflow:auto">
+                                    @if (count($card['boards']) > 1)<p class="gp-board-label">Tablero {{ $boardIdx + 1 }}</p>@endif
+                                    <table class="gp-board" data-board="{{ $boardIdx }}">
                                         <tbody>
-                                            @foreach ($board as $row)
-                                                <tr><th scope="row">{{ $loop->iteration }}</th>@foreach ($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>
+                                            @foreach ($board as $rowIdx => $row)
+                                                <tr>
+                                                    @foreach ($row as $colIdx => $cell)
+                                                        <td class="gp-cell" data-coord="{{ $rowIdx }},{{ $colIdx }}" tabindex="0" role="button" aria-label="Fila {{ $rowIdx + 1 }} columna {{ $colIdx + 1 }}: {{ $cell }}">{{ $cell }}</td>
+                                                    @endforeach
+                                                </tr>
                                             @endforeach
                                         </tbody>
                                     </table>
                                 </div>
                             @endforeach
                             @if (isset($card['hidden_word']))
-                                @php($round = $card['hidden_word'])
-                                @php($hidden = array_diff($round['missing'], $round['guesses']))
-                                @php($wrong = array_diff($round['guesses'], $round['letters']))
+                                @php
+                                    $round  = $card['hidden_word'];
+                                    $hidden = array_diff($round['missing'], $round['guesses']);
+                                    $wrong  = array_diff($round['guesses'], $round['letters']);
+                                @endphp
                                 <p aria-label="Palabra con letras ocultas">{{ implode(' ', array_map(fn ($letter) => in_array($letter, $hidden, true) ? '＿' : $letter, $round['letters'])) }}</p>
                                 <p>Intentos restantes: {{ $round['limit'] - count($wrong) }}. Letras probadas: {{ implode(', ', $round['guesses']) ?: 'ninguna' }}.</p>
                                 <label for="game-letter">Prueba una letra</label>
@@ -439,14 +474,16 @@
                                 <label for="game-letter">Letra del hueco</label>
                                 <input id="game-letter" name="letter" type="text" maxlength="1" autocomplete="off" required>
                             @else
+                            <div class="gp-options" id="gp-choices">
                             @foreach ($card['options'] as $index => $option)
                                 <div class="gp-option">
                                     <label>
-                                        <input type="radio" name="choice" value="{{ $index }}" required>
+                                        <input type="radio" name="choice" value="{{ $index }}" data-option-coord="{{ $option }}" required>
                                         {{ $option }}
                                     </label>
                                 </div>
                             @endforeach
+                            </div>
                             @endif
                         </fieldset>
                         <div class="gp-actions">
@@ -470,4 +507,34 @@
     @endif
 
 </main>
+<script>
+(function () {
+    // Clickable board cells → auto-select matching radio option
+    var cells = document.querySelectorAll('.gp-cell');
+    if (!cells.length) return;
+    cells.forEach(function (cell) {
+        function pick() {
+            var coord = cell.dataset.coord;
+            var radio = document.querySelector('[data-option-coord="' + coord + '"]');
+            if (!radio) return;
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+            cells.forEach(function (c) { c.classList.remove('is-selected'); });
+            cell.classList.add('is-selected');
+        }
+        cell.addEventListener('click', pick);
+        cell.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+        });
+    });
+    // Keep selection in sync if radio chosen via label click
+    document.querySelectorAll('[data-option-coord]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            cells.forEach(function (c) { c.classList.remove('is-selected'); });
+            var c = document.querySelector('.gp-cell[data-coord="' + r.dataset.optionCoord + '"]');
+            if (c) c.classList.add('is-selected');
+        });
+    });
+})();
+</script>
 @endsection

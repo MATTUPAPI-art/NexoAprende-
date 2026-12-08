@@ -1,8 +1,18 @@
 @php
-    $stage = $profile ? \App\Services\StudentExperience::STAGES[$profile->ageGroup()] : null;
-    $display = $profile?->student_display ?? 'default';
-    $avatars = \App\Services\StudentExperience::AVATARS;
+    $stage    = $profile ? \App\Services\StudentExperience::STAGES[$profile->ageGroup()] : null;
+    $display  = $profile?->student_display ?? 'default';
+    $avatars  = \App\Services\StudentExperience::AVATARS;
     $ageGroup = $profile?->ageGroup() ?? 'preadolescente';
+    // World images for zone map (infantil)
+    $worldAttention = \App\Services\LuminaAssets::path('world-attention', 'full');
+    $worldMemory    = \App\Services\LuminaAssets::path('world-memory',    'full');
+    $worldReading   = \App\Services\LuminaAssets::path('world-reading',   'full');
+    // Avatar thumb helper
+    $thumbFor = function(string $key): ?string {
+        $path = \App\Services\LuminaAssets::path($key, 'thumb');
+        if (!$path) $path = \App\Services\LuminaAssets::path($key, 'full');
+        return $path ? asset($path) : null;
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -174,6 +184,9 @@
             background: rgba(217,154,69,.12);
             transition: all 0.15s;
             white-space: nowrap;
+            font-family: inherit;
+            cursor: pointer;
+            line-height: 1.4;
         }
 
         .sp-exit-link:hover, .sp-exit-link:focus-visible {
@@ -672,15 +685,26 @@
         }
 
         .sp-zone-art {
-            padding: 1.5rem 1rem 1rem;
+            height: 100px;
             display: flex;
             align-items: center;
             justify-content: center;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            overflow: hidden;
         }
 
-        .sp-zone--attention .sp-zone-art { background: linear-gradient(135deg, #fff3c4 0%, #ffd97d 100%); }
-        .sp-zone--memory .sp-zone-art { background: linear-gradient(135deg, #c8f0e3 0%, #9fd6c5 100%); }
-        .sp-zone--reading .sp-zone-art { background: linear-gradient(135deg, #d4e8ff 0%, #aacef5 100%); }
+        .sp-zone-art::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(to bottom, transparent 40%, rgba(255,255,255,.75) 100%);
+            pointer-events: none;
+        }
+
+        .sp-zone--attention .sp-zone-art { background-color: #fff3c4; }
+        .sp-zone--memory .sp-zone-art    { background-color: #c8f0e3; }
+        .sp-zone--reading .sp-zone-art   { background-color: #d4e8ff; }
 
         .sp-zone-info {
             padding: 0.9rem 1rem 1.1rem;
@@ -855,6 +879,133 @@
             color: var(--forest);
         }
 
+        /* ── HAMBURGER (todos los tamaños) ─────── */
+        .sp-hamburger {
+            display: flex; flex-direction: column; gap: 4px;
+            background: none; border: none; cursor: pointer;
+            padding: .35rem; border-radius: .4rem;
+            color: rgba(255,255,255,.85); flex-shrink: 0;
+        }
+        .sp-hamburger span {
+            display: block; width: 20px; height: 2px;
+            background: currentColor; border-radius: 2px;
+            transition: transform .2s, opacity .2s;
+        }
+        .sp-hamburger[aria-expanded="true"] span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
+        .sp-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+        .sp-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
+        .sp-nav {
+            display: none; position: absolute; top: 100%; left: 0; right: 0;
+            background: var(--forest); padding: .5rem 1.25rem 1rem; flex-direction: column;
+            gap: 0; border-top: 1px solid rgba(255,255,255,.12);
+            z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+        }
+        .sp-nav.is-open { display: flex; }
+        .sp-nav a { padding: .65rem .75rem; border-radius: .4rem; font-size: .95rem; }
+
+        /* ── THEME TOGGLE ───────────────────────── */
+        .sp-theme-btn {
+            background: none; border: 1px solid rgba(255,255,255,.2);
+            border-radius: 2rem; cursor: pointer; color: rgba(255,255,255,.75);
+            font-family: inherit; font-size: .78rem; font-weight: 600;
+            padding: .25rem .65rem; transition: all .15s; flex-shrink: 0;
+        }
+        .sp-theme-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+
+        /* ── EXIT MODAL ─────────────────────────── */
+        .sp-exit-dialog {
+            padding: 0; border: none;
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 60px rgba(23,37,34,.35);
+            max-width: min(26rem, calc(100vw - 2rem));
+            width: 100%;
+            background: #fff;
+        }
+        .sp-exit-dialog::backdrop {
+            background: rgba(23,37,34,.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        .sp-exit-dialog-inner {
+            padding: 1.75rem 1.75rem 1.5rem;
+        }
+        .sp-exit-dialog-head {
+            display: flex; align-items: center; gap: .75rem;
+            margin-bottom: 1rem;
+        }
+        .sp-exit-dialog-head h2 {
+            margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ink);
+        }
+        .sp-exit-dialog-desc {
+            color: var(--muted); font-size: .9rem; margin: 0 0 1.25rem;
+            line-height: 1.6;
+        }
+        .sp-exit-dialog-actions {
+            display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem;
+        }
+        .sp-exit-dialog-actions .sp-btn { flex: 1; justify-content: center; }
+
+        /* ── AVATAR CARDS (picker) ───────────────── */
+        .sp-avatar-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+            gap: .5rem; margin-block: .6rem;
+        }
+        .sp-avatar-card {
+            position: relative;
+        }
+        .sp-avatar-card input[type="radio"] {
+            position: absolute; opacity: 0; width: 0; height: 0;
+        }
+        .sp-avatar-card label {
+            display: flex; flex-direction: column; align-items: center;
+            gap: .3rem; padding: .5rem .4rem;
+            border: 2px solid var(--border); border-radius: .75rem;
+            background: #fafaf8; cursor: pointer;
+            transition: border-color .15s, background .15s;
+            font-size: .72rem; font-weight: 600; color: var(--muted);
+            text-align: center;
+        }
+        .sp-avatar-card input[type="radio"]:checked + label {
+            border-color: var(--accent); background: var(--accent-soft);
+            color: var(--accent-dark);
+        }
+        .sp-avatar-card label:hover { border-color: var(--accent); }
+        .sp-avatar-card input[type="radio"]:focus-visible + label {
+            outline: 3px solid var(--amber); outline-offset: 2px;
+        }
+
+        /* ── WORLD STRIPS (preadolescente / adolescente) ── */
+        .sp-world-strips {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            margin: -1.5rem -1.5rem 1.25rem;
+            border-radius: var(--radius) var(--radius) 0 0;
+            overflow: hidden;
+            height: 70px;
+        }
+        .sp-world-strip {
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .sp-world-strip::after {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(to bottom, rgba(23,37,34,.15), rgba(23,37,34,.5));
+        }
+
+        /* ── DESKTOP IMPROVEMENTS ───────────────── */
+        @media (min-width: 760px) {
+            .sp-main {
+                grid-template-columns: 3fr 2fr;
+            }
+            .sp-card--achievements { grid-column: 2; grid-row: 2 / 4; }
+            .sp-card--history { grid-column: 1; grid-row: 3; }
+            .sp-card--preferences { grid-column: 1 / -1; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
@@ -884,7 +1035,10 @@
         <span class="sp-brand">Lúmina</span>
 
         @if ($profile)
-        <nav class="sp-nav" aria-label="Navegación del estudiante">
+        <button class="sp-hamburger" aria-expanded="false" aria-controls="sp-nav" aria-label="Abrir menú de navegación">
+            <span></span><span></span><span></span>
+        </button>
+        <nav id="sp-nav" class="sp-nav" aria-label="Navegación del estudiante">
             @if (\App\Models\EducationalGameAttempt::available())
                 <a href="{{ route('student.games.index', $profile) }}">Actividades</a>
             @endif
@@ -904,9 +1058,10 @@
         @endif
 
         <div class="sp-topbar-end">
+            <button type="button" class="sp-theme-btn" id="sp-theme-toggle" aria-label="Cambiar tema de color" title="Claro / Oscuro / Sistema">☀</button>
             @if ($supervised)
                 <span class="sp-supervised-badge">Modo supervisado</span>
-                <a href="#salir" class="sp-exit-link">Salir ↓</a>
+                <button type="button" class="sp-exit-link" data-exit-modal aria-haspopup="dialog">Salir →</button>
             @elseif ($profile)
                 <a href="{{ route('dashboard') }}" class="sp-back-link">← Volver</a>
             @endif
@@ -938,7 +1093,7 @@
             <div class="sp-xp-row">
                 <a class="sp-xp-label" href="#recompensas">Canjes</a>
                 @if ($rewards['next_cost'])
-                    @php($rewardProgress = min($rewards['next_cost'], $rewards['balance']))
+                    @php $rewardProgress = min($rewards['next_cost'], $rewards['balance']); @endphp
                     <div class="sp-xp-track" role="progressbar" aria-label="Saldo para el próximo canje"
                          aria-valuemin="0" aria-valuemax="{{ $rewards['next_cost'] }}" aria-valuenow="{{ $rewardProgress }}">
                         <div class="sp-xp-fill" style="width: {{ 100 * $rewardProgress / $rewards['next_cost'] }}%"></div>
@@ -965,49 +1120,21 @@
             <h2>Elige tu mundo de aventuras</h2>
             <div class="sp-zone-grid">
                 <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['attention-dogs']) ? '#attention-dogs' : (isset($catalog['spot-differences']) ? '#spot-differences' : '') }}" class="sp-zone sp-zone--attention">
-                    <div class="sp-zone-art">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="96" height="76" aria-hidden="true">
-                            <ellipse cx="40" cy="54" rx="30" ry="6" fill="#D99A45" opacity=".15"/>
-                            <circle cx="40" cy="36" r="16" fill="none" stroke="#D99A45" stroke-width="3.5"/>
-                            <line x1="52" y1="48" x2="62" y2="58" stroke="#b87d2f" stroke-width="4" stroke-linecap="round"/>
-                            <circle cx="40" cy="36" r="5" fill="#D99A45"/>
-                            <path d="M22 20 Q28 12 34 20" fill="none" stroke="#D99A45" stroke-width="2" opacity=".6"/>
-                            <path d="M46 15 Q54 10 56 20" fill="none" stroke="#D99A45" stroke-width="2" opacity=".6"/>
-                        </svg>
-                    </div>
+                    <div class="sp-zone-art"@if($worldAttention) style="background-image:url('{{ asset($worldAttention) }}')"@endif></div>
                     <div class="sp-zone-info">
                         <strong>Jardín de la Atención</strong>
                         <span>Busca, compara y descubre</span>
                     </div>
                 </a>
                 <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['memory-pairs']) ? '#memory-pairs' : '' }}" class="sp-zone sp-zone--memory">
-                    <div class="sp-zone-art">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="96" height="76" aria-hidden="true">
-                            <ellipse cx="40" cy="58" rx="28" ry="5" fill="#176B5B" opacity=".15"/>
-                            <rect x="14" y="28" width="20" height="28" rx="4" fill="#176B5B" opacity=".25"/>
-                            <rect x="22" y="20" width="20" height="28" rx="4" fill="#176B5B" opacity=".5"/>
-                            <rect x="30" y="12" width="20" height="28" rx="4" fill="#176B5B" opacity=".85"/>
-                            <circle cx="40" cy="21" r="6" fill="#D99A45"/>
-                            <text x="40" y="24.5" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="sans-serif">?</text>
-                        </svg>
-                    </div>
+                    <div class="sp-zone-art"@if($worldMemory) style="background-image:url('{{ asset($worldMemory) }}')"@endif></div>
                     <div class="sp-zone-info">
                         <strong>Torre de los Recuerdos</strong>
                         <span>Empareja y memoriza</span>
                     </div>
                 </a>
                 <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['reading-story']) ? '#reading-story' : (isset($catalog['word-search']) ? '#word-search' : '') }}" class="sp-zone sp-zone--reading">
-                    <div class="sp-zone-art">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="96" height="76" aria-hidden="true">
-                            <ellipse cx="40" cy="58" rx="28" ry="5" fill="#4a7cb5" opacity=".15"/>
-                            <path d="M14 52 Q22 28 32 40 Q42 10 52 40 Q62 28 68 52" fill="#4a7cb5" opacity=".1" stroke="#4a7cb5" stroke-width="1.5"/>
-                            <rect x="26" y="22" width="28" height="34" rx="3" fill="#4a7cb5" opacity=".75"/>
-                            <rect x="26" y="22" width="4" height="34" rx="1.5" fill="#345e8f"/>
-                            <line x1="34" y1="30" x2="50" y2="30" stroke="#fff" stroke-width="1.8" opacity=".9"/>
-                            <line x1="34" y1="37" x2="50" y2="37" stroke="#fff" stroke-width="1.8" opacity=".9"/>
-                            <line x1="34" y1="44" x2="45" y2="44" stroke="#fff" stroke-width="1.8" opacity=".9"/>
-                        </svg>
-                    </div>
+                    <div class="sp-zone-art"@if($worldReading) style="background-image:url('{{ asset($worldReading) }}')"@endif></div>
                     <div class="sp-zone-info">
                         <strong>Bosque de las Palabras</strong>
                         <span>Lee, descubre y aprende</span>
@@ -1019,6 +1146,13 @@
 
         <!-- ACTIVITIES -->
         <section class="sp-card sp-card--activities">
+            @if ($ageGroup !== 'infantil' && \App\Models\EducationalGameAttempt::available())
+            <div class="sp-world-strips" aria-hidden="true">
+                @if ($worldAttention) <div class="sp-world-strip" style="background-image:url('{{ asset($worldAttention) }}')"></div> @endif
+                @if ($worldMemory)    <div class="sp-world-strip" style="background-image:url('{{ asset($worldMemory) }}')"></div>    @endif
+                @if ($worldReading)   <div class="sp-world-strip" style="background-image:url('{{ asset($worldReading) }}')"></div>   @endif
+            </div>
+            @endif
             <h2>{{ $ageGroup === 'infantil' ? 'Todas las actividades' : ($ageGroup === 'adolescente' ? 'Mis áreas de práctica' : 'Misiones y actividades') }}</h2>
             <div class="sp-activity-grid">
                 @if (\App\Models\EducationalGameAttempt::available())
@@ -1124,14 +1258,23 @@
                     <fieldset>
                         <legend>Avatar</legend>
                         @foreach (\App\Services\StudentExperience::AVATAR_COLLECTIONS as $group => $keys)
-                            <fieldset>
-                                <legend>{{ $group }}</legend>
-                                <div class="sp-avatar-picker">
+                            <fieldset style="border:none;padding:0;margin:0 0 .75rem">
+                                <legend style="font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem">{{ $group }}</legend>
+                                <div class="sp-avatar-cards">
                                     @foreach ($keys as $key)
-                                        <label><input type="radio" name="student_avatar" value="{{ $key }}"
-                                            @checked(old('student_avatar', $profile->student_avatar ?? 'fox') === $key) required>
-                                            <x-student-avatar :type="$key" size="34" /> {{ $avatars[$key] }}
-                                        </label>
+                                        <div class="sp-avatar-card">
+                                            <input type="radio" name="student_avatar" value="{{ $key }}" id="av-{{ $key }}"
+                                                @checked(old('student_avatar', $profile->student_avatar ?? 'fox') === $key) required>
+                                            <label for="av-{{ $key }}">
+                                                @php $thumbSrc = $thumbFor($key); @endphp
+                                                @if ($thumbSrc)
+                                                    <img src="{{ $thumbSrc }}" alt="" width="56" height="56" style="border-radius:.5rem;object-fit:cover;width:56px;height:56px">
+                                                @else
+                                                    <x-student-avatar :type="$key" size="56" />
+                                                @endif
+                                                <span>{{ $avatars[$key] }}</span>
+                                            </label>
+                                        </div>
                                     @endforeach
                                 </div>
                             </fieldset>
@@ -1191,6 +1334,103 @@
 
     @endif
 
+    @if ($supervised)
+    <dialog class="sp-exit-dialog" id="sp-exit-dialog" aria-labelledby="sp-exit-dialog-title">
+        <div class="sp-exit-dialog-inner">
+            <div class="sp-exit-dialog-head">
+                @php $foxyExitImg = \App\Services\LuminaAssets::path('foxy', 'book'); @endphp
+                @if ($foxyExitImg)
+                    <img src="{{ asset($foxyExitImg) }}" alt="" width="40" height="40" style="object-fit:contain;border-radius:50%;background:var(--amber-soft);flex-shrink:0">
+                @endif
+                <h2 id="sp-exit-dialog-title">Salir del modo supervisado</h2>
+            </div>
+            <p class="sp-exit-dialog-desc">Introduce la contraseña del tutor para volver al panel familiar.</p>
+            <form method="POST" action="{{ route('student.leave') }}">
+                @csrf
+                <div class="sp-field">
+                    <label for="tutor-pwd-modal">Contraseña del tutor</label>
+                    <input id="tutor-pwd-modal" name="password" type="password"
+                           autocomplete="current-password" required autofocus
+                           @error('password') aria-invalid="true" aria-describedby="exit-modal-error" @enderror>
+                    @error('password')
+                        <p class="sp-error" id="exit-modal-error" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="sp-exit-dialog-actions">
+                    <button type="submit" class="sp-btn sp-btn--leave">Volver al panel familiar</button>
+                    <button type="button" class="sp-btn sp-btn--secondary" data-close-modal>Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+    @endif
+
     @include('partials.foxy-widget')
+
+    <script>
+    (function () {
+        // ── HAMBURGER ──────────────────────────────────────
+        var ham = document.querySelector('.sp-hamburger');
+        var spNav = document.getElementById('sp-nav');
+        if (ham && spNav) {
+            ham.addEventListener('click', function () {
+                var open = ham.getAttribute('aria-expanded') === 'true';
+                ham.setAttribute('aria-expanded', String(!open));
+                spNav.classList.toggle('is-open', !open);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && spNav.classList.contains('is-open')) {
+                    spNav.classList.remove('is-open');
+                    ham.setAttribute('aria-expanded', 'false');
+                    ham.focus();
+                }
+            });
+        }
+
+        // ── THEME TOGGLE ───────────────────────────────────
+        (function () {
+            var MODES = ['system', 'day', 'night'];
+            var ICONS = { system: '◑', day: '☀', night: '☾' };
+            var KEY = 'lumina.colorMode';
+            var themeBtn = document.getElementById('sp-theme-toggle');
+            var htmlEl   = document.documentElement;
+            function applyMode(mode) {
+                if (mode === 'day')   htmlEl.dataset.colorMode = 'light';
+                else if (mode === 'night') htmlEl.dataset.colorMode = 'dark';
+                else delete htmlEl.dataset.colorMode;
+                if (themeBtn) themeBtn.textContent = ICONS[mode] || '◑';
+                localStorage.setItem(KEY, mode);
+            }
+            var saved = localStorage.getItem(KEY) || 'system';
+            applyMode(saved);
+            if (themeBtn) {
+                themeBtn.addEventListener('click', function () {
+                    var current = localStorage.getItem(KEY) || 'system';
+                    var next = MODES[(MODES.indexOf(current) + 1) % MODES.length];
+                    applyMode(next);
+                });
+            }
+        })();
+
+        // ── EXIT MODAL ─────────────────────────────────────
+        var exitDialog = document.getElementById('sp-exit-dialog');
+        if (exitDialog && typeof exitDialog.showModal === 'function') {
+            document.querySelectorAll('[data-exit-modal]').forEach(function (btn) {
+                btn.addEventListener('click', function () { exitDialog.showModal(); });
+            });
+            var closeBtn = exitDialog.querySelector('[data-close-modal]');
+            if (closeBtn) closeBtn.addEventListener('click', function () { exitDialog.close(); });
+            exitDialog.addEventListener('click', function (e) {
+                if (e.target === exitDialog) exitDialog.close();
+            });
+            @if ($errors->has('password'))
+            exitDialog.showModal();
+            @endif
+            // Progressive enhancement: hide bottom leave section when modal is available
+            var salirSection = document.getElementById('salir');
+            if (salirSection) salirSection.setAttribute('hidden', '');
+        }
+    })();
+    </script>
 </body>
 </html>

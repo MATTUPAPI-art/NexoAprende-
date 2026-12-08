@@ -3,7 +3,7 @@
 <aside class="card foxy" data-foxy-state="{{ $state }}" data-foxy-accessory="{{ $accessory }}" aria-label="Foxy">
     <p><x-foxy-image size="38" /> <strong>Foxy</strong>
         @if ($accessory === 'distintivo')
-            @php($badgeImage = \App\Services\LuminaAssets::path($accessory, 'reward'))
+            @php $badgeImage = \App\Services\LuminaAssets::path($accessory, 'reward'); @endphp
             @if ($badgeImage)
                 <img src="{{ asset($badgeImage) }}" alt="Distintivo equipado" width="24" height="24">
             @else

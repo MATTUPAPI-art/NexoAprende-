@@ -5,11 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar sesión | Lúmina</title>
     @vite(['resources/css/auth-controls.css', 'resources/js/password-visibility.js'])
+    <style>
+        .lumina-auth .presentation { position: relative; overflow: hidden; }
+        .login-video {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; opacity: .18; pointer-events: none; z-index: 0;
+        }
+        .lumina-auth .presentation > *:not(.login-video) { position: relative; z-index: 1; }
+        .login-video-pause {
+            position: absolute; bottom: .9rem; right: .9rem; z-index: 2;
+            width: 30px; height: 30px; border-radius: 50%;
+            background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28);
+            color: rgba(255,255,255,.8); cursor: pointer; display: grid; place-items: center;
+            font-size: .82rem; font-family: inherit; transition: background .15s;
+        }
+        .login-video-pause:hover { background: rgba(255,255,255,.26); color: #fff; }
+        .login-video-pause:focus-visible { outline: 2px solid #ffd090; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .login-video { display: none; } }
+    </style>
 </head>
 
 <body class="lumina-auth">
     <main class="auth-shell">
         <section class="presentation">
+            @php $loginVideoSrc = \App\Services\LuminaAssets::path('login-bg', 'video'); @endphp
+            @if ($loginVideoSrc)
+                <video class="login-video" id="login-bg-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+                    <source src="{{ asset($loginVideoSrc) }}" type="video/mp4">
+                </video>
+                <button class="login-video-pause" id="login-video-pause-btn" type="button"
+                        aria-label="Pausar video de fondo" title="Pausar">⏸</button>
+            @endif
             <a class="brand" href="{{ route('inicio') }}">
                 Lúmina
             </a>
@@ -195,5 +221,23 @@
             </div>
         </section>
     </main>
+<script>
+(function () {
+    var vid = document.getElementById('login-bg-video');
+    var btn = document.getElementById('login-video-pause-btn');
+    if (!vid || !btn) return;
+    btn.addEventListener('click', function () {
+        if (vid.paused) {
+            vid.play();
+            btn.textContent = '⏸';
+            btn.setAttribute('aria-label', 'Pausar video de fondo');
+        } else {
+            vid.pause();
+            btn.textContent = '▶';
+            btn.setAttribute('aria-label', 'Reproducir video de fondo');
+        }
+    });
+})();
+</script>
 </body>
 </html>

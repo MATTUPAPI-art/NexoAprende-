@@ -40,29 +40,31 @@
 
                 .foxy-widget summary {
                     display: flex;
+                    flex-direction: column;
                     align-items: center;
-                    gap: .5rem;
+                    gap: .15rem;
                     cursor: pointer;
-                    border-radius: 2rem;
-                    background: linear-gradient(135deg, #176b5b 0%, #105446 100%);
+                    border-radius: 1.5rem;
+                    background: linear-gradient(160deg, #176b5b 0%, #105446 100%);
                     color: #fff;
-                    padding: .3rem 1rem .3rem .4rem;
+                    padding: .65rem .9rem .5rem;
                     width: max-content;
-                    font-weight: 700;
-                    font-size: .92rem;
-                    box-shadow: 0 4px 16px rgba(23,107,91,.35), 0 1px 4px rgba(0,0,0,.15);
-                    transition: transform .15s, box-shadow .15s;
+                    font-weight: 800;
+                    font-size: .72rem;
+                    letter-spacing: .02em;
+                    box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18);
+                    transition: transform .18s, box-shadow .18s;
                     user-select: none;
-                    animation: foxy-breathe 3.5s ease-in-out infinite;
+                    animation: foxy-float 4s ease-in-out infinite;
                 }
 
-                @keyframes foxy-breathe {
-                    0%, 100% { box-shadow: 0 4px 16px rgba(23,107,91,.35), 0 1px 4px rgba(0,0,0,.15); }
-                    50% { box-shadow: 0 6px 24px rgba(23,107,91,.5), 0 0 0 5px rgba(23,107,91,.12); }
+                @keyframes foxy-float {
+                    0%, 100% { transform: translateY(0); box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18); }
+                    50%       { transform: translateY(-10px); box-shadow: 0 18px 42px rgba(23,107,91,.5), 0 0 0 7px rgba(23,107,91,.1); }
                 }
 
-                .foxy-widget summary:hover { transform: translateY(-2px); }
-                .foxy-widget[open] summary { animation: none; border-radius: .75rem .75rem 0 0; }
+                .foxy-widget summary:hover { transform: translateY(-5px) scale(1.04) !important; }
+                .foxy-widget[open] summary { animation: none; border-radius: .75rem .75rem 0 0; padding-bottom: .6rem; }
                 .foxy-widget summary::-webkit-details-marker { display: none; }
 
                 .foxy-widget-panel {
@@ -218,7 +220,7 @@
                 }
             </style>
             <details class="foxy-widget" data-foxy-widget data-foxy-state="welcome">
-                <summary><x-foxy-image size="40" variant="book" /> Foxy</summary>
+                <summary><x-foxy-image size="88" variant="book" /><span>Foxy</span></summary>
                 <div class="foxy-widget-panel">
                     <div class="foxy-panel-header">
                         @if ($foxyChatImg)

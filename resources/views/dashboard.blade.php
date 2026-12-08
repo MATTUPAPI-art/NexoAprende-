@@ -28,6 +28,12 @@
             --spring:       cubic-bezier(.34,1.56,.64,1);
         }
 
+        [data-color-mode=dark] { color-scheme: dark; --bg:#172522; --ink:#f7f6f0; --muted:#a8c5ba; --white:#1d3330; --border:#3d5c50; --border-soft:#2d4a3d; }
+        [data-color-mode=dark] .topbar { background: rgba(23,37,34,.96); border-color: #3d5c50; }
+        [data-color-mode=dark] :is(.panel-card,.stat-card,.activity-item,.side-card) { background: #1d3330; border-color: #3d5c50; }
+        [data-color-mode=dark] .btn-nav-out, [data-color-mode=dark] .btn-nav-logout { background: #1d3330; border-color: #3d5c50; color: var(--ink); }
+        @media (prefers-color-scheme:dark) { [data-color-mode=light] { color-scheme: light; } }
+
         *, *::before, *::after { box-sizing: border-box; }
 
         body {
@@ -386,6 +392,8 @@
         </div>
 
         <div class="nav-actions">
+            <button type="button" id="dash-theme-btn" aria-label="Cambiar tema"
+                style="background:none;border:1px solid var(--border);border-radius:9px;padding:7px 11px;cursor:pointer;font-size:.82rem;font-family:inherit;color:var(--muted);transition:all .15s">☀</button>
             <a class="btn-nav-out" href="{{ route('inicio') }}">Ir al inicio</a>
             <form class="logout-form" method="POST" action="{{ route('logout') }}">
                 @csrf
@@ -635,5 +643,26 @@
     </div>
 </main>
     @include('partials.foxy-widget')
+<script>
+(function () {
+    var MODES = ['system', 'day', 'night'];
+    var ICONS = { system: '◑', day: '☀', night: '☾' };
+    var KEY = 'lumina.colorMode';
+    var btn = document.getElementById('dash-theme-btn');
+    var html = document.documentElement;
+    function apply(mode) {
+        if (mode === 'day')   html.dataset.colorMode = 'light';
+        else if (mode === 'night') html.dataset.colorMode = 'dark';
+        else delete html.dataset.colorMode;
+        if (btn) btn.textContent = ICONS[mode] || '◑';
+        localStorage.setItem(KEY, mode);
+    }
+    apply(localStorage.getItem(KEY) || 'system');
+    if (btn) btn.addEventListener('click', function () {
+        var current = localStorage.getItem(KEY) || 'system';
+        apply(MODES[(MODES.indexOf(current) + 1) % MODES.length]);
+    });
+})();
+</script>
 </body>
 </html>

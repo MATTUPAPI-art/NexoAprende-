@@ -20,7 +20,7 @@
     @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
     @foreach ($errors->all() as $message) <p role="alert">{{ $message }}</p> @endforeach
     @forelse ($transfers as $transfer)
-        @php($isTutor = $transfer->requester_id === $user->id)
+        @php $isTutor = $transfer->requester_id === $user->id; @endphp
         <section class="card">
             <h2>Solicitud {{ $transfer->id }}</h2>
             @if ($isTutor || $transfer->tutor_confirmed_at)

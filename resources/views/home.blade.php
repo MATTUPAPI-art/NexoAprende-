@@ -543,6 +543,80 @@
         .reveal-delay-1 { transition-delay: .1s; }
         .reveal-delay-2 { transition-delay: .2s; }
         .reveal-delay-3 { transition-delay: .3s; }
+
+        /* ───── HAMBURGER ───── */
+        .nav-hamburger {
+            display: none; flex-direction: column; gap: 4px;
+            padding: .4rem; border: 1px solid var(--border); border-radius: 9px;
+            background: none; cursor: pointer; color: var(--muted);
+            transition: all .18s; flex-shrink: 0;
+        }
+        .nav-hamburger span { display: block; width: 20px; height: 2px; background: currentColor; border-radius: 2px; transition: transform .2s, opacity .2s; }
+        .nav-hamburger[aria-expanded="true"] span:nth-child(1) { transform: rotate(45deg) translate(4px,4px); }
+        .nav-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+        .nav-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px,-4px); }
+        .nav-hamburger:hover { border-color: var(--pine); color: var(--pine-dark); }
+        @media (max-width: 680px) {
+            .nav-hamburger { display: flex; }
+            .nav-links { display: none !important; }
+        }
+        .nav-mobile-panel {
+            display: none; position: fixed; top: 70px; left: 0; right: 0;
+            background: rgba(247,246,240,.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border); padding: .75rem 1rem 1rem;
+            flex-direction: column; gap: .2rem; z-index: 90;
+            box-shadow: 0 8px 32px rgba(23,37,34,.12);
+            animation: nav-drop .2s var(--ease);
+        }
+        .nav-mobile-panel.is-open { display: flex; }
+        @keyframes nav-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+        .nav-mobile-panel a {
+            display: block; padding: .65rem .9rem; border-radius: 10px;
+            color: var(--muted); font-weight: 600; font-size: .95rem;
+            transition: background .15s, color .15s; text-decoration: none;
+        }
+        .nav-mobile-panel a:hover, .nav-mobile-panel a:focus-visible { background: rgba(23,107,91,.09); color: var(--pine-dark); }
+        [data-color-mode=dark] .nav-mobile-panel { background: rgba(23,37,34,.96); border-color: var(--border); }
+        [data-color-mode=dark] .nav-mobile-panel a { color: var(--muted); }
+        [data-color-mode=dark] .nav-mobile-panel a:hover { background: rgba(125,224,195,.1); color: #a1dec9; }
+
+        /* ───── THEME BUTTON ───── */
+        .theme-btn {
+            display: grid; place-items: center; width: 36px; height: 36px;
+            border-radius: 9px; border: 1px solid var(--border); background: none;
+            cursor: pointer; font-size: .9rem; color: var(--muted); flex-shrink: 0;
+            transition: all .18s; line-height: 1;
+        }
+        .theme-btn:hover { border-color: var(--pine); color: var(--pine-dark); background: rgba(23,107,91,.07); }
+        .theme-btn:focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; }
+        [data-color-mode=dark] .theme-btn { border-color: var(--border); color: var(--muted); background: none; }
+        [data-color-mode=dark] .theme-btn:hover { color: #a1dec9; background: rgba(125,224,195,.1); }
+
+        /* ───── HERO VIDEO ───── */
+        .hero-video {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            object-fit: cover; opacity: .1; z-index: 0; pointer-events: none;
+        }
+        .hero-pause-btn {
+            position: absolute; bottom: 90px; right: 1.5rem; z-index: 5;
+            width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+            color: rgba(255,255,255,.65); cursor: pointer; display: grid;
+            place-items: center; font-size: .82rem; font-family: inherit;
+            line-height: 1; transition: background .15s;
+        }
+        .hero-pause-btn:hover { background: rgba(255,255,255,.22); color: white; }
+        .hero-pause-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .hero-video { display: none; } }
+
+        /* ───── FOXY REAL ILLUSTRATION ───── */
+        .foxy-real-img {
+            max-height: 300px; width: auto;
+            filter: drop-shadow(0 20px 40px rgba(23,37,34,.5));
+            animation: foxy-sway 5s ease-in-out infinite;
+        }
+        @media (max-width: 680px) { .foxy-real-img { max-height: 200px; } }
+        @media (prefers-reduced-motion: reduce) { .foxy-real-img { animation: none; } }
     </style>
 </head>
 
@@ -572,6 +646,9 @@
             </nav>
 
             <div class="nav-actions">
+                <button class="theme-btn" id="home-theme-btn" type="button"
+                        title="Cambiar tema de color" aria-label="Cambiar tema de color">🌙</button>
+
                 @guest
                     <a class="btn-nav-out" href="{{ route('login') }}">Iniciar sesión</a>
                     <a class="btn-nav-cta" href="{{ route('register') }}">
@@ -588,16 +665,35 @@
                         <button class="btn-nav-logout" type="submit">Salir</button>
                     </form>
                 @endauth
+
+                <button class="nav-hamburger" id="nav-hamburger" type="button"
+                        aria-expanded="false" aria-controls="nav-mobile-panel"
+                        aria-label="Abrir menú de navegación">
+                    <span></span><span></span><span></span>
+                </button>
             </div>
         </div>
     </div>
+    <nav class="nav-mobile-panel" id="nav-mobile-panel" aria-label="Menú de navegación móvil">
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#actividades">Actividades</a>
+        <a href="#foxy">Foxy</a>
+        <a href="#explorar">Explorar</a>
+        <a href="#profesionales">Profesionales</a>
+    </nav>
 </header>
 
 <main id="contenido">
 
 <!-- ══════════ HERO ══════════ -->
-<section class="hero">
+<section class="hero" id="hero-section">
     <div class="hero-bg" aria-hidden="true">
+        @php $heroVideoSrc = \App\Services\LuminaAssets::path('home-bg', 'video'); @endphp
+        @if ($heroVideoSrc)
+            <video class="hero-video" id="hero-bg-video" autoplay muted loop playsinline preload="metadata">
+                <source src="{{ asset($heroVideoSrc) }}" type="video/mp4">
+            </video>
+        @endif
         <div class="orb orb-a"></div>
         <div class="orb orb-b"></div>
         <div class="orb orb-c"></div>
@@ -612,6 +708,11 @@
             <span class="particle" style="left:88%;top:55%;animation-delay:.9s"></span>
         </div>
     </div>
+
+    @if ($heroVideoSrc ?? null)
+    <button class="hero-pause-btn" id="hero-video-pause-btn" type="button"
+            aria-label="Pausar video de fondo" title="Pausar">⏸</button>
+    @endif
 
     <div class="container">
         <div class="hero-grid">
@@ -786,45 +887,40 @@
     <div class="container">
         <div class="foxy-grid">
             <!-- Character -->
-            <div class="foxy-visual" aria-hidden="true">
-                <div class="foxy-aura"></div>
-                <div class="foxy-char">
+            <div class="foxy-visual">
+                <div class="foxy-aura" aria-hidden="true"></div>
+                @php $foxyBookImg = \App\Services\LuminaAssets::path('foxy', 'book'); @endphp
+                @if ($foxyBookImg)
+                    <img class="foxy-real-img foxy-char"
+                         src="{{ asset($foxyBookImg) }}"
+                         alt="Foxy, la mascota de Lúmina, sosteniendo un libro"
+                         width="320" height="400">
+                @else
+                <div class="foxy-char" aria-hidden="true">
                     <div class="foxy-glow">
-                        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" width="186" height="186" role="img" aria-label="Foxy, la mascota de Lúmina">
-                            <!-- Ears -->
+                        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" width="186" height="186" aria-label="Foxy, la mascota de Lúmina">
                             <polygon points="38,72 16,18 68,56" fill="#E8742A"/>
                             <polygon points="41,66 25,25 63,55" fill="#D99A45"/>
                             <polygon points="162,72 184,18 132,56" fill="#E8742A"/>
                             <polygon points="159,66 175,25 137,55" fill="#D99A45"/>
-                            <!-- Main face -->
                             <ellipse cx="100" cy="118" rx="70" ry="66" fill="#E8742A"/>
-                            <!-- White snout area -->
                             <ellipse cx="100" cy="132" rx="52" ry="46" fill="#FFF3E0"/>
-                            <!-- Eyes -->
                             <circle cx="77" cy="106" r="13" fill="#2C1810"/>
                             <circle cx="123" cy="106" r="13" fill="#2C1810"/>
-                            <!-- Eye shine -->
                             <circle cx="81" cy="101" r="4.5" fill="white"/>
                             <circle cx="127" cy="101" r="4.5" fill="white"/>
-                            <!-- Inner eye shine -->
-                            <circle cx="83" cy="103" r="2" fill="white" opacity=".6"/>
-                            <circle cx="129" cy="103" r="2" fill="white" opacity=".6"/>
-                            <!-- Nose -->
                             <ellipse cx="100" cy="130" rx="10" ry="7" fill="#2C1810"/>
-                            <!-- Smile -->
                             <path d="M84 144 Q100 157 116 144" stroke="#2C1810" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-                            <!-- Cheek blush -->
                             <circle cx="66" cy="128" r="11" fill="#E8742A" opacity=".35"/>
                             <circle cx="134" cy="128" r="11" fill="#E8742A" opacity=".35"/>
-                            <!-- Tail peek -->
                             <path d="M158,168 Q194,148 190,186 Q174,202 158,188 Z" fill="#E8742A"/>
                             <path d="M162,174 Q186,158 184,184 Q172,196 162,184 Z" fill="#D99A45"/>
-                            <!-- Collar/scarf hint -->
                             <ellipse cx="100" cy="175" rx="38" ry="12" fill="#176B5B" opacity=".7"/>
                             <path d="M68,172 Q100,183 132,172" fill="none" stroke="#D99A45" stroke-width="2.5" opacity=".8"/>
                         </svg>
                     </div>
                 </div>
+                @endif
             </div>
 
             <!-- Content -->
@@ -871,12 +967,26 @@
     </div>
 </section>
 
+@php
+$pgAssets = [
+    ['id'=>'cat',          'variant'=>'full', 'color'=>'#E8742A', 'r'=>42, 'g'=>0.20, 'b'=>0.74, 'f'=>0.996],
+    ['id'=>'rabbit',       'variant'=>'full', 'color'=>'#D4C8B4', 'r'=>38, 'g'=>0.18, 'b'=>0.80, 'f'=>0.997],
+    ['id'=>'bear',         'variant'=>'full', 'color'=>'#8B6B4A', 'r'=>48, 'g'=>0.26, 'b'=>0.60, 'f'=>0.990],
+    ['id'=>'ball-red',     'variant'=>'full', 'color'=>'#E04444', 'r'=>42, 'g'=>0.28, 'b'=>0.78, 'f'=>0.993],
+    ['id'=>'ball-blue',    'variant'=>'full', 'color'=>'#3A7BD5', 'r'=>44, 'g'=>0.28, 'b'=>0.78, 'f'=>0.993],
+    ['id'=>'ball-yellow',  'variant'=>'full', 'color'=>'#D4A817', 'r'=>42, 'g'=>0.28, 'b'=>0.78, 'f'=>0.993],
+    ['id'=>'planet-green', 'variant'=>'full', 'color'=>'#176B5B', 'r'=>54, 'g'=>0.40, 'b'=>0.40, 'f'=>0.984],
+    ['id'=>'planet-purple','variant'=>'full', 'color'=>'#6B46A8', 'r'=>52, 'g'=>0.38, 'b'=>0.42, 'f'=>0.983],
+    ['id'=>'planet-orange','variant'=>'full', 'color'=>'#D97B2A', 'r'=>56, 'g'=>0.42, 'b'=>0.38, 'f'=>0.982],
+];
+$pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $d['variant'])) ? asset($p) : null, $pgAssets);
+@endphp
 <!-- ══════════ PLAYGROUND ══════════ -->
 <section class="pg-section" aria-label="Patio de juego interactivo">
     <div class="pg-header container reveal">
-        <p class="s-eyebrow" style="color:var(--amber)">Personajes Lúmina</p>
+        <p class="s-eyebrow" style="color:var(--amber)">Animales · Pelotas · Planetas</p>
         <h2 class="s-title" style="color:#fff">Explora, arrastra y lanza</h2>
-        <p class="s-desc" style="color:rgba(255,255,255,.7)">Arrastra a los personajes con el ratón o el dedo. ¡Cada uno tiene su propio peso!</p>
+        <p class="s-desc" style="color:rgba(255,255,255,.7)">Tres mundos con física real: los animales rebotan, las pelotas ruedan y los planetas se mueven lentos y pesados.</p>
     </div>
     <canvas id="lumina-playground" class="pg-canvas" role="img" aria-label="Personajes Lúmina animados interactivamente"></canvas>
     <p class="pg-hint" aria-hidden="true">Arrastra · Lanza · Colisiones reales</p>
@@ -929,32 +1039,23 @@
     resize();
     window.addEventListener('resize', () => { resize(); initBodies(); });
 
-    const GRAVITY  = 0.28;
-    const FRICTION = 0.993;
-    const BOUNCE   = 0.62;
-    const RADIUS   = 46;
+    // Per-body physics: animals bounce light, balls medium, planets heavy
+    const BODY_DATA = {!! \Illuminate\Support\Js::from(array_map(fn($d,$s) => array_merge($d,['src'=>$s]), $pgAssets, $pgSrcs)) !!};
 
-    const ASSETS = {{ \Illuminate\Support\Js::from(collect(['fox', 'owl', 'robot', 'dragon', 'princess', 'foxy'])
-        ->map(fn ($id) => \App\Services\LuminaAssets::path($id, $id === 'foxy' ? 'book' : 'full'))
-        ->map(fn ($path) => $path ? asset($path) : null)->all()) }};
-    const COLORS = ['#D99A45', '#176B5B', '#8fa5a0', '#105446', '#D99A45', '#1a7e6b'];
-
-    const imgs = ASSETS.map(src => { const i = new Image(); if (src) i.src = src; return i; });
+    const imgs = BODY_DATA.map(d => { const i = new Image(); if (d.src) i.src = d.src; return i; });
 
     let bodies = [];
 
     function initBodies() {
         const W = canvas.getBoundingClientRect().width;
         const H = canvas.getBoundingClientRect().height;
-        bodies = imgs.map((img, i) => ({
-            x: RADIUS + Math.random() * (W - RADIUS * 2),
-            y: RADIUS + Math.random() * (H * 0.4),
+        bodies = BODY_DATA.map((d, i) => ({
+            x: d.r + Math.random() * (W - d.r * 2),
+            y: d.r + Math.random() * (H * 0.4),
             vx: (Math.random() - .5) * 4,
-            vy: Math.random() * 3,
-            r: RADIUS,
-            img,
-            color: COLORS[i],
-            dragging: false,
+            vy: Math.random() * 2,
+            r: d.r, gravity: d.g, bounce: d.b, friction: d.f,
+            img: imgs[i], color: d.color, dragging: false,
         }));
     }
     initBodies();
@@ -1028,13 +1129,13 @@
         const H = canvas.getBoundingClientRect().height;
         for (const b of bodies) {
             if (b.dragging) continue;
-            b.vy += GRAVITY;
-            b.vx *= FRICTION; b.vy *= FRICTION;
+            b.vy += b.gravity;
+            b.vx *= b.friction; b.vy *= b.friction;
             b.x += b.vx; b.y += b.vy;
-            if (b.x - b.r < 0)   { b.x = b.r;   b.vx *= -BOUNCE; }
-            if (b.x + b.r > W)   { b.x = W-b.r; b.vx *= -BOUNCE; }
-            if (b.y - b.r < 0)   { b.y = b.r;   b.vy *= -BOUNCE; }
-            if (b.y + b.r > H)   { b.y = H-b.r; b.vy *= -BOUNCE; }
+            if (b.x - b.r < 0)   { b.x = b.r;   b.vx *= -b.bounce; }
+            if (b.x + b.r > W)   { b.x = W-b.r; b.vx *= -b.bounce; }
+            if (b.y - b.r < 0)   { b.y = b.r;   b.vy *= -b.bounce; }
+            if (b.y + b.r > H)   { b.y = H-b.r; b.vy *= -b.bounce; }
         }
         for (let i = 0; i < bodies.length; i++)
             for (let j = i+1; j < bodies.length; j++)
@@ -1168,6 +1269,79 @@
         </div>
     </div>
 </footer>
+
+<script>
+(function () {
+    // ── HAMBURGER ────────────────────────────────────
+    var ham = document.getElementById('nav-hamburger');
+    var mPanel = document.getElementById('nav-mobile-panel');
+    if (ham && mPanel) {
+        ham.addEventListener('click', function () {
+            var open = ham.getAttribute('aria-expanded') === 'true';
+            ham.setAttribute('aria-expanded', String(!open));
+            mPanel.classList.toggle('is-open', !open);
+        });
+        mPanel.querySelectorAll('a').forEach(function (a) {
+            a.addEventListener('click', function () {
+                mPanel.classList.remove('is-open');
+                ham.setAttribute('aria-expanded', 'false');
+            });
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && mPanel.classList.contains('is-open')) {
+                mPanel.classList.remove('is-open');
+                ham.setAttribute('aria-expanded', 'false');
+                ham.focus();
+            }
+        });
+    }
+
+    // ── THEME BUTTON (syncs with footer select) ──────
+    var themeBtn = document.getElementById('home-theme-btn');
+    if (themeBtn) {
+        var modes = ['system', 'light', 'dark'];
+        var icons = { system: '⬤', light: '🌙', dark: '☀' };
+        var labels = { system: 'Tema automático', light: 'Cambiar a oscuro', dark: 'Cambiar a claro' };
+        function syncBtn() {
+            var picker = document.getElementById('lumina-color-mode');
+            var cur = picker ? picker.value : (localStorage.getItem('lumina.colorMode') || 'system');
+            if (!modes.includes(cur)) cur = 'system';
+            themeBtn.textContent = icons[cur];
+            themeBtn.setAttribute('title', labels[cur]);
+            themeBtn.setAttribute('aria-label', labels[cur]);
+        }
+        themeBtn.addEventListener('click', function () {
+            var picker = document.getElementById('lumina-color-mode');
+            var cur = picker ? picker.value : (localStorage.getItem('lumina.colorMode') || 'system');
+            if (!modes.includes(cur)) cur = 'system';
+            var next = modes[(modes.indexOf(cur) + 1) % modes.length];
+            if (picker) {
+                picker.value = next;
+                picker.dispatchEvent(new Event('change'));
+            }
+            syncBtn();
+        });
+        syncBtn();
+    }
+
+    // ── HERO VIDEO PAUSE ─────────────────────────────
+    var heroVid = document.getElementById('hero-bg-video');
+    var heroBtn = document.getElementById('hero-video-pause-btn');
+    if (heroVid && heroBtn) {
+        heroBtn.addEventListener('click', function () {
+            if (heroVid.paused) {
+                heroVid.play();
+                heroBtn.textContent = '⏸';
+                heroBtn.setAttribute('aria-label', 'Pausar video de fondo');
+            } else {
+                heroVid.pause();
+                heroBtn.textContent = '▶';
+                heroBtn.setAttribute('aria-label', 'Reproducir video de fondo');
+            }
+        });
+    }
+})();
+</script>
 
 <script>
 (function () {

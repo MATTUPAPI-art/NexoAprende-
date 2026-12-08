@@ -432,6 +432,24 @@
 
     .level-world-header.world-locked .world-name { color: var(--muted); }
 
+    /* ── WORLD BANNER ───────────────────────────── */
+    .gm-world-banner {
+        height: 110px;
+        width: 100%;
+        background-size: cover;
+        background-position: center top;
+        background-color: var(--pine-light);
+        position: relative;
+    }
+    .gm-world-banner::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 50%, rgba(255,255,255,.85) 100%);
+    }
+
+    @media (max-width: 540px) { .gm-world-banner { height: 80px; } }
+
     @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
     }
@@ -453,11 +471,28 @@
 </div>
 
 <div class="gm-sections">
+    @php
+    $worldForGame = [
+        'attention-dogs'  => 'world-attention',
+        'spot-differences'=> 'world-attention',
+        'memory-pairs'    => 'world-memory',
+        'reading-story'   => 'world-reading',
+        'word-search'     => 'world-reading',
+        'word-guess'      => 'world-reading',
+    ];
+    @endphp
     @foreach ($games as $code => $game)
-        @php($available = $next[$code] ?? 1)
-        @php($enabled = (bool) ($settings->get($code)?->enabled ?? true))
-        @php($doneCount = count($completed[$code] ?? []))
+        @php
+            $available    = $next[$code] ?? 1;
+            $enabled      = (bool) ($settings->get($code)?->enabled ?? true);
+            $doneCount    = count($completed[$code] ?? []);
+            $worldImgPath = \App\Services\LuminaAssets::path($worldForGame[$code] ?? '', 'full');
+        @endphp
         <section class="gm-section" id="{{ $code }}">
+            @if ($worldImgPath)
+                <div class="gm-world-banner" role="img" aria-label="Ilustración del mundo de {{ $game['area'] }}"
+                     style="background-image:url('{{ asset($worldImgPath) }}')"></div>
+            @endif
             <div class="gm-section-header">
                 <div class="gm-section-title">
                     <h2>{{ $game['area'] }}</h2>
@@ -483,10 +518,12 @@
                             <span class="world-name">{{ (['El Inicio', 'La Aventura', 'El Reto', 'La Prueba', 'La Cima'])[(int)(($level - 1) / 10)] }}</span>
                         </li>
                     @endif
-                    @php($done = in_array($level, $completed[$code] ?? []))
-                    @php($playable = $enabled && ($levelAvailability[$code][$level] ?? true))
-                    @php($status = $done ? 'Completado' : (!$playable ? 'En pausa' : ($level === $available ? 'Disponible' : 'Bloqueado')))
-                    @php($stateClass = $done ? 'level-done' : ($playable && $level === $available ? 'level-available' : 'level-locked'))
+                    @php
+                        $done       = in_array($level, $completed[$code] ?? []);
+                        $playable   = $enabled && ($levelAvailability[$code][$level] ?? true);
+                        $status     = $done ? 'Completado' : (!$playable ? 'En pausa' : ($level === $available ? 'Disponible' : 'Bloqueado'));
+                        $stateClass = $done ? 'level-done' : ($playable && $level === $available ? 'level-available' : 'level-locked');
+                    @endphp
                     <li data-level="{{ $level }}" data-level-state="{{ $status }}" class="{{ $stateClass }}">
                         <span>Nivel {{ $level }} · {{ $status }}</span>
                         <small>{{ \App\Services\EducationalLevels::mode($code, $level) }}</small>

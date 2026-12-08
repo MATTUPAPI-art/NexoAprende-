@@ -1,143 +1,50 @@
 [
-  {
-    "id": "foxy",
-    "variant": "book",
-    "path": "assets/lumina/foxy/foxy-book.png",
-    "width": 640,
-    "height": 800,
-    "description": "Mascota flotante principal",
-    "status": "ready"
-  },
-  {
-    "id": "foxy",
-    "variant": "chat",
-    "path": "assets/lumina/foxy/foxy-chat.png",
-    "width": 640,
-    "height": 640,
-    "description": "Cabecera del chat",
-    "status": "ready"
-  },
-  {
-    "id": "fox",
-    "variant": "full",
-    "path": "assets/lumina/avatars/animals/fox-explorer.webp",
-    "width": 512,
-    "height": 512,
-    "description": "Zorro explorador",
-    "status": "ready"
-  },
-  {
-    "id": "owl",
-    "variant": "full",
-    "path": "assets/lumina/avatars/animals/owl.webp",
-    "width": 512,
-    "height": 512,
-    "description": "Búho",
-    "status": "ready"
-  },
-  {
-    "id": "robot",
-    "variant": "full",
-    "path": "assets/lumina/avatars/heroes/robot.webp",
-    "width": 512,
-    "height": 512,
-    "description": "Robot",
-    "status": "ready"
-  },
-  {
-    "id": "dragon",
-    "variant": "full",
-    "path": "assets/lumina/avatars/fantasy/dragon.webp",
-    "width": 512,
-    "height": 512,
-    "description": "Dragón",
-    "status": "ready"
-  },
-  {
-    "id": "princess",
-    "variant": "full",
-    "path": "assets/lumina/avatars/fantasy/moon-princess.webp",
-    "width": 512,
-    "height": 512,
-    "description": "Princesa lunar",
-    "status": "ready"
-  },
-  {
-    "id": "fox",
-    "variant": "thumb",
-    "path": "assets/lumina/avatars/animals/fox-explorer-thumb.webp",
-    "width": 160,
-    "height": 160,
-    "description": "Zorro explorador (miniatura)",
-    "status": "ready"
-  },
-  {
-    "id": "owl",
-    "variant": "thumb",
-    "path": "assets/lumina/avatars/animals/owl-thumb.webp",
-    "width": 160,
-    "height": 160,
-    "description": "Búho (miniatura)",
-    "status": "ready"
-  },
-  {
-    "id": "robot",
-    "variant": "thumb",
-    "path": "assets/lumina/avatars/heroes/robot-thumb.webp",
-    "width": 160,
-    "height": 160,
-    "description": "Robot (miniatura)",
-    "status": "ready"
-  },
-  {
-    "id": "dragon",
-    "variant": "thumb",
-    "path": "assets/lumina/avatars/fantasy/dragon-thumb.webp",
-    "width": 160,
-    "height": 160,
-    "description": "Dragón (miniatura)",
-    "status": "ready"
-  },
-  {
-    "id": "princess",
-    "variant": "thumb",
-    "path": "assets/lumina/avatars/fantasy/moon-princess-thumb.webp",
-    "width": 160,
-    "height": 160,
-    "description": "Princesa lunar (miniatura)",
-    "status": "ready"
-  },
-  {
-    "id": "login-classroom",
-    "variant": "video",
-    "path": "assets/lumina/videos/login-classroom.mp4",
-    "status": "pending_download",
-    "source": "https://www.pexels.com/video/children-studying-in-the-classroom-8342353/",
-    "author": "Pavel Danilyuk",
-    "width": 1280,
-    "height": 720,
-    "description": "Video ambiental sin audio, objetivo 8–12 s"
-  },
-  {
-    "id": "home-learning",
-    "variant": "video",
-    "path": "assets/lumina/videos/home-learning.mp4",
-    "status": "pending_download",
-    "source": "https://www.pexels.com/video/children-writing-in-class-5734713/",
-    "author": "Pavel Danilyuk",
-    "width": 1280,
-    "height": 720,
-    "description": "Video ambiental sin audio, objetivo 8–12 s"
-  },
-  { "id": "guardian", "variant": "full", "path": "assets/lumina/avatars/heroes/guardian.webp", "status": "pending" },
-  { "id": "explorer", "variant": "full", "path": "assets/lumina/avatars/explorers/explorer.webp", "status": "pending" },
-  { "id": "skater", "variant": "full", "path": "assets/lumina/avatars/cars/skater.webp", "status": "pending" },
-  { "id": "musician", "variant": "full", "path": "assets/lumina/avatars/explorers/musician.webp", "status": "pending" },
-  { "id": "lunar", "variant": "full", "path": "assets/lumina/avatars/nature/lunar.webp", "status": "ready" },
-  { "id": "distintivo", "variant": "reward", "path": "assets/lumina/foxy/accesorios/distintivo.webp", "status": "pending" },
-  { "id": "bosque", "variant": "reward", "path": "assets/lumina/backgrounds/bosque.webp", "status": "pending" },
-  { "id": "cielo", "variant": "reward", "path": "assets/lumina/backgrounds/cielo.webp", "status": "pending" },
-  { "id": "explorador", "variant": "reward", "path": "assets/lumina/rewards/explorador.webp", "status": "pending" },
-  { "id": "marco-dorado", "variant": "reward", "path": "assets/lumina/rewards/marco-dorado.webp", "status": "pending" },
-  { "id": "ilustracion-lunar", "variant": "reward", "path": "assets/lumina/avatars/nature/lunar.webp", "status": "ready" }
+  { "id": "foxy",           "variant": "book",  "path": "assets/lumina/foxy/foxy-book.png",                         "width": 640,  "height": 800, "description": "Mascota principal — Foxy con libro",        "status": "ready" },
+  { "id": "foxy",           "variant": "chat",  "path": "assets/lumina/foxy/foxy-chat.png",                         "width": 640,  "height": 640, "description": "Foxy en cabecera del chat",                 "status": "ready" },
+
+  { "id": "fox",            "variant": "full",  "path": "assets/lumina/avatars/animals/fox.webp",                   "width": 512,  "height": 512, "description": "Avatar zorro explorador",                   "status": "ready" },
+  { "id": "fox",            "variant": "thumb", "path": "assets/lumina/avatars/animals/fox-explorer-thumb.webp",    "width": 160,  "height": 160, "description": "Zorro explorador miniatura",                "status": "ready" },
+  { "id": "owl",            "variant": "full",  "path": "assets/lumina/avatars/animals/owl.webp",                   "width": 512,  "height": 512, "description": "Avatar búho",                               "status": "ready" },
+  { "id": "owl",            "variant": "thumb", "path": "assets/lumina/avatars/animals/owl-thumb.webp",             "width": 160,  "height": 160, "description": "Búho miniatura",                            "status": "ready" },
+  { "id": "explorer",       "variant": "full",  "path": "assets/lumina/avatars/animals/explorer.webp",              "width": 512,  "height": 512, "description": "Avatar explorador",                         "status": "ready" },
+  { "id": "explorer",       "variant": "thumb", "path": "assets/lumina/avatars/animals/explorer-thumb.webp",        "width": 160,  "height": 160, "description": "Explorador miniatura",                      "status": "ready" },
+
+  { "id": "robot",          "variant": "full",  "path": "assets/lumina/avatars/heroes/robot.webp",                  "width": 512,  "height": 512, "description": "Avatar robot",                              "status": "ready" },
+  { "id": "robot",          "variant": "thumb", "path": "assets/lumina/avatars/heroes/robot-thumb.webp",            "width": 160,  "height": 160, "description": "Robot miniatura",                           "status": "ready" },
+  { "id": "guardian",       "variant": "full",  "path": "assets/lumina/avatars/heroes/guardian.webp",               "width": 512,  "height": 512, "description": "Avatar guardián",                           "status": "ready" },
+  { "id": "guardian",       "variant": "thumb", "path": "assets/lumina/avatars/heroes/guardian-thumb.webp",         "width": 160,  "height": 160, "description": "Guardián miniatura",                        "status": "ready" },
+  { "id": "skater",         "variant": "full",  "path": "assets/lumina/avatars/heroes/skater.webp",                 "width": 512,  "height": 512, "description": "Avatar patinador",                          "status": "ready" },
+  { "id": "skater",         "variant": "thumb", "path": "assets/lumina/avatars/heroes/skater-thumb.webp",           "width": 160,  "height": 160, "description": "Patinador miniatura",                       "status": "ready" },
+  { "id": "musician",       "variant": "full",  "path": "assets/lumina/avatars/heroes/musician.webp",               "width": 512,  "height": 512, "description": "Avatar músico",                             "status": "ready" },
+  { "id": "musician",       "variant": "thumb", "path": "assets/lumina/avatars/heroes/musician-thumb.webp",         "width": 160,  "height": 160, "description": "Músico miniatura",                          "status": "ready" },
+
+  { "id": "dragon",         "variant": "full",  "path": "assets/lumina/avatars/fantasy/dragon.webp",                "width": 512,  "height": 512, "description": "Avatar dragón",                             "status": "ready" },
+  { "id": "dragon",         "variant": "thumb", "path": "assets/lumina/avatars/fantasy/dragon-thumb.webp",          "width": 160,  "height": 160, "description": "Dragón miniatura",                          "status": "ready" },
+  { "id": "moon-princess",  "variant": "full",  "path": "assets/lumina/avatars/fantasy/moon-princess.webp",         "width": 512,  "height": 512, "description": "Avatar princesa lunar",                     "status": "ready" },
+  { "id": "moon-princess",  "variant": "thumb", "path": "assets/lumina/avatars/fantasy/moon-princess-thumb.webp",   "width": 160,  "height": 160, "description": "Princesa lunar miniatura",                  "status": "ready" },
+  { "id": "princess",       "variant": "full",  "path": "assets/lumina/avatars/princess/princess.webp",             "width": 512,  "height": 512, "description": "Avatar princesa",                           "status": "ready" },
+  { "id": "ilustracion-lunar","variant":"full",  "path": "assets/lumina/avatars/nature/lunar.webp",                 "width": 512,  "height": 512, "description": "Ilustración lunar — recompensa equipable",  "status": "ready" },
+
+  { "id": "cat",            "variant": "full",  "path": "assets/lumina/playground/animals/cat.webp",                "width": 128,  "height": 128, "description": "Gato — playground animales",                "status": "ready" },
+  { "id": "rabbit",         "variant": "full",  "path": "assets/lumina/playground/animals/rabbit.webp",             "width": 128,  "height": 128, "description": "Conejo — playground animales",              "status": "ready" },
+  { "id": "bear",           "variant": "full",  "path": "assets/lumina/playground/animals/bear.webp",               "width": 128,  "height": 128, "description": "Oso — playground animales",                 "status": "ready" },
+  { "id": "ball-red",       "variant": "full",  "path": "assets/lumina/playground/balls/ball-red.webp",             "width": 128,  "height": 128, "description": "Balón rojo (ovalado) — playground pelotas", "status": "ready" },
+  { "id": "ball-blue",      "variant": "full",  "path": "assets/lumina/playground/balls/ball-blue.webp",            "width": 128,  "height": 128, "description": "Balón azul — playground pelotas",           "status": "ready" },
+  { "id": "ball-yellow",    "variant": "full",  "path": "assets/lumina/playground/balls/ball-yellow.webp",          "width": 128,  "height": 128, "description": "Balón amarillo — playground pelotas",       "status": "ready" },
+  { "id": "planet-green",   "variant": "full",  "path": "assets/lumina/playground/planets/planet-green.webp",       "width": 128,  "height": 128, "description": "Planeta verde — playground planetas",       "status": "ready" },
+  { "id": "planet-purple",  "variant": "full",  "path": "assets/lumina/playground/planets/planet-purple.webp",      "width": 128,  "height": 128, "description": "Planeta morado — playground planetas",      "status": "ready" },
+  { "id": "planet-orange",  "variant": "full",  "path": "assets/lumina/playground/planets/planet-orange.webp",      "width": 128,  "height": 128, "description": "Planeta naranja — playground planetas",     "status": "ready" },
+
+  { "id": "explorador",     "variant": "full",  "path": "assets/lumina/rewards/explorador.webp",                    "width": 256,  "height": 256, "description": "Recompensa: insignia de explorador",        "status": "ready" },
+  { "id": "distintivo",     "variant": "full",  "path": "assets/lumina/rewards/distintivo.webp",                    "width": 256,  "height": 256, "description": "Recompensa: distintivo de honor",           "status": "ready" },
+  { "id": "marco-dorado",   "variant": "full",  "path": "assets/lumina/rewards/marco-dorado.webp",                  "width": 256,  "height": 256, "description": "Recompensa: marco dorado para avatar",      "status": "ready" },
+  { "id": "bosque",         "variant": "full",  "path": "assets/lumina/rewards/bosque.webp",                        "width": 1280, "height": 720, "description": "Fondo de pantalla: bosque",                 "status": "ready" },
+  { "id": "cielo",          "variant": "full",  "path": "assets/lumina/rewards/cielo.webp",                         "width": 1280, "height": 720, "description": "Fondo de pantalla: cielo estrellado",       "status": "ready" },
+
+  { "id": "world-attention","variant": "full",  "path": "assets/lumina/worlds/world-attention.webp",                "width": 800,  "height": 500, "description": "Mundo: Jardín de la Atención",              "status": "ready" },
+  { "id": "world-memory",   "variant": "full",  "path": "assets/lumina/worlds/world-memory.webp",                   "width": 800,  "height": 500, "description": "Mundo: Torre de los Recuerdos",             "status": "ready" },
+  { "id": "world-reading",  "variant": "full",  "path": "assets/lumina/worlds/world-reading.webp",                  "width": 800,  "height": 500, "description": "Mundo: Bosque de las Palabras",             "status": "ready" },
+
+  { "id": "login-bg",       "variant": "video", "path": "assets/lumina/videos/login-classroom.mp4",                 "width": 1280, "height": 720, "description": "Video ambiental login",                     "status": "ready" },
+  { "id": "home-bg",        "variant": "video", "path": "assets/lumina/videos/home-learning.mp4",                   "width": 1280, "height": 720, "description": "Video ambiental landing",                   "status": "ready" }
 ]

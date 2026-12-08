@@ -36,15 +36,40 @@
             </select>
         </div>
         <div class="sp-field">
-            <label for="student-reward">Personaliza tu perfil</label>
-            <select id="student-reward" name="reward">
-                <option value="">Solo guardar modo de color</option>
+            <label>Recompensas disponibles</label>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.6rem;margin-top:.4rem">
+                <label style="cursor:pointer">
+                    <input type="radio" name="reward" value="" @checked(empty($rewards['equipped']['palette'] ?? '') && empty($rewards['equipped']['badge'] ?? '') && empty($rewards['equipped']['foxy'] ?? '') && empty($rewards['equipped']['frame'] ?? '')) style="position:absolute;opacity:0;width:0;height:0">
+                    <div style="border:2px solid var(--border);border-radius:.75rem;padding:.5rem;text-align:center;font-size:.7rem;color:var(--muted);background:#fafaf8">
+                        <span style="font-size:1.5rem;display:block;margin-bottom:.25rem">×</span>Ninguna
+                    </div>
+                </label>
                 @foreach (\App\Services\LearningRewards::REWARDS as $key => [$category, $label, $cost])
-                    <option value="{{ $key }}">
-                        {{ $label }} · {{ ($rewards['equipped'][$category] ?? null) === $key ? 'Quitar' : (in_array($key, $rewards['unlocks'], true) ? 'Equipar' : $cost.' puntos') }}
-                    </option>
+                    @php
+                        $unlocked = in_array($key, $rewards['unlocks'], true);
+                        $equipped = ($rewards['equipped'][$category] ?? null) === $key;
+                        $rewardImg = \App\Services\LuminaAssets::path($key, 'full');
+                    @endphp
+                    <label style="cursor:{{ $unlocked ? 'pointer' : 'not-allowed' }};opacity:{{ $unlocked ? '1' : '.5' }}">
+                        <input type="radio" name="reward" value="{{ $key }}" @checked($equipped) @disabled(!$unlocked) style="position:absolute;opacity:0;width:0;height:0">
+                        <div style="border:2px solid {{ $equipped ? 'var(--accent)' : 'var(--border)' }};border-radius:.75rem;padding:.4rem;text-align:center;font-size:.65rem;background:{{ $equipped ? 'var(--accent-soft)' : '#fafaf8' }};transition:border-color .15s">
+                            @if ($rewardImg)
+                                <img src="{{ asset($rewardImg) }}" alt="{{ $label }}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto .25rem;border-radius:.4rem">
+                            @else
+                                <span style="font-size:1.5rem;display:block;margin-bottom:.25rem">🎁</span>
+                            @endif
+                            <span style="color:var(--ink);font-weight:600;display:block">{{ $label }}</span>
+                            @if (!$unlocked)
+                                <span style="color:var(--amber);font-weight:700">{{ $cost }} pts</span>
+                            @elseif ($equipped)
+                                <span style="color:var(--pine);font-weight:700">Equipada</span>
+                            @else
+                                <span style="color:var(--muted)">Equipar</span>
+                            @endif
+                        </div>
+                    </label>
                 @endforeach
-            </select>
+            </div>
         </div>
         <button class="sp-btn sp-btn--secondary" type="submit">Guardar personalización</button>
     </form>

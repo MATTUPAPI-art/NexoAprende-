@@ -46,11 +46,10 @@
     @endif
     <h3>Evolución de sesiones comparables</h3>
     @if ($tracking['comparable']->isNotEmpty())
-        @php($last = $tracking['latest'])
-        @php($max = max(1, $tracking['comparable']->max('correct_answers'), $tracking['comparable']->max('errors')))
+        @php $last = $tracking['latest']; $max = max(1, $tracking['comparable']->max('correct_answers'), $tracking['comparable']->max('errors')); @endphp
         <p>{{ $tracking['catalog'][$last->activity_code]['area'] ?? $last->activity_code }} · Nivel {{ $last->level }} · {{ $last->game_version ? 'Versión '.$last->game_version : 'Demo' }}</p>
         @if ($tracking['comparable']->count() > 1)
-            @php($points = $tracking['comparable']->map(fn ($row, $i) => (10 + round(300 * $i / ($tracking['comparable']->count() - 1))).','.(90 - round(80 * $row->correct_answers / $max)))->implode(' '))
+            @php $points = $tracking['comparable']->map(fn ($row, $i) => (10 + round(300 * $i / ($tracking['comparable']->count() - 1))).','.(90 - round(80 * $row->correct_answers / $max)))->implode(' '); @endphp
             <p>Aciertos por sesión, del registro más antiguo al más reciente.</p>
             <svg viewBox="0 0 320 100" width="320" style="max-width:100%;height:auto" aria-hidden="true" focusable="false">
                 <path d="M10 10 V90 H310" fill="none" stroke="currentColor" stroke-opacity=".45" />
@@ -69,13 +68,13 @@
         <p>Aún no hay sesiones que coincidan con los filtros.</p>
     @endif
     @if ($tracking['periods'])
-        @php($anchor = $tracking['periods']['anchor'])
+        @php $anchor = $tracking['periods']['anchor']; @endphp
         <h3>Comparación entre periodos</h3>
         <p>{{ $tracking['catalog'][$anchor->activity_code]['area'] ?? $anchor->activity_code }} · Nivel {{ $anchor->level }}.
             Sesiones de la misma etapa, versión y revisión. La duración incluye pausas.</p>
         <ul>
             @foreach ($tracking['periods']['windows'] as $period)
-                @php($data = $period['result'])
+                @php $data = $period['result']; @endphp
                 <li>{{ $period['label'] }} ({{ $period['dates'] }}).
                     @if ($data->sessions)
                         {{ $data->sessions }} sesiones · {{ round($data->correct / $data->sessions, 1) }} aciertos y
