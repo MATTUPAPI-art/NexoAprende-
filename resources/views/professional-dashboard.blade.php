@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel profesional | Lúmina</title>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
     <style>
         :root {
             --pine:         #176B5B;
@@ -33,7 +35,7 @@
         *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0; background: var(--bg); color: var(--ink);
-            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: 'Nunito Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
             -webkit-font-smoothing: antialiased;
         }
         h1,h2,h3,h4 { margin-top: 0; }
@@ -314,6 +316,9 @@
             <a class="nav-link" href="{{ route('professional.templates.index') }}">Plantillas</a>
         @endif
         <a class="nav-link" href="{{ route('foxy.show') }}">Ayuda de Foxy</a>
+        @if (\App\Http\Controllers\EducationalMessagingController::available())
+            <a class="nav-link" href="{{ route('educational-messages.index') }}">Mensajes educativos</a>
+        @endif
     </nav>
 
     @if (session('success'))
@@ -459,5 +464,6 @@
         No reemplaza una evaluación clínica ni constituye un diagnóstico.
     </aside>
 </main>
+    @include('partials.foxy-widget')
 </body>
 </html>

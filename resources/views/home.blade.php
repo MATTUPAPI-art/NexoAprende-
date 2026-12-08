@@ -862,7 +862,7 @@
                         <div class="foxy-feat-ico" aria-hidden="true">🔒</div>
                         <div class="foxy-feat-text">
                             <strong>Guía orientada para adultos</strong>
-                            <span>Usa IA local mediante Ollama. Sin envío de datos personales.</span>
+                            <span>Funciona de forma local. Sin envío de datos personales.</span>
                         </div>
                     </div>
                 </div>

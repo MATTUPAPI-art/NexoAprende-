@@ -4,6 +4,8 @@
 
 @section('content')
 <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap');
+
     :root {
         --pine:         #176B5B;
         --pine-dark:    #105446;
@@ -22,7 +24,7 @@
 
     *, *::before, *::after { box-sizing: border-box; }
 
-    body { background: var(--cream); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; }
+    body { background: var(--cream); color: var(--ink); font-family: 'Nunito Sans', 'Inter', system-ui, sans-serif; }
 
     /* ── TOPBAR ─────────────────────────────────── */
     .gm-topbar {
@@ -204,23 +206,49 @@
     /* Available */
     .level-map li.level-available {
         border-color: var(--amber);
-        background: var(--amber-soft);
+        background: linear-gradient(135deg, var(--amber-soft) 0%, #fff8e6 100%);
+        box-shadow: 0 0 0 3px rgba(217,154,69,.18);
     }
 
     .level-map li.level-available:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-md);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 24px rgba(217,154,69,.3);
+    }
+
+    .level-map li.level-available::before {
+        content: '⭐';
+        font-size: 0.8rem;
+        display: block;
+        margin-bottom: 0.1rem;
     }
 
     /* Completed */
     .level-map li.level-done {
         border-color: var(--pine);
-        background: var(--pine-light);
+        background: linear-gradient(135deg, var(--pine-light) 0%, #d8f0e8 100%);
+    }
+
+    .level-map li.level-done::before {
+        content: '✓';
+        font-size: 0.75rem;
+        font-weight: 900;
+        color: var(--pine);
+        display: block;
+        margin-bottom: 0.1rem;
     }
 
     /* Locked */
     .level-map li.level-locked {
-        opacity: 0.6;
+        opacity: 0.55;
+        background: #f5f5f3;
+        cursor: not-allowed;
+    }
+
+    .level-map li.level-locked::before {
+        content: '🔒';
+        font-size: 0.9rem;
+        display: block;
+        margin-bottom: 0.1rem;
     }
 
     .level-map li span {

@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel del tutor | Lúmina</title>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
     <style>
         :root {
             --pine:         #176B5B;
@@ -30,7 +32,7 @@
 
         body {
             margin: 0; background: var(--bg); color: var(--ink);
-            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: 'Nunito Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -286,6 +288,15 @@
         }
         .profile-actions a:hover, .profile-actions button:hover { transform: translateY(-1px); }
 
+        .btn-enter {
+            grid-column: 1 / -1;
+            border: none; color: white; background: var(--sc);
+            font-size: .95rem; font-weight: 800; min-height: 48px;
+            border-radius: 12px; letter-spacing: -.01em;
+            box-shadow: 0 3px 12px rgba(0,0,0,.18);
+        }
+        .btn-enter:hover { background: var(--sd); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+
         .btn-primary {
             border: 1px solid var(--sc); color: white; background: var(--sc);
         }
@@ -386,7 +397,12 @@
 
 <main class="container">
     @include('partials.consent-guard')
-    <nav aria-label="Avisos del panel">@include('partials.inbox-link')</nav>
+    <nav aria-label="Avisos del panel">
+        @include('partials.inbox-link')
+        @if (\App\Http\Controllers\EducationalMessagingController::available())
+            <a href="{{ route('educational-messages.index') }}">Mensajes educativos</a>
+        @endif
+    </nav>
 
     @if (session('success'))
         <div class="alert-success" role="status">
@@ -485,13 +501,13 @@
 
                                 <div class="profile-actions">
                                     @if ($profile->autonomous_at)
-                                        <a class="btn-primary" href="{{ route('student.own', $profile) }}">
-                                            Abrir panel estudiantil
+                                        <a class="btn-enter" href="{{ route('student.own', $profile) }}">
+                                            Ingresar al perfil →
                                         </a>
                                     @else
                                         <form method="POST" action="{{ route('student.start', $profile) }}" style="display:contents;">
                                             @csrf
-                                            <button class="btn-primary" type="submit">Modo supervisado</button>
+                                            <button class="btn-enter" type="submit">Ingresar al perfil →</button>
                                         </form>
                                     @endif
 
@@ -618,5 +634,6 @@
         </aside>
     </div>
 </main>
+    @include('partials.foxy-widget')
 </body>
 </html>

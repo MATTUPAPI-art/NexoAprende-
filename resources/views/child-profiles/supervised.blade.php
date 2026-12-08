@@ -11,6 +11,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $stage[0] ?? 'Panel del estudiante' }} | Lúmina</title>
     @vite(['resources/css/auth-controls.css'])
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
     <style>
         :root {
             --pine:         #176B5B;
@@ -60,7 +63,7 @@
 
         body {
             margin: 0;
-            font-family: 'Inter', system-ui, sans-serif;
+            font-family: 'Nunito Sans', 'Inter', system-ui, sans-serif;
             background: var(--cream);
             color: var(--ink);
             line-height: 1.6;
@@ -158,6 +161,25 @@
         .sp-back-link:hover, .sp-back-link:focus-visible {
             background: rgba(255,255,255,.12);
             color: #fff;
+        }
+
+        .sp-exit-link {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--amber);
+            text-decoration: none;
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            border: 1.5px solid rgba(217,154,69,.55);
+            background: rgba(217,154,69,.12);
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+
+        .sp-exit-link:hover, .sp-exit-link:focus-visible {
+            background: var(--amber);
+            color: var(--forest);
+            border-color: var(--amber);
         }
 
         /* ── HERO ───────────────────────────────────── */
@@ -785,6 +807,54 @@
             pointer-events: none;
         }
 
+        /* ── STAGE BODY BACKGROUNDS ────────────────────── */
+        body[data-stage="infantil"] {
+            background: #fff8ed;
+        }
+
+        body[data-stage="adolescente"] {
+            background: #f0f4f8;
+        }
+
+        /* Infantil: más redondeado y cálido */
+        [data-stage="infantil"] .sp-card {
+            border-radius: 1.5rem;
+        }
+
+        [data-stage="infantil"] .sp-zone {
+            border-radius: 1.5rem;
+        }
+
+        /* Adolescente: bordes más limpios */
+        [data-stage="adolescente"] .sp-card {
+            border-radius: 0.75rem;
+        }
+
+        /* Racha en infantil con color más festivo */
+        [data-stage="infantil"] .sr-stat--streak .sr-stat-value {
+            font-size: 1.9rem;
+        }
+
+        /* Hero infantil más festivo */
+        [data-stage="infantil"] .sp-stage {
+            background: linear-gradient(135deg, #ffd97d, #ffb84d);
+            color: #7a4f10;
+        }
+
+        [data-stage="infantil"] .sp-hero-info h1 {
+            font-size: 2.2rem;
+        }
+
+        /* Hero adolescente más austero */
+        [data-stage="adolescente"] .sp-hero {
+            background: linear-gradient(160deg, #d8e8f0 0%, #f0f4f8 70%);
+        }
+
+        [data-stage="adolescente"] .sp-stage {
+            background: rgba(23,37,34,.08);
+            color: var(--forest);
+        }
+
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
@@ -835,6 +905,7 @@
         <div class="sp-topbar-end">
             @if ($supervised)
                 <span class="sp-supervised-badge">Modo supervisado</span>
+                <a href="#salir" class="sp-exit-link">Salir ↓</a>
             @elseif ($profile)
                 <a href="{{ route('dashboard') }}" class="sp-back-link">← Volver</a>
             @endif
@@ -1079,7 +1150,7 @@
 
         <!-- LEAVE / ACCOUNT -->
         @if ($supervised)
-        <section class="sp-card sp-card--leave">
+        <section class="sp-card sp-card--leave" id="salir">
             <h2>Volver al panel familiar</h2>
             <p>Esta acción requiere la contraseña del tutor.</p>
             <form method="POST" action="{{ route('student.leave') }}">

@@ -12,8 +12,20 @@
                     default => '¿Quieres que te explique cómo usar Lúmina?',
                 };
                 $foxyCallReplies = $foxyAdult
-                    ? ['Estoy trabajando, pero puedes escribirme por aquí.', 'Estoy ayudando a otros aventureros. ¿Me dejas un mensaje?', '¡Estoy trabajandooooo! Hablemos por escrito.']
-                    : ['Estoy explorando. Te dejé unas ideas aquí arriba.', 'Ahora no puedo atender. ¿Probamos otra misión?', '¡Estoy trabajandooooo! Volvamos a la aventura.'];
+                    ? [
+                        'Estoy trabajando, pero puedes escribirme por aquí.',
+                        'Estoy ayudando a otros. ¿Me dejas un mensaje?',
+                        '¡Estoy ocupado! Hablemos por escrito.',
+                        '¡Oye, ya te dije que estoy ocupado! 😅 Escríbeme mejor.',
+                        'Mira, si sigues llamando voy a pensar que es urgente de verdad… ¿lo es? Escríbeme.',
+                    ]
+                    : [
+                        'Estoy explorando. Te dejé unas ideas aquí arriba.',
+                        'Ahora no puedo atender. ¿Probamos otra misión?',
+                        '¡Estoy en medio de una aventura! Volvamos juntos.',
+                        'Jeje, ya van varias llamadas. ¡Propón un desafío mejor!',
+                        'Ok ok, aquí estoy. ¿En qué puedo ayudarte de verdad? Escríbeme.',
+                    ];
             @endphp
             <style>
                 .foxy-widget {
@@ -241,7 +253,15 @@
                 (() => {
                     const widget = document.querySelector('[data-foxy-widget]');
                     const tip = widget.querySelector('[data-foxy-tip]');
-                    const tips = [tip.textContent, 'Cada práctica cuenta. Puedes avanzar a tu ritmo.', 'Una pausa también ayuda a seguir aprendiendo.'];
+                    const tips = [
+                        tip.textContent,
+                        'Cada práctica cuenta. Puedes avanzar a tu ritmo.',
+                        'Una pausa también ayuda a seguir aprendiendo.',
+                        '¿Sabías que practicar tres veces al día mejora la memoria?',
+                        'Pregúntame lo que quieras, estoy aquí para ayudarte.',
+                        'El cerebro aprende más cuando se divierte. ¡Sigue así!',
+                        'Si algo es difícil hoy, mañana será más fácil.',
+                    ];
                     let index = 0;
                     window.setInterval(() => {
                         if (widget.open && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -249,10 +269,13 @@
                         }
                     }, 11000);
                     let calls = 0;
-                    widget.querySelector('[data-foxy-call]').addEventListener('click', () => {
+                    const callBtn = widget.querySelector('[data-foxy-call]');
+                    callBtn.addEventListener('click', () => {
                         const replies = {{ \Illuminate\Support\Js::from($foxyCallReplies) }};
-                        widget.querySelector('[data-foxy-call-status]').textContent = replies[Math.min(calls++, 2)];
-                        widget.dataset.foxyState = 'playful';
+                        const idx = Math.min(calls++, replies.length - 1);
+                        widget.querySelector('[data-foxy-call-status]').textContent = replies[idx];
+                        widget.dataset.foxyState = calls >= 4 ? 'annoyed' : 'playful';
+                        if (calls >= 4) callBtn.textContent = '(Foxy ocupado…)';
                     });
                     const form = widget.querySelector('form');
                     if (form) {
