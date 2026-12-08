@@ -35,6 +35,14 @@ class EducationalInbox
             $events->put($key, compact('date', 'label', 'url'));
         };
 
+        if (EducationalMessaging::available()) {
+            foreach (EducationalMessaging::latestIncoming($user)->where('message.created_at', '>=', $since)
+                ->orderByDesc('message.id')->limit(100)->get() as $message) {
+                $add('message:'.$message->message_id, $message->created_at, 'Nuevo mensaje educativo',
+                    route('educational-messages.show', $message->thread_id));
+            }
+        }
+
         $activities = ActivityAssignment::consented()->whereNull('withdrawn_at')
             ->where(fn ($query) => $query->where('created_at', '>=', $since)->orWhere('completed_at', '>=', $since))
             ->when($professional, fn ($q) => $q->where('professional_profile_id', $professional), fn ($q) => $q->whereIn('child_profile_id', $profiles))
@@ -111,5 +119,23 @@ class EducationalInbox
         DB::table('educational_notifications')->insertOrIgnore($rows);
 
         return [$events, DB::table('educational_notifications')->where('user_id', $user->id)->whereIn('event_key', $events->keys())];
+    }
+
+    public function markConversationRead(User $user, int $thread, int $lastVisible): void
+    {
+        if (!self::available()) {
+            return;
+        }
+        $message = EducationalMessaging::latestIncoming($user)->where('thread.id', $thread)
+            ->where('message.id', '<=', $lastVisible)
+            ->where('message.created_at', '>=', now()->subDays(30))->first();
+        if (!$message) {
+            return;
+        }
+        $key = ['user_id' => $user->id, 'event_key' => 'message:'.$message->message_id];
+        DB::table('educational_notifications')->insertOrIgnore($key + [
+            'occurred_at' => $message->created_at, 'read_at' => now(),
+        ]);
+        DB::table('educational_notifications')->where($key)->whereNull('read_at')->update(['read_at' => now()]);
     }
 }

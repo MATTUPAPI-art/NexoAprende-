@@ -231,6 +231,10 @@ class ProfessionalAccessController extends Controller
         'activityAssignments' => $activityAssignments,
         'activityCatalog' => ActivityCatalog::ITEMS,
         'tracking' => $tracking->for($profile, $filters, $professional->id),
+        'messageThread' => \App\Services\EducationalMessaging::available()
+            ? \App\Services\EducationalMessaging::conversations($request->user())
+                ->where('thread.child_profile_id', $profile->id)->orderByDesc('thread.id')->value('thread.id')
+            : null,
     ]);
 }
 

@@ -8,5 +8,6 @@
 </head>
 <body class="lumina-auth">
     @yield('content')
+    @include('partials.foxy-widget')
 </body>
 </html>

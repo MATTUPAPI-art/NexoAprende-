@@ -861,6 +861,7 @@
     </style>
 </head>
 <body data-stage="{{ $ageGroup }}" data-display="{{ $display }}"
+    data-stage-theme="{{ \App\Services\StudentExperience::STAGE_THEMES[$ageGroup] }}"
     data-student-theme="{{ $rewards['theme'] ?? 'system' }}" data-student-palette="{{ $rewards['equipped']['palette'] ?? '' }}"
     data-student-frame="{{ $rewards['equipped']['frame'] ?? '' }}">
 <style>
@@ -933,13 +934,17 @@
                     <span class="sp-hero-stat">Rutina {{ $weekly }}/{{ $profile->routine_weekly_target }}</span>
                 @endif
             </p>
-            @if ($ageGroup === 'preadolescente' && $completed->total > 0)
+            @if ($ageGroup === 'preadolescente' && $rewards)
             <div class="sp-xp-row">
-                <span class="sp-xp-label">XP</span>
-                <div class="sp-xp-track">
-                    <div class="sp-xp-fill" style="width: {{ min(100, (int) $completed->total * 2) }}%"></div>
-                </div>
-                <span class="sp-xp-count">{{ (int) $completed->total * 10 }} puntos</span>
+                <a class="sp-xp-label" href="#recompensas">Canjes</a>
+                @if ($rewards['next_cost'])
+                    @php($rewardProgress = min($rewards['next_cost'], $rewards['balance']))
+                    <div class="sp-xp-track" role="progressbar" aria-label="Saldo para el próximo canje"
+                         aria-valuemin="0" aria-valuemax="{{ $rewards['next_cost'] }}" aria-valuenow="{{ $rewardProgress }}">
+                        <div class="sp-xp-fill" style="width: {{ 100 * $rewardProgress / $rewards['next_cost'] }}%"></div>
+                    </div>
+                @endif
+                <span class="sp-xp-count">{{ $rewards['balance'] }} puntos</span>
             </div>
             @endif
         </div>
@@ -1181,7 +1186,7 @@
 
     <div class="sp-empty">
         <p>El perfil seleccionado ya no está disponible.</p>
-        <a href="{{ route('dashboard') }}" class="sp-btn sp-btn--secondary">Ir al panel</a>
+        <a href="{{ route('student.exit') }}" class="sp-btn sp-btn--secondary">Salir con contraseña</a>
     </div>
 
     @endif

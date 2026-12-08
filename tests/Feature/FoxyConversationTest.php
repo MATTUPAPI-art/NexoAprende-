@@ -45,7 +45,7 @@ class FoxyConversationTest extends TestCase
         $this->actingAs($user)->post(route('foxy.chat'), ['question' => '¿Qué diagnóstico tiene?'])->assertSee('evaluación, diagnóstico o tratamiento');
         $this->post(route('foxy.chat'), ['question' => 'El correo es prueba@lumina.example'])->assertSee('Reformula la pregunta');
         Http::assertNothingSent();
-        $this->post(route('foxy.chat'), ['question' => 'Sugiere una rutina de lectura.'])->assertSee('Ollama no está disponible');
+        $this->post(route('foxy.chat'), ['question' => 'Sugiere una rutina de lectura.'])->assertSee('Foxy no puede responder por ahora');
         $this->post(route('student.start', $child))->assertRedirect();
         $this->post(route('foxy.chat'), ['question' => 'Dame un ejercicio de lectura'])->assertForbidden();
     }

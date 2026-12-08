@@ -869,5 +869,6 @@
 
         renderQuestion();
     </script>
+    @include('partials.foxy-widget')
 </body>
 </html>

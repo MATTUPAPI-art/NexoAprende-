@@ -358,6 +358,30 @@
         @php($total = count($run->cards))
         @php($step = $run->step)
 
+        <details data-game-stopwatch data-elapsed="{{ max(0, (int) $run->created_at->diffInSeconds(now())) }}">
+            <summary>Mostrar cronómetro opcional</summary>
+            <p>Tiempo transcurrido <output data-game-time aria-live="off"></output>. Puedes ocultarlo y seguir practicando.</p>
+        </details>
+        <script>
+            (() => {
+                const watch = document.querySelector('[data-game-stopwatch]');
+                const output = watch.querySelector('[data-game-time]');
+                const started = Date.now();
+                let ticking;
+                function render() {
+                    const seconds = Number(watch.dataset.elapsed) + Math.floor((Date.now() - started) / 1000);
+                    output.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+                }
+                watch.addEventListener('toggle', () => {
+                    clearInterval(ticking);
+                    if (watch.open) {
+                        render();
+                        ticking = setInterval(render, 1000);
+                    }
+                });
+            })();
+        </script>
+
         <div class="gp-progress">
             <div class="gp-progress-label">
                 <span>Pregunta {{ $step + 1 }} de {{ $total }}</span>
@@ -386,9 +410,35 @@
                         <input type="hidden" name="step" value="{{ $step }}">
                         <fieldset>
                             <legend>{{ $card['prompt'] }}</legend>
+                            @error('letter')<p role="alert">Escribe una sola letra.</p>@enderror
                             @if (isset($card['picture']))
                                 <p class="gp-picture level-picture" role="img" aria-label="{{ $card['picture_description'] }}">{{ $card['picture'] }}</p>
                             @endif
+                            @foreach ($card['boards'] ?? [] as $board)
+                                <div style="overflow:auto">
+                                    <table style="border-spacing:.4rem; text-align:center; margin-block:1rem">
+                                        <caption>Tablero {{ $loop->iteration }}</caption>
+                                        <thead><tr><th scope="col">Fila</th>@foreach ($board[0] as $cell)<th scope="col">{{ $loop->iteration }}</th>@endforeach</tr></thead>
+                                        <tbody>
+                                            @foreach ($board as $row)
+                                                <tr><th scope="row">{{ $loop->iteration }}</th>@foreach ($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endforeach
+                            @if (isset($card['hidden_word']))
+                                @php($round = $card['hidden_word'])
+                                @php($hidden = array_diff($round['missing'], $round['guesses']))
+                                @php($wrong = array_diff($round['guesses'], $round['letters']))
+                                <p aria-label="Palabra con letras ocultas">{{ implode(' ', array_map(fn ($letter) => in_array($letter, $hidden, true) ? '＿' : $letter, $round['letters'])) }}</p>
+                                <p>Intentos restantes: {{ $round['limit'] - count($wrong) }}. Letras probadas: {{ implode(', ', $round['guesses']) ?: 'ninguna' }}.</p>
+                                <label for="game-letter">Prueba una letra</label>
+                                <input id="game-letter" name="letter" type="text" maxlength="1" autocomplete="off" required>
+                            @elseif ($card['write_letter'] ?? false)
+                                <label for="game-letter">Letra del hueco</label>
+                                <input id="game-letter" name="letter" type="text" maxlength="1" autocomplete="off" required>
+                            @else
                             @foreach ($card['options'] as $index => $option)
                                 <div class="gp-option">
                                     <label>
@@ -397,6 +447,7 @@
                                     </label>
                                 </div>
                             @endforeach
+                            @endif
                         </fieldset>
                         <div class="gp-actions">
                             @if (!$run->hinted)

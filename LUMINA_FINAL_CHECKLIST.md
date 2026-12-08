@@ -1,6 +1,24 @@
 # Lúmina V5 · Matriz funcional y evidencias
 
-Base `feat/lumina-frontend`, con el rediseño de Claude en `52d5110` y `40ed5aa`. PostgreSQL de desarrollo y SQLite de demostración tienen 31 migraciones ejecutadas. Las pruebas de flujos usan SQLite temporal y cuentas ficticias. La presencia de código o una prueba de configuración sola no acredita un recorrido completo.
+Base `feat/lumina-frontend`, con el rediseño local de Claude y los recursos incorporados en `d2f66d2`. PostgreSQL de desarrollo y la demo ficticia SQLite tienen 32 migraciones. Las pruebas funcionales usan bases aisladas y perfiles ficticios.
+
+| Cierre V5.5 | Estado |
+| --- | --- |
+| Supervisión | Recuperación desde páginas restringidas y desde un perfil indisponible. El panel familiar requiere la contraseña del tutor. |
+| Recursos | El manifiesto resuelve los avatares, Foxy y las recompensas por identificador. Los componentes conservan alternativas cuando falta un archivo. Los recursos finales y su revisión visual corresponden a Claude. |
+| Foxy y motivación | Base local verificada, chat adulto y ayudas supervisadas. Repetir un nivel aprobado conserva la racha sin duplicar su premio. El reconocimiento opcional de Foxy se concede una vez tras un objetivo. |
+| Integridad y demo | Migración exclusiva aplicada tras restauración aislada. Datos, permisos y archivos anteriores cotejados. La demo fue actualizada de forma repetible y mantiene su conversación ficticia. |
+
+| Requisito V5.4 | Estado y evidencia |
+| --- | --- |
+| Seis mapas, 300 niveles y 900 configuraciones | PHP recorre los 50 niveles de cada juego en las tres etapas mediante peticiones HTTP. Revisión pedagógica y visual pendiente. |
+| Foxy global y privacidad | Asistente contextual, chat adulto, ayudas controladas en supervisión y llamada simulada. PNG de libro y chat disponibles en el manifiesto. |
+| Personalización y motivación | Insignias, fondo, marco, modo día/noche, avatar y accesorio. Pruebas de saldo, canje, repetición y control del perfil. Recursos finales pendientes. |
+| Mensajería privada | Prueba de habilitación explícita, contraseña, cifrado, control por perfil y revocación. Recorrido manual con dos sesiones pendiente. |
+| Seguimiento | Resumen por área, duración, errores acumulados, cuestionarios, racha y comparación por juego, nivel, etapa y revisión. Los registros anteriores permiten conteos agregados de errores. |
+| Demo y PostgreSQL | La demo incluye partidas, puntos y una conversación ficticia. PostgreSQL tiene 32 migraciones activas. |
+
+Las filas siguientes conservan las evidencias de V5 a V5.3.
 
 Fuentes de alcance: `NEXOAPRENDE_MASTER.md` preserva el requisito original, `NEXOAPRENDE_PLAN_V2.md` lo amplía y `CLAUDE_FRONTEND_HANDOFF.md` describe las interfaces. Los históricos señalan [NexoAprende Experience](https://github.com/MATTUPAPI-art/NexoAprende-Experience) como prototipo Angular/Express independiente. Su comparación visual directa requiere inspección separada. Este trabajo se hizo en Laravel y no alteró Experience.
 

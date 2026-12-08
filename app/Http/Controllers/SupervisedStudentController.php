@@ -7,6 +7,7 @@ use App\Models\ChildProfile;
 use App\Models\ProfessionalConsent;
 use App\Models\QuestionnaireAssignment;
 use App\Services\ActivityCatalog;
+use App\Services\LearningRewards;
 use App\Services\StudentExperience;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,8 +62,10 @@ class SupervisedStudentController extends Controller
         $achievements = StudentExperience::achievements((int) ($completed->total ?? 0), (int) ($completed->variety ?? 0),
             $profile?->routine_weekly_target && $weekly >= $profile->routine_weekly_target);
 
+        $rewards = $profile ? LearningRewards::summary($profile->id) : null;
+
         return view('child-profiles.supervised', compact('profile', 'supervised', 'activitiesAvailable', 'questionnairesAvailable',
-            'preferencesAvailable', 'catalog', 'history', 'completed', 'weekly', 'pendingActivities', 'pendingQuestionnaires', 'achievements'));
+            'preferencesAvailable', 'catalog', 'history', 'completed', 'weekly', 'pendingActivities', 'pendingQuestionnaires', 'achievements', 'rewards'));
     }
 
     public function own(Request $request, int $childProfile): View
@@ -91,6 +94,13 @@ class SupervisedStudentController extends Controller
             ->with('success', 'Preferencias guardadas.');
     }
 
+    public function exitForm(Request $request): View
+    {
+        abort_unless($request->session()->has('student.supervision'), 404);
+
+        return view('child-profiles.supervision-exit');
+    }
+
     public function leave(Request $request): RedirectResponse
     {
         abort_unless($request->session()->has('student.supervision'), 404);
@@ -99,5 +109,17 @@ class SupervisedStudentController extends Controller
         $request->session()->regenerate(true);
 
         return redirect()->route('dashboard');
+    }
+
+    public function rewards(Request $request, ?int $childProfile = null): RedirectResponse
+    {
+        $profile = $childProfile === null ? $request->attributes->get('supervised_profile') : $this->ownProfile($request, $childProfile);
+        abort_unless($profile && LearningRewards::available(), 404);
+        $input = $request->validate(['theme' => ['required', Rule::in(array_keys(LearningRewards::THEMES))],
+            'reward' => ['nullable', Rule::in(array_keys(LearningRewards::REWARDS))]]);
+        LearningRewards::customize($profile, $input['theme'], $input['reward'] ?? null);
+
+        return ($childProfile === null ? redirect()->route('student.supervised') : redirect()->route('student.own', $profile))
+            ->with('success', 'Personalización guardada.');
     }
 }

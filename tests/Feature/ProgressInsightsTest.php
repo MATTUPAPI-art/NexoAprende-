@@ -26,6 +26,34 @@ class ProgressInsightsTest extends TestCase
 
     use RefreshDatabase;
 
+    public function test_period_comparison_uses_level_and_compatible_attempts_even_when_a_demo_is_more_recent(): void
+    {
+        $profile = $this->createProfile();
+        foreach ([
+            [3, 'infantil', '2026-12-05 14:00:00', 50],
+            [3, 'adolescente', '2026-12-05 15:00:00', 60],
+            [3, 'infantil', '2026-12-07 13:00:00', 30],
+            [3, null, '2026-12-07 15:00:00', 90],
+            [4, 'infantil', '2026-12-07 16:00:00', 70],
+        ] as [$level, $stage, $date, $seconds]) {
+            $result = $profile->activityResults()->make(['activity_code' => 'attention-dogs', 'level' => $level,
+                'correct_answers' => 3, 'errors' => 1, 'attempts' => 4, 'duration_seconds' => $seconds, 'completed' => true,
+                'game_version' => $stage ? 2 : null]);
+            $result->forceFill(['created_at' => $date])->save();
+            if ($stage) {
+                (new \App\Models\EducationalGameAttempt())->forceFill(['child_profile_id' => $profile->id,
+                    'activity_result_id' => $result->id, 'game' => 'attention-dogs', 'stage' => $stage,
+                    'version' => 2, 'level' => $level, 'cards' => []])->save();
+            }
+        }
+        $tracking = app(\App\Services\EducationalTracking::class)->for($profile,
+            ['level' => 3, 'from' => '2026-12-06', 'to' => '2026-12-07'], 1);
+        $this->assertSame(3, $tracking['periods']['anchor']->level);
+        $this->assertEquals([1, 1], array_map(fn ($window) => $window['result']->sessions, $tracking['periods']['windows']));
+        $this->assertEquals([50, 30], array_map(fn ($window) => $window['result']->seconds, $tracking['periods']['windows']));
+        $this->assertSame([3], $tracking['byLevel']['attention-dogs']->pluck('level')->all());
+    }
+
     public function test_it_calculates_progress_summary(): void
     {
         $profile = $this->createProfile();

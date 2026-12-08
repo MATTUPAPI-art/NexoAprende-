@@ -1,14 +1,5 @@
 @props(['size' => 44, 'variant' => 'book'])
-@php
-    $foxyImages = $variant === 'chat'
-        ? ['foxy/foxy-chat.png', 'foxy/oficial.png']
-        : ['foxy/foxy-book.png', 'foxy/oficial.png'];
-    $image = null;
-    foreach ($foxyImages as $p) {
-        $resolved = \App\Services\StudentExperience::publicAsset($p);
-        if ($resolved) { $image = $resolved; break; }
-    }
-@endphp
+@php($image = \App\Services\LuminaAssets::path('foxy', $variant) ?? \App\Services\LuminaAssets::path('foxy', 'book'))
 @if ($image)
     <img src="{{ asset($image) }}" alt="" width="{{ $size }}" height="{{ $size }}" style="object-fit:contain;vertical-align:middle">
 @else

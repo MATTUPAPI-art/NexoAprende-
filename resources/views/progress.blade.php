@@ -637,18 +637,7 @@
                     <tbody>
                         @forelse ($results as $result)
                             @php
-                                $activityName = match (
-                                    $result->activity_code
-                                ) {
-                                    'memory-pairs' =>
-                                        'Encuentra las parejas',
-
-                                    'reading-story' =>
-                                        'Completa la historia',
-
-                                    default =>
-                                        'Encuentra los perros',
-                                };
+                                $activityName = \App\Services\ActivityCatalog::ITEMS[$result->activity_code]['name'] ?? 'Actividad educativa';
 
                                 $activityGoal = match (
                                     $result->activity_code
@@ -728,5 +717,6 @@
             valoración de un profesional.
         </aside>
     </main>
+    @include('partials.foxy-widget')
 </body>
 </html>

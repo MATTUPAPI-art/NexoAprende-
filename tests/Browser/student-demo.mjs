@@ -34,6 +34,10 @@ $professional->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 't
 $identity = $professional->professionalProfile()->create(['specialty'=>'Educación de muestra','license_number'=>'DEMO-CHROME-1']);
 $identity->forceFill(['verified' => true])->save();
 $profile->professionals()->attach($identity->id, ['allow_progress'=>true,'allow_questionnaires'=>true]);
+$consent = App\\Models\\ProfessionalConsent::create(['child_profile_id'=>$profile->id,'professional_profile_id'=>$identity->id,
+    'allow_progress'=>true,'allow_questionnaires'=>true,'status'=>'active','accepted_at'=>now()]);
+$db->table('educational_conversations')->insert(['child_profile_id'=>$profile->id,'professional_profile_id'=>$identity->id,
+    'owner_id'=>$tutor->id,'consent_id'=>$consent->id,'created_at'=>now(),'updated_at'=>now()]);
 App\\Models\\ActivityAssignment::create(['child_profile_id'=>$profile->id,'professional_profile_id'=>$identity->id,'activity_code'=>'memory-pairs']);
 $draft = $identity->questionnaires()->create(['title'=>'Plantilla ficticia de Chrome']);
 $draft->questions()->create(['question_text'=>'¿Qué aprendiste de la historia?', 'question_type'=>'written', 'position'=>1]);
@@ -98,13 +102,16 @@ try {
     await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'El retorno familiar no abrió el panel.');
     await evaluate('document.querySelector("form[action$=modo-supervisado]").requestSubmit()');
     await until(() => evaluate('!!document.querySelector("[data-stage=preadolescente]")'), 'No se abrió el panel supervisado.');
+    await evaluate('document.querySelector("[data-foxy-widget] summary").click(); document.querySelector("[data-foxy-call]").click()');
+    await until(() => evaluate('!!document.querySelector("[data-foxy-call-status]").textContent && !document.querySelector("#widget-foxy-question")'),
+        'Foxy debe mostrar ayuda controlada durante la supervisión.');
     const studentScreen = await evaluate(`JSON.stringify({ width: document.documentElement.clientWidth, stage: document.querySelector('.sp-stage')?.textContent.trim(), foxy: !!document.querySelector('[data-foxy-state=welcome]') })`);
     const student = JSON.parse(studentScreen);
     if (student.width !== 360 || student.stage !== 'Aventureros' || !student.foxy) {
         throw new Error(`Etapa, ancho o Foxy inesperado: ${studentScreen}`);
     }
     await evaluate('document.querySelector("a[href$=juegos]").click()');
-    await until(() => evaluate('document.querySelectorAll("[data-level]").length === 150'), 'El catálogo no mostró los 150 niveles.');
+    await until(() => evaluate('document.querySelectorAll("[data-level]").length === 300'), 'El catálogo no mostró los 300 niveles.');
     if (!await evaluate(`document.querySelector('.gm-back')?.pathname === '/modo-supervisado'`)) throw new Error('Volver desde supervisión apunta fuera del modo.');
     await evaluate('document.querySelector("form[action$=juegos]").requestSubmit()');
     for (let level = 1; level <= 3; level++) {
@@ -123,29 +130,53 @@ try {
     }
     await evaluate('document.querySelector("a[href$=juegos]").click()');
     await until(() => evaluate('document.querySelector("#attention-dogs [data-level=\\"3\\"][data-level-state=Completado]") !== null'), 'El mapa no reflejó el progreso.');
+    await evaluate('document.querySelector("#word-search form").requestSubmit()');
+    await until(() => evaluate('!!document.querySelector(".gp-card table caption")'), 'La sopa no mostró el tablero.');
+    await evaluate('document.querySelector(".gp-back").click()');
+    await until(() => evaluate('!!document.querySelector("#spot-differences form")'), 'No apareció la partida de diferencias.');
+    await evaluate('document.querySelector("#spot-differences form").requestSubmit()');
+    await until(() => evaluate('document.querySelectorAll(".gp-card table caption").length === 2'), 'La actividad debe mostrar dos tableros.');
+    await evaluate('document.querySelector("[data-game-stopwatch] summary").click()');
+    await until(() => evaluate('!!document.querySelector("[data-game-time]").textContent'), 'No arrancó el cronómetro opcional.');
+    await evaluate('document.querySelector(".gp-back").click()');
+    await until(() => evaluate('!!document.querySelector("#word-guess form")'), 'No apareció el ahorcado educativo.');
+    await evaluate('document.querySelector("#word-guess form").requestSubmit()');
+    await until(() => evaluate('!!document.querySelector("#game-letter")'), 'No se mostró la entrada de letras.');
+    await evaluate('const letter = document.querySelector("#game-letter"); letter.value = "Q"; letter.form.requestSubmit(letter.form.querySelector("button[value=answer]"))');
+    await until(() => evaluate('document.body.innerText.includes("Letras probadas: Q")'), 'No se persistió la letra probada.');
     await cdp('Page.navigate', { url: `${url}/modo-supervisado` });
-    await until(() => evaluate('!!document.querySelector("#student-avatar")'), 'No se mostraron preferencias.');
-    await evaluate('document.querySelector("#student-avatar").value="robot"; document.querySelector("#student-avatar").form.requestSubmit()');
-    await until(() => evaluate('document.body.innerText.includes("Preferencias guardadas") && document.querySelector("#student-avatar")?.value === "robot"'),
+    await until(() => evaluate('!!document.querySelector(\'input[name="student_avatar"]\')'), 'No se mostraron preferencias.');
+    await evaluate('const robot = document.querySelector(\'input[name="student_avatar"][value="robot"]\'); robot.checked = true; robot.form.requestSubmit()');
+    await until(() => evaluate('document.body.innerText.includes("Preferencias guardadas") && document.querySelector(\'input[name="student_avatar"]:checked\')?.value === "robot"'),
         'No se conservó el avatar seleccionado.');
     await cdp('Page.navigate', { url: `${url}/autonomia` });
-    await until(() => evaluate('document.body.innerText.includes("403")'), 'El modo supervisado pudo abrir autonomía.');
-    await cdp('Page.navigate', { url: `${url}/modo-supervisado` });
+    await until(() => evaluate('!!document.querySelector("a[href$=\\"/modo-supervisado/salida\\"]")'), 'La sección restringida no mostró la recuperación.');
+    await evaluate('document.querySelector("a[href$=\\"/modo-supervisado/salida\\"]").click()');
     await until(() => evaluate('!!document.querySelector("#tutor-password")'), 'No se mostró la salida supervisada.');
+    await evaluate('const exit = document.querySelector("#tutor-password"); exit.value = "incorrecta-ficticia"; exit.form.requestSubmit()');
+    await until(() => evaluate('!!document.querySelector("#leave-error") && location.pathname === "/modo-supervisado/salida"'), 'Una contraseña incorrecta no debe sacar de supervisión.');
     await evaluate(`document.querySelector('#tutor-password').value=${JSON.stringify(password)}; document.querySelector('#tutor-password').form.requestSubmit();`);
     await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'No se volvió al panel familiar.');
     await evaluate('document.querySelector("a[href$=ayuda]").click()');
     await until(() => evaluate('!!document.querySelector("#foxy-question")'), 'No se encontró el campo de conversación.');
     await evaluate('document.querySelector("#foxy-question").value="Propón dos pasos para practicar la fluidez lectora con un texto breve."; document.querySelector("#foxy-question").form.requestSubmit()');
     if (env.FOXY_OLLAMA_ENABLED === 'true') {
-        await until(() => evaluate('document.querySelector(".foxy-transcript")?.innerText.includes("IA local")'), 'No llegó la respuesta generada con Ollama.', 240);
+        await until(() => evaluate('!!document.querySelector("[data-foxy-generated]")'), 'No llegó la respuesta generada con Ollama.', 240);
         await evaluate('document.querySelector("form input[name=_method][value=DELETE]").form.requestSubmit()');
         await until(() => evaluate('!!document.querySelector("#foxy-question") && !document.querySelector(".foxy-transcript")'), 'No se reinició la conversación.');
     } else {
-        await until(() => evaluate('document.body.innerText.includes("Ollama no está disponible")'), 'No apareció la alternativa sin Ollama.');
+        await until(() => evaluate('!!document.querySelector(\'[data-foxy-response="offline"]\')'), 'No apareció la alternativa sin Ollama.');
     }
     await evaluate('document.querySelector("a[href$=panel]").click()');
     await until(() => evaluate('!!document.querySelector("form[action$=logout]")'), 'No se mostró el cierre de sesión familiar.');
+    await evaluate('document.querySelector(\'a[href$="/mensajes-educativos"]\').click()');
+    await until(() => evaluate('!!document.querySelector(\'[data-private-messaging] a[href*="/mensajes-educativos/"]\')'), 'No apareció la conversación del tutor.');
+    await evaluate('document.querySelector(\'[data-private-messaging] a[href*="/mensajes-educativos/"]\').click()');
+    await until(() => evaluate('!!document.querySelector("#educational-message")'), 'No abrió el chat del tutor.');
+    await evaluate('const message = document.querySelector("#educational-message"); message.value = "Mensaje ficticio de tutoría"; message.form.requestSubmit()');
+    await until(() => evaluate('document.body.innerText.includes("Mensaje ficticio de tutoría")'), 'No se guardó el mensaje.');
+    await cdp('Page.navigate', { url: `${url}/panel` });
+    await until(() => evaluate('!!document.querySelector("form[action$=logout]")'), 'No volvió al panel familiar.');
     await evaluate('document.querySelector("form[action$=logout]").requestSubmit()');
     await until(() => evaluate('!!document.querySelector("a[href$=login]")'), 'No se volvió a la entrada pública.');
     await evaluate('document.querySelector("a[href$=login]").click()');
@@ -159,6 +190,12 @@ try {
         console.error(await evaluate('JSON.stringify({ path: location.pathname, cards: document.querySelectorAll(".cp-name").length, profileLinks: document.querySelectorAll(".profile-link").length, error: document.querySelector("#recovery-error, #otp-error")?.textContent })'));
         throw error;
     }
+    await evaluate('document.querySelector(\'a[href$="/notificaciones"]\').click()');
+    await until(() => evaluate('document.body.innerText.includes("Nuevo mensaje educativo · Sin leer")'), 'No apareció el aviso de chat profesional.');
+    await evaluate('const button = [...document.querySelectorAll("button")].find(button => button.textContent.includes("Abrir nuevo mensaje educativo")); button.click()');
+    await until(() => evaluate('document.body.innerText.includes("Mensaje ficticio de tutoría") && !!document.querySelector("#message-kind")'), 'El profesional no abrió el hilo autorizado.');
+    await cdp('Page.navigate', { url: `${url}/panel-profesional` });
+    await until(() => evaluate('!!document.querySelector(".profile-link")'), 'No volvió el panel profesional.');
     await evaluate('document.querySelector(".profile-link").click()');
     await until(() => evaluate('!!document.querySelector("#profile-photo") && document.body.innerText.includes("Identificador y verificación")'), 'No se encontró el formulario de fotografía en el perfil profesional.');
     await evaluate('document.querySelector("a[href$=panel-profesional]").click()');
@@ -175,7 +212,7 @@ try {
     await until(() => evaluate(`!!document.querySelector('a[href$="/editor"]')`), 'El cuestionario no condujo al editor visual.');
     await evaluate(`document.querySelector('a[href$="/editor"]').click()`);
     await until(() => evaluate('!!document.querySelector("#questionnaire-builder")'), 'No se abrió el editor visual.');
-    console.log(`Chrome 360 px: exploración pública, bandeja, retorno familiar/supervisado, mapa y niveles 1 → 2 → 3, avatar, Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}), MFA, plantillas y editor comprobados.`);
+    console.log(`Chrome 360 px: acceso supervisado y salida protegida, seis mapas, tableros, avatar, chat tutor-profesional y aviso, Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}), MFA, plantillas y editor comprobados.`);
 } finally {
     socket?.close();
     browser.kill();

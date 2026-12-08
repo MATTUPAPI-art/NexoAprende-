@@ -22,7 +22,7 @@
                         <input type="hidden" name="assignment" value="{{ $assignment->id }}">
                         <button class="button-primary">Iniciar nivel {{ $assignment->target_level }}</button>
                     </form>
-                @else
+                @elseif (isset($activities[$assignment->activity_code]['route']))
                     <a class="button button-primary" href="{{ route($activities[$assignment->activity_code]['route'], [$profile, 'assignment' => $assignment->id]) }}">Iniciar actividad</a>
                 @endif
             @endif

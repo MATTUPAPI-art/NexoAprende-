@@ -993,5 +993,6 @@
         startButton.addEventListener('click', startGame);
         restartButton.addEventListener('click', startGame);
     </script>
+    @include('partials.foxy-widget')
 </body>
 </html>

@@ -68,7 +68,7 @@ class ActivityResultController extends Controller
             'activity_code' => [
                 'required',
                 'string',
-                Rule::in(array_keys(ActivityCatalog::ITEMS)),
+                Rule::in(array_diff(array_keys(ActivityCatalog::ITEMS), ActivityCatalog::LEVEL_ONLY)),
             ],
             'activity_assignment_id' => ['nullable', 'integer', 'min:1'],
             'correct_answers' => [
@@ -127,6 +127,7 @@ class ActivityResultController extends Controller
                 }
                 $result = $profile->activityResults()->create($attributes);
                 $assignment->update(['activity_result_id' => $result->id, 'completed_at' => now()]);
+                \App\Services\LearningRewards::earn($assignment->child_profile_id, 'task:'.$assignment->id, 2);
                 return [$result, true];
             });
         } else {

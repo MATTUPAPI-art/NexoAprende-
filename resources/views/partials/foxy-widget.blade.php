@@ -4,7 +4,7 @@
             @php
                 $foxyStudent = request()->attributes->get('supervised_profile');
                 $foxyAdult = !session()->has('student.supervision');
-                $foxyChatImg = \App\Services\StudentExperience::publicAsset('foxy/foxy-chat.png');
+                $foxyChatImg = \App\Services\LuminaAssets::path('foxy', 'chat');
                 $foxyTip = match (true) {
                     request()->routeIs('student.games.*', 'child-profiles.activities.*') => 'Observa antes de responder. Puedes usar una pista.',
                     request()->routeIs('assigned-questionnaires.*', 'professional.questionnaires.*') => 'Lee cada pregunta con calma. Puedes pedir ayuda si la necesitas.',

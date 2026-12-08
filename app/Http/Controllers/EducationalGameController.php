@@ -110,7 +110,8 @@ class EducationalGameController extends Controller
     {
         $profile = $this->profile($request, $childProfile);
         $input = $request->validate(['step' => ['required', 'integer', 'min:0'], 'action' => ['required', 'in:ready,hint,answer'],
-            'choice' => ['required_if:action,answer', 'nullable', 'integer', 'min:0']]);
+            'choice' => ['nullable', 'integer', 'min:0'],
+            'letter' => ['nullable', 'regex:/^\p{L}$/u']]);
         DB::transaction(function () use ($profile, $attempt, $input): void {
             $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
             $run = $this->run($profile, $attempt, true);
@@ -123,7 +124,7 @@ class EducationalGameController extends Controller
             $patch = match ($input['action']) {
                 'ready' => ['ready' => true],
                 'hint' => ['hinted' => true, 'hints' => $run->hints + (int) !$run->hinted],
-                default => $this->answer($run, $card, (int) $input['choice']),
+                default => $this->answer($run, $card, $input),
             };
             $run->forceFill($patch);
             if ($run->step === count($run->cards)) {
@@ -135,11 +136,31 @@ class EducationalGameController extends Controller
         return redirect()->route('student.games.show', [$profile, $attempt]);
     }
 
-    private function answer(EducationalGameAttempt $run, array $card, int $choice): array
+    private function answer(EducationalGameAttempt $run, array $card, array $input): array
     {
-        abort_if(($card['preview'] !== null && !$run->ready) || !array_key_exists($choice, $card['options']), 422);
+        abort_if($card['preview'] !== null && !$run->ready, 422);
+        if (isset($card['hidden_word'])) {
+            abort_unless(isset($input['letter']), 422);
+            $letter = mb_strtoupper($input['letter']);
+            $round = $card['hidden_word'];
+            $round['guesses'] = array_values(array_unique([...$round['guesses'], $letter]));
+            $correct = !array_diff($round['missing'], $round['guesses']);
+            $wrong = count(array_diff($round['guesses'], $round['letters']));
+            if (!$correct && $wrong < $round['limit']) {
+                $cards = $run->cards;
+                $cards[$run->step]['hidden_word'] = $round;
 
-        return ['step' => $run->step + 1, 'correct' => $run->correct + (int) ($choice === $card['answer']), 'ready' => false, 'hinted' => false];
+                return ['cards' => $cards];
+            }
+        } elseif ($card['write_letter'] ?? false) {
+            abort_unless(isset($input['letter']), 422);
+            $correct = mb_strtoupper($input['letter']) === $card['options'][$card['answer']];
+        } else {
+            abort_unless(isset($input['choice']) && array_key_exists((int) $input['choice'], $card['options']), 422);
+            $correct = (int) $input['choice'] === $card['answer'];
+        }
+
+        return ['step' => $run->step + 1, 'correct' => $run->correct + (int) $correct, 'ready' => false, 'hinted' => false];
     }
 
     private function nextLevel(array $completed): int
@@ -168,8 +189,13 @@ class EducationalGameController extends Controller
             'level' => $run->level, 'completed' => $completed, 'game_version' => $run->version, 'hints_used' => $run->hints,
         ]);
         $run->forceFill(['finished_at' => now(), 'activity_result_id' => $result->id]);
+        $rewards = \App\Services\LearningRewards::class;
+        if ($completed) {
+            $rewards::recognizeLevel($profile->id, $run->game, $run->level);
+        }
         if ($completed && $assignment) {
             $assignment->update(['activity_result_id' => $result->id, 'completed_at' => now()]);
+            $rewards::earn($profile->id, 'task:'.$assignment->id, 2);
         }
     }
 

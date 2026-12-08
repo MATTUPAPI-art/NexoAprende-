@@ -7,6 +7,18 @@ use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
 use Illuminate\Support\Facades\DB;
 
+Artisan::command('lumina:demo-v55', function (\App\Services\UniversityDemoUpgrade $demo): int {
+    $demo->runV55();
+    $this->info('Demo V5.5 lista con el siguiente nivel de Sopa de letras y su reconocimiento educativo.');
+    return 0;
+})->purpose('Actualizar la demo ficticia conservando sus partidas y permisos');
+
+Artisan::command('lumina:demo-v54', function (\App\Services\UniversityDemoUpgrade $demo): int {
+    $demo->runV54();
+    $this->info('Demo V5.4 lista: partidas, puntos y conversación ficticia.');
+    return 0;
+})->purpose('Ampliar el SQLite ficticio de demostración con V5.4');
+
 Artisan::command('lumina:demo-v53', function (\App\Services\UniversityDemoUpgrade $demo): int {
     $demo->run();
     $this->info('Demo V5.3 lista: plantilla, cuestionario, avisos, revisión de niveles y resultados de partidas ficticias.');

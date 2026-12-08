@@ -1,5 +1,23 @@
 # Demo universitaria y comprobación integral
 
+## Recorrido V5.5
+
+La demo de este workspace ya está actualizada. Para repetir la actualización sobre una demo existente con 32 migraciones, ejecuta `php artisan lumina:demo-v55 --env=demo` después de verificar que usa el SQLite ficticio. El comando conserva los datos anteriores.
+
+1. En modo supervisado, abre una sección de cuenta restringida desde la barra del navegador, como `/autonomia`. En la pantalla de recuperación usa «Volver al perfil» o «Salir del modo supervisado con contraseña». Prueba una contraseña incorrecta y luego la correcta.
+2. Desde el perfil ficticio revisa Sopa de letras nivel 2 y el saldo real. Completa nuevamente un nivel aprobado y verifica que el premio del nivel no se duplica.
+3. En Foxy adulto pregunta «¿Cuántos juegos hay en Lúmina?» para probar la base local y haz una pregunta educativa general para probar Ollama o su respuesta alternativa. Abre Mensajes educativos para revisar la conversación ficticia.
+
+## Recorrido V5.4
+
+La demo de este workspace ya tiene 32 migraciones. Inicia con `php artisan serve --env=demo --host=127.0.0.1 --port=8088` y abre `http://127.0.0.1:8088/login`. Para actualizar otra demo, verifica la conexión al SQLite ficticio según esta guía. Ejecuta `php artisan migrate --env=demo --path=database/migrations/2026_12_08_100001_add_learning_rewards_and_messaging.php` y después `php artisan lumina:demo-v54 --env=demo`. El comando puede repetirse sin duplicar partidas ni conversaciones.
+
+1. Como tutor abre **Ingresar al perfil**. Revisa puntos, racha y avatares. Prueba los tres juegos nuevos, el cronómetro y la llamada simulada de Foxy. Vuelve con la contraseña del tutor.
+2. En **Mensajes educativos**, responde al reconocimiento ficticio. Abre otra sesión como profesional con MFA y consulta el hilo. Revoca la mensajería desde la sesión del tutor y comprueba que los enlaces directos queden bloqueados.
+3. En **Seguimiento**, compara fechas y revisa los cuestionarios visibles. En el chat adulto, pregunta por una rutina educativa y comprueba la ayuda sin modelo.
+
+Este recorrido manual queda pendiente para la revisión final.
+
 ## Arrancar la demo ya preparada en este workspace
 
 Desde la raíz en PowerShell, ejecuta `npm.cmd run build` y después `php artisan serve --env=demo --host=127.0.0.1 --port=8088`. Abre `http://127.0.0.1:8088/login` en Chrome. La demo usa `.env.demo`, SQLite y un directorio privado propios. Para probar la entrada, usa `tutor@lumina.example`. También están preparadas `profesional@lumina.example`, `estudiante@lumina.example` y `administracion@lumina.example`. Profesional y administración configuran MFA en su primer acceso.
@@ -30,7 +48,7 @@ La demo V5.3 ya contiene una plantilla de lectura, un cuestionario asignado, avi
 
 ## Ejecutar el código en el entorno habitual
 
-Usa PHP con `pdo_pgsql`, las dependencias de Composer y Node instaladas, PostgreSQL, `.env` privado y `APP_KEY` válido. `php artisan migrate:status` confirma el esquema. Este desarrollo tiene 31 migraciones activas. Compila con `npm.cmd run build` desde PowerShell y ejecuta `php artisan serve --host=127.0.0.1` para un servidor local. Si el entorno ya dispone de un servidor, usa su URL. Foxy funciona con ayudas locales cuando Ollama no está disponible. `FOXY_OLLAMA_ENABLED=false` deshabilita el acceso al modelo y `FOXY_OLLAMA_MODEL` identifica un Llama preinstalado.
+Usa PHP con `pdo_pgsql`, las dependencias de Composer y Node instaladas, PostgreSQL, `.env` privado y `APP_KEY` válido. `php artisan migrate:status` confirma las 32 migraciones activas. Compila con `npm.cmd run build` desde PowerShell y ejecuta `php artisan serve --host=127.0.0.1` para un servidor local. Si el entorno ya dispone de un servidor, usa su URL. Foxy funciona con ayudas locales cuando Ollama no está disponible. `FOXY_OLLAMA_ENABLED=false` deshabilita el acceso al modelo y `FOXY_OLLAMA_MODEL` identifica un Llama preinstalado.
 
 ## Preparar una demo independiente
 

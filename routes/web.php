@@ -106,6 +106,13 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccountProtection::c
 */
 
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa::class, \App\Http\Middleware\PrivatePanel::class])->group(function () {
+    Route::prefix('mensajes-educativos')->name('educational-messages.')->controller(\App\Http\Controllers\EducationalMessagingController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/perfiles/{childProfile}/{professional}', 'enable')->whereNumber(['childProfile', 'professional'])->middleware(['password.confirm', 'throttle:10,1'])->name('enable');
+        Route::get('/{thread}', 'show')->whereNumber('thread')->name('show');
+        Route::post('/{thread}', 'send')->whereNumber('thread')->middleware('throttle:15,1')->name('send');
+        Route::delete('/{thread}', 'close')->whereNumber('thread')->name('close');
+    });
     Route::prefix('notificaciones')->controller(\App\Http\Controllers\EducationalInboxController::class)->group(function (): void {
         Route::get('/', 'index')->name('notifications.index');
         Route::post('/leer-todas', 'markAll')->name('notifications.read-all');
@@ -142,9 +149,12 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
     Route::controller(\App\Http\Controllers\SupervisedStudentController::class)->group(function (): void {
         Route::post('/perfiles/{childProfile}/modo-supervisado', 'start')->whereNumber('childProfile')->name('student.start');
         Route::get('/modo-supervisado', 'show')->name('student.supervised');
+        Route::get('/modo-supervisado/salida', 'exitForm')->name('student.exit');
         Route::put('/modo-supervisado/preferencias', 'preferences')->name('student.preferences');
+        Route::put('/modo-supervisado/recompensas', 'rewards')->name('student.rewards');
         Route::get('/mi-perfil/{childProfile}', 'own')->whereNumber('childProfile')->name('student.own');
         Route::put('/mi-perfil/{childProfile}/preferencias', 'preferences')->whereNumber('childProfile')->name('student.own.preferences');
+        Route::put('/mi-perfil/{childProfile}/recompensas', 'rewards')->whereNumber('childProfile')->name('student.own.rewards');
         Route::post('/modo-supervisado/salir', 'leave')->middleware('throttle:5,5,student-leave')->name('student.leave');
     });
     Route::get('/autonomia', [\App\Http\Controllers\StudentAutonomyController::class, 'index'])->name('student.autonomy');

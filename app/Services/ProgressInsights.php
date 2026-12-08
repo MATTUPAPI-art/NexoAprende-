@@ -150,6 +150,7 @@ class ProgressInsights
 
         $previous = $activityResults->get(1);
         $changes = [];
+        $someDeclined = $latest->correct_answers < $previous->correct_answers || $latest->errors > $previous->errors;
 
         if (
             $latest->correct_answers
@@ -170,6 +171,12 @@ class ProgressInsights
             );
 
             $changes[] = "redujo {$difference} error(es)";
+        }
+        if ($latest->correct_answers < $previous->correct_answers) {
+            $changes[] = 'registró '.($previous->correct_answers - $latest->correct_answers).' aciertos menos';
+        }
+        if ($latest->errors > $previous->errors) {
+            $changes[] = 'registró '.($latest->errors - $previous->errors).' errores más';
         }
 
         if (
@@ -197,8 +204,8 @@ class ProgressInsights
         }
 
         return [
-            'type' => 'positive',
-            'title' => 'Avance observado',
+            'type' => $someDeclined ? 'neutral' : 'positive',
+            'title' => $someDeclined ? 'Cambios entre sesiones' : 'Avance observado',
             'message' => (
                 'Respecto a la sesión anterior, '
                 .implode(', ', $changes)

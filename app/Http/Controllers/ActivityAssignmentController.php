@@ -35,6 +35,9 @@ class ActivityAssignmentController extends Controller
             'target_level' => ['nullable', 'integer', 'min:1', 'max:'.EducationalLevels::MAX_LEVEL],
         ]);
         abort_if(isset($payload['target_level']) && !EducationalGameAttempt::available(), 422);
+        if (!isset($payload['target_level']) && !ActivityCatalog::usesLegacyRoute($payload['activity_code'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['target_level' => 'Selecciona un nivel para esta actividad.']);
+        }
         if (!isset($payload['target_level'])) {
             unset($payload['target_level']);
         }

@@ -17,5 +17,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'token', 'cf-turnstile-response', 'code', 'recovery_code', 'question']);
+        $exceptions->dontFlash(['current_password', 'password', 'password_confirmation', 'token', 'cf-turnstile-response', 'code', 'recovery_code', 'question', 'message']);
     })->create();

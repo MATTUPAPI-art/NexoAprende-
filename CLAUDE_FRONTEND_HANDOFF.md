@@ -2,7 +2,25 @@
 
 Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderizado en servidor, Vite y JavaScript sin framework para las interacciones existentes. `routes/web.php` define las rutas de aplicación y Fortify aporta las de autenticación. Los controladores y servicios validan permisos, estado y datos. El rediseño de fase 7 puede modificar HTML, estilos, navegación visual y animación. Modelos, migraciones, controladores, middleware, formularios, permisos y contratos de datos requieren autorización para cambios funcionales.
 
-**Base de trabajo.** `feat/lumina-frontend` conserva los rediseños `52d5110` y `40ed5aa` de Claude. Desarrollo y la demo tienen 31 migraciones. Usa la demo ficticia separada para diseñar y verificar. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
+**Base de trabajo.** `feat/lumina-frontend` conserva los rediseños de Claude, incluidos los recursos de `d2f66d2`. PostgreSQL de desarrollo y la demo SQLite tienen 32 migraciones. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
+
+## Contratos V5.4
+
+V5.5 centraliza imágenes en [el manifiesto](public/assets/lumina/manifest.json). Los componentes buscan `id` y `variant` a través de `LuminaAssets::path`. Conserva los IDs ya usados por avatares y recompensas, y las variantes `book` y `chat` de Foxy. Los recursos ilustrados que ya integraste siguen en sus rutas. Usa el manifiesto para incorporar las variantes restantes.
+
+Las nuevas vistas `child-profiles/supervision-blocked` y `child-profiles/supervision-exit` pueden recibir los estilos finales conservando sus enlaces. `GET /modo-supervisado/salida` solo muestra el formulario. `POST /modo-supervisado/salir` exige CSRF y la contraseña actual del tutor. Conserva el código de acceso denegado y la separación de roles.
+
+La barra estudiantil usa `$rewards['balance']` y `$rewards['next_cost']`. Conserva `data-stage-theme` para el tema por etapa y `data-student-theme` para la elección del perfil. La bandeja comparte los permisos del hilo y muestra un aviso genérico. El filtro GET de seguimiento acepta también `level`. `periods.anchor` indica la partida de referencia y `periods.windows` contiene los dos intervalos comparados.
+
+| Interfaz | Contrato que debe conservarse |
+| --- | --- |
+| `partials/foxy-widget`, `components/foxy-image`, `foxy/guide` | Mantener disponible abajo a la izquierda. Conservar `data-foxy-widget`, `data-foxy-state`, `data-foxy-call` y estados accesibles. El chat adulto envía `POST /ayuda/conversacion` con `question` y `bonus_profile` opcional. Mantener CSRF, confirmación de envío, ayudas cuando falla el modelo y ocultación del formulario bajo supervisión. `foxy.reset` usa DELETE. |
+| `child-profiles/supervised`, `partials/student-rewards`, `components/student-avatar` | Conservar `data-stage`, `data-display`, `data-student-theme`, `data-student-palette`, `data-student-frame` y claves de avatares y recompensas. Las preferencias envían `student_avatar` y `student_display`. Recompensas usa PUT sobre `student.rewards` o `student.own.rewards` con `theme` y `reward`. La salida supervisada conserva POST, CSRF y contraseña del tutor. |
+| `games/index` y `games/play` | Conservar anclas por código, `data-level`, `data-level-state`, retorno contextual, `game`, `level`, `assignment`, `step`, `action` y `choice` o `letter`. `boards` contiene matrices, `hidden_word` contiene el estado de una ronda que Blade enmascara. Nunca publiques las respuestas del intento en JS. Cronómetro opcional y separado de la calificación. |
+| `messaging/index` y `messaging/show` | `GET /mensajes-educativos` y `GET/POST/DELETE /mensajes-educativos/{thread}`. POST recibe `kind` y `message`. La habilitación desde Profesionales envía `permission` vía `educational-messages.enable` con contraseña reciente. Conservar CSRF, exclusión de supervisión y ocultación/revalidación al restaurar páginas. |
+| `partials/educational-tracking` | Preservar filtros GET `activity`, `from`, `to` y series comparables por etapa y revisión. `tracking` incluye `areas`, `byLevel`, `periods`, `motivation` y `questionnaireCounts`. |
+
+Claude completa los mundos y caminos ilustrados, los recursos restantes del catálogo, los accesorios de Foxy, la navegación superior, temas y microinteracciones. Las dos ilustraciones existentes de Foxy ya usan el manifiesto. [Rutas de recursos públicos](public/assets/README.md).
 
 ## Mapa y contratos de vistas
 

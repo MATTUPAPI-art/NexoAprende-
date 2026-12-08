@@ -18,6 +18,11 @@ class FoxyGuide
         'tracking' => ['Quiero revisar los resultados de las actividades', ['compare', 'plan']],
         'permissions' => ['Quiero controlar qué se comparte', ['consent']],
         'access' => ['Necesito encontrar las actividades asignadas', ['tasks']],
+        'rewards' => ['Quiero entender los puntos y recompensas', ['rewards']],
+        'games' => ['Quiero conocer los juegos y los niveles', ['games']],
+        'supervision' => ['Quiero entrar o salir del modo supervisado', ['supervision']],
+        'questionnaires' => ['Quiero usar los cuestionarios', ['questionnaires']],
+        'tools' => ['Quiero encontrar las herramientas de Lúmina', ['tools']],
     ];
 
     private const TIPS = [
@@ -33,7 +38,9 @@ class FoxyGuide
         [$question, $allowed] = self::SITUATIONS[$scenario];
         $selected = count($allowed) > 1 ? $this->selectTip($question, $allowed) : null;
 
-        return ['text' => self::TIPS[$selected ?? $allowed[0]], 'assisted' => $selected !== null];
+        $tip = $selected ?? $allowed[0];
+
+        return ['text' => self::TIPS[$tip] ?? FoxyKnowledge::answers()[$tip], 'assisted' => $selected !== null];
     }
 
     private function selectTip(string $question, array $allowed): ?string

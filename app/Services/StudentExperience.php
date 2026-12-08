@@ -7,13 +7,30 @@ use App\Models\ChildProfile;
 class StudentExperience
 {
     public const AVATARS = [
-        'fox' => '🦊 Zorro', 'owl' => '🦉 Búho', 'robot' => '🤖 Robot',
-        'guardian' => '🛡️ Guardián del bosque', 'princess' => '👑 Princesa lunar',
-        'explorer' => '🧭 Explorador de islas', 'skater' => '🛹 Patinador',
-        'musician' => '🎧 Artista sonoro', 'dragon' => '🐉 Dragón',
+        'fox' => 'Zorro', 'owl' => 'Búho', 'robot' => 'Robot',
+        'guardian' => 'Guardián del bosque', 'princess' => 'Princesa lunar',
+        'explorer' => 'Explorador de islas', 'skater' => 'Patinador',
+        'musician' => 'Artista sonoro', 'dragon' => 'Dragón',
+    ];
+
+    public const AVATAR_COLLECTIONS = [
+        'Animalitos' => ['fox', 'owl'],
+        'Héroes y heroínas' => ['guardian', 'robot'],
+        'Princesas y fantasía' => ['princess'],
+        'Exploración' => ['explorer', 'musician'],
+        'Velocidad' => ['skater'],
+        'Naturaleza y magia' => ['dragon'],
+    ];
+
+    public const FEATURED_GAMES = [
+        'infantil' => ['attention-dogs', 'spot-differences'],
+        'preadolescente' => ['word-search', 'memory-pairs'],
+        'adolescente' => ['reading-story', 'word-guess'],
     ];
 
     public const DISPLAYS = ['default' => 'Estándar', 'large' => 'Texto amplio', 'quiet' => 'Vista sencilla'];
+
+    public const STAGE_THEMES = ['infantil' => 'exploradores', 'preadolescente' => 'aventureros', 'adolescente' => 'desafios'];
 
     public const STAGES = [
         'infantil' => ['Exploradores', 'Elige una actividad para empezar. Puedes tomarte una pausa.'],

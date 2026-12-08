@@ -30,7 +30,7 @@
         <div class="sp-field">
             <label for="student-theme">Modo de color</label>
             <select id="student-theme" name="theme">
-                @foreach (['system' => 'Del dispositivo', 'day' => 'Día', 'night' => 'Noche'] as $key => $label)
+                @foreach (\App\Services\LearningRewards::THEMES as $key => $label)
                     <option value="{{ $key }}" @selected($rewards['theme'] === $key)>{{ $label }}</option>
                 @endforeach
             </select>

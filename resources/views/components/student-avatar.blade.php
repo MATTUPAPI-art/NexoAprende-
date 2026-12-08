@@ -116,9 +116,14 @@ SVG,
 <ellipse cx="53" cy="86" rx="3.5" ry="2.5" fill="#D99A45" opacity="0.4"/>
 SVG,
 ];
-$svg = $avatars[$type] ?? $avatars['fox'];
+$svg = $avatars[$type === 'lunar' ? 'princess' : $type] ?? $avatars['fox'];
+$image = \App\Services\LuminaAssets::path($type);
 @endphp
 
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="{{ $size }}" height="{{ $size }}" role="img" aria-hidden="true">
-    {!! $svg !!}
-</svg>
+@if ($image)
+    <img src="{{ asset($image) }}" alt="" width="{{ $size }}" height="{{ $size }}" style="object-fit:contain">
+@else
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="{{ $size }}" height="{{ $size }}" aria-hidden="true" @style(['filter: hue-rotate(35deg)' => $type === 'lunar'])>
+        {!! $svg !!}
+    </svg>
+@endif

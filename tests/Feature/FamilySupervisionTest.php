@@ -28,7 +28,8 @@ class FamilySupervisionTest extends TestCase
         $this->get(route('child-profiles.activities.attention', $first))->assertOk();
         $this->get(route('child-profiles.activities.attention', $sibling))->assertForbidden();
         $this->get(route('child-profiles.professionals', $first))->assertForbidden();
-        $this->get(route('account.security'))->assertForbidden();
+        $this->get(route('account.security'))->assertForbidden()->assertSee(route('student.exit'));
+        $this->get(route('student.exit'))->assertOk()->assertSee(route('student.leave'));
         $this->post(route('student.start', $sibling))->assertForbidden();
         $this->postJson(route('activity-results.store'), ['child_profile_id' => $sibling->id])->assertForbidden();
         $this->postJson(route('activity-results.store'), [
@@ -39,6 +40,18 @@ class FamilySupervisionTest extends TestCase
         $this->get(route('child-profiles.edit', $first))->assertForbidden();
         $this->post(route('student.leave'), ['password' => 'password'])->assertRedirect(route('dashboard'));
         $this->get(route('child-profiles.edit', $first))->assertOk();
+    }
+
+    public function test_missing_supervised_profile_has_a_password_protected_exit(): void
+    {
+        $tutor = User::factory()->tutor()->create();
+        $this->actingAs($tutor)->withSession(['student.supervision' => ['tutor' => $tutor->id, 'profile' => 999999]]);
+        $this->get(route('student.supervised'))->assertOk()->assertSee(route('student.exit'));
+        $this->get(route('account.security'))->assertNotFound()->assertSee(route('student.exit'));
+        $this->from(route('student.exit'))->post(route('student.leave'), ['password' => 'incorrecta'])
+            ->assertRedirect(route('student.exit'))->assertSessionHasErrors('password');
+        $this->get(route('dashboard'))->assertRedirect(route('student.supervised'));
+        $this->post(route('student.leave'), ['password' => 'password'])->assertRedirect(route('dashboard'));
     }
 
     public function test_routine_is_optional_and_counts_only_the_selected_profiles_activity(): void

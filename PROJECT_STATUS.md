@@ -1,5 +1,34 @@
 # Estado de Lúmina — 08/12/2026
 
+## V5.5 · Consolidación
+
+- Activada exclusivamente `2026_12_08_100001_add_learning_rewards_and_messaging` en PostgreSQL de desarrollo, lote 19. Total de 32 migraciones. Respaldo protegido `activacion-v54-20261208-150358-60579da1` bajo `%LOCALAPPDATA%/LuminaBackups`. Se cotejaron huellas, 29 tablas previas, 23 secuencias, columnas, restricciones, índices, permisos existentes y 15 archivos privados. El volcado y el ZIP se restauraron en un clúster y un directorio aislados antes de la activación. Las cuatro tablas nuevas quedaron vacías. Se mantuvieron consentimientos, avisos y resultados previos.
+- Las páginas restringidas bajo supervisión ofrecen el regreso al perfil y la salida con contraseña. Una sesión cuyo perfil ya no está disponible conserva la salida autenticada. Los accesos denegados mantienen su código HTTP y las APIs conservan su respuesta.
+- `public/assets/lumina/manifest.json` centraliza los recursos de avatares, Foxy, recompensas y el juego de exploración. Se preservan las ilustraciones locales de Claude. Los recursos aún ausentes usan su alternativa existente.
+- `FoxyKnowledge` explica flujos y herramientas de la plataforma desde fuentes locales. Contesta las preguntas reconocidas sin depender del modelo. La conversación adulta general usa Ollama y conserva sus controles. Los puntos premian objetivos completados. Las rachas son descriptivas y los canjes e históricos se conservan.
+- Demo SQLite de 32 migraciones, actualizada con `lumina:demo-v55 --env=demo`. Una partida nueva de Sopa de letras nivel 2 se guardó por el motor. Se comprobó que repetir el comando conserva los recuentos de partidas y mensajes.
+- Verificación final: 285 pruebas PHP con 31 185 aserciones, 33 pruebas JavaScript, Vite con 76 módulos y Chrome a 360 px con perfiles ficticios. Se probaron la salida tras una restricción con contraseña incorrecta y correcta, la mensajería entre dos cuentas, MFA y Foxy con Ollama local. Los 14 recursos activos del manifiesto existen.
+- Pendientes de cierre humano: revisión pedagógica, contraste y navegación definitivos, validación de servicios externos y decisiones de retención/despliegue. El PIN opcional sigue fuera del flujo principal y requeriría un alcance de autenticación separado. [Matriz de cierre](LUMINA_FINAL_CHECKLIST.md) · [Traspaso](CLAUDE_FRONTEND_HANDOFF.md).
+
+## V5.4 · Integración funcional con el rediseño local
+
+- `feat/lumina-frontend` en `6c3416f`, dos commits visuales por delante de la referencia local `origin/feat/lumina-frontend` (`116d35b)). Los cambios funcionales siguen en el árbol de trabajo.
+- La barra del panel usa el saldo real y el coste del próximo canje. Se mantienen puntos, rachas y recompensas por perfil. El panel expone `data-stage-theme` y comparte el catálogo de modos de color. Foxy y avatares buscan recursos en `public/assets/lumina/` y admiten la ruta anterior.
+- La mensajería añade avisos genéricos y lectura al abrir el hilo. Buzón y acceso directo aplican el mismo consentimiento vigente. El seguimiento profesional enlaza la conversación del perfil cuando está autorizada.
+- El seguimiento filtra por nivel, presenta duración media por nivel y compara periodos equivalentes por juego, etapa, nivel, versión y revisión, tomando como referencia una partida del intervalo seleccionado.
+- Verificación en aislamiento: 21 pruebas dirigidas a permisos, seguimiento, recompensas, Foxy y flujos por rol. Las 22 pruebas del motor comprobaron las 900 configuraciones. Chrome a 360 px verificó acceso y salida supervisada, protección con contraseña incorrecta, los seis mapas, chat mediante dos cuentas ficticias, aviso privado, MFA y una respuesta real de Foxy con Ollama local.
+- PostgreSQL de desarrollo conserva 31 migraciones y `2026_12_08_100001_add_learning_rewards_and_messaging` continúa pendiente. Este bloque reutiliza el esquema V5.4. Próxima acción de Codex tras autorización: respaldar, comprobar la restauración y activar el lote pendiente. Claude puede integrar recursos y estilos mediante los contratos documentados.
+
+## V5.4 · Experiencia y seguimiento
+
+- V5.4 queda local sobre `feat/lumina-frontend`, checkpoint `116d35b9b5675a0df24333b4f95538e22b5c9930`. Conserva las vistas de Claude y los flujos supervisados.
+- Seis juegos, 50 niveles por juego y tres etapas. Sopa de letras, diferencias y ahorcado educativo usan el motor, el historial y la administración existentes. Cronómetro opcional, pistas y vocabulario.
+- Acceso «Ingresar al perfil», selector ilustrado, canje de puntos, rachas, temas y recompensas. Foxy contextual en paneles, ayuda, juegos, cuestionarios y progreso, con conversación generativa para adultos y ayudas controladas en supervisión.
+- Conversaciones privadas cifradas con habilitación explícita, contraseña reciente y revocación. Seguimiento por área y comparación temporal de sesiones equivalentes, con puntos, rachas, duración y errores registrados.
+- `2026_12_08_100001_add_learning_rewards_and_messaging` aplicada exclusivamente a la demo SQLite, con 32 migraciones, tres partidas nuevas, cuatro eventos de puntos y una conversación ficticia. PostgreSQL de desarrollo conserva las 31 migraciones del checkpoint previo. La activación de V5.4 requiere respaldo, restauración aislada y autorización.
+- Regresión aislada de 281 pruebas PHP y 31 138 aserciones en la última ejecución, 33 pruebas JavaScript y compilación Vite de 76 módulos. Chrome a 360 px verificó el retorno contextual, los tableros de sopa y diferencias, el cronómetro, la persistencia de letras en ahorcado, el avatar, los controles de Foxy bajo supervisión y una respuesta adulta con `llama3.2:3b`. Se usaron exclusivamente perfiles ficticios.
+- Pendientes el PNG oficial, las ilustraciones finales, los mundos, la navegación global y las comprobaciones manuales y pedagógicas. Continúa con [el traspaso a Claude](CLAUDE_FRONTEND_HANDOFF.md) y [la guía de demo](DEMO_Y_QA_FINAL.md).
+
 ## V5.3 · Integración funcional sobre el rediseño estudiantil
 
 - `feat/lumina-frontend` conserva el panel, mapa, avatares y partida de Claude (`40ed5aa`). El mapa vuelve al panel familiar, al modo supervisado o al panel propio según la sesión real. La salida supervisada conserva la contraseña del tutor.

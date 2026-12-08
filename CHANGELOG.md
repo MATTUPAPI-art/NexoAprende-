@@ -1,5 +1,22 @@
 # Historial técnico de Lúmina
 
+## V5.5 · Consolidación
+
+- Activación verificada del lote V5.4 en PostgreSQL y actualización repetible de la demo ficticia.
+- Salida recuperable y autenticada desde las pantallas restringidas de supervisión.
+- Manifiesto central de imágenes, ayuda de Foxy basada en flujos reales y recompensas vinculadas a objetivos educativos.
+
+## V5.4 · Integración funcional del rediseño local
+
+- Saldo real en el perfil estudiantil y contratos comunes para temas y recursos. Se conserva el rediseño local de Claude.
+- Avisos de chat privados con lectura persistente y revocación compartida, enlace al hilo desde Seguimiento y filtros por nivel con comparativas equivalentes.
+
+## V5.4 · Juegos, motivación y comunicación
+
+- Seis juegos, cronómetro opcional, personalización con puntos y rachas, y Foxy contextual con ayuda según sesión.
+- Conversaciones cifradas con autorización explícita. Seguimiento por área y comparación temporal de sesiones equivalentes.
+- Demo ficticia ampliada a 32 migraciones. Activación pendiente en desarrollo.
+
 ## V5.3 · Plantillas, notificaciones y administración de niveles
 
 - Retorno contextual del mapa, biblioteca profesional con publicación explícita y copia privada, avisos persistentes y administración por etapa y nivel con revisiones fijadas en cada intento. Se conserva el rediseño de Claude.

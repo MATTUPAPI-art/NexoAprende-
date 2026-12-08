@@ -11,6 +11,9 @@ class EducationalLevels
         'attention-dogs' => ['Reconocimiento visual', 'Búsqueda', 'Patrones', 'Distractores', 'Atención selectiva'],
         'memory-pairs' => ['Pares', 'Secuencias', 'Posiciones', 'Reconocimiento', 'Recuperación'],
         'reading-story' => ['Letras y sílabas', 'Imágenes y palabras', 'Formación de palabras', 'Comprensión', 'Lectura e inferencias'],
+        'word-search' => ['Palabras cortas', 'Busca por filas', 'Filas y columnas', 'Busca en sentido inverso', 'Cruces y diagonales'],
+        'spot-differences' => ['Objetos cambiados', 'Compara posiciones', 'Fíjate en la fila', 'Distractores parecidos', 'Observación detallada'],
+        'word-guess' => ['Letra que falta', 'Palabras y pistas', 'Completa el hueco', 'Palabras largas', 'Vocabulario de ciencia y cultura'],
     ];
 
     private const LEGACY_MODES = [
@@ -31,7 +34,7 @@ class EducationalLevels
 
     public static function mode(string $game, int $level, int $version = self::VERSION): string
     {
-        return $version === 1 ? self::LEGACY_MODES[$game][min(3, intdiv($level - 1, 13))]
+        return $version === 1 && isset(self::LEGACY_MODES[$game]) ? self::LEGACY_MODES[$game][min(3, intdiv($level - 1, 13))]
             : self::MODES[$game][intdiv($level - 1, 10)];
     }
 
@@ -81,12 +84,14 @@ class EducationalLevels
         $width = $choices ?? min(8, 3 + $stageIndex + intdiv($level - 1, 12));
         $cards = [];
         $wordOrder = $rng->shuffleArray(array_keys(self::WORDS));
+        $extensions = isset(self::LEGACY_MODES[$game]) ? null : new AdditionalEducationalGames;
         $storyOrder = $rng->shuffleArray(array_keys(self::STORIES));
         for ($step = 0; $step < $steps; $step++) {
             $card = match ($game) {
                 'attention-dogs' => $this->attention($rng, $mode, $width, $level, $stageIndex),
                 'memory-pairs' => $this->memory($rng, $mode, $width, $level),
                 'reading-story' => $this->reading($rng, $mode, $stageIndex, $wordOrder[$step], $storyOrder[$step % count($storyOrder)], $level, $step),
+                default => $extensions->card($game, $level, $stageIndex, $step, $rng),
             };
             if ($choices !== null && count($card['options']) > $choices) {
                 $answer = $card['options'][$card['answer']];

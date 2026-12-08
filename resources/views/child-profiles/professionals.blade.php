@@ -59,6 +59,14 @@
                                 @endforeach
                             </ul>
                         @endif
+                        @if ($active && $professional->verified && $professional->pivot->allow_progress && !$childProfile->autonomous_at && \App\Http\Controllers\EducationalMessagingController::available())
+                            <form method="POST" action="{{ route('educational-messages.enable', [$childProfile, $professional]) }}">
+                                @csrf
+                                <label><input name="permission" type="checkbox" value="1" required> Autorizo mensajes educativos privados con este profesional para este perfil.</label>
+                                <button type="submit">Habilitar conversación</button>
+                            </form>
+                            <p><a href="{{ route('educational-messages.index') }}">Ver mis conversaciones</a></p>
+                        @endif
                         <form method="POST" action="{{ route('child-profiles.professionals.destroy', [$childProfile, $professional]) }}">
                             @csrf
                             @method('DELETE')

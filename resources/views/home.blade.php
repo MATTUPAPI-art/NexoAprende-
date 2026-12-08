@@ -934,17 +934,12 @@
     const BOUNCE   = 0.62;
     const RADIUS   = 46;
 
-    const ASSETS = [
-        '{{ asset("assets/lumina/avatars/animals/fox-explorer.webp") }}',
-        '{{ asset("assets/lumina/avatars/animals/owl.webp") }}',
-        '{{ asset("assets/lumina/avatars/heroes/robot.webp") }}',
-        '{{ asset("assets/lumina/avatars/fantasy/dragon.webp") }}',
-        '{{ asset("assets/lumina/avatars/fantasy/moon-princess.webp") }}',
-        '{{ asset("assets/lumina/foxy/foxy-book.png") }}',
-    ];
+    const ASSETS = {{ \Illuminate\Support\Js::from(collect(['fox', 'owl', 'robot', 'dragon', 'princess', 'foxy'])
+        ->map(fn ($id) => \App\Services\LuminaAssets::path($id, $id === 'foxy' ? 'book' : 'full'))
+        ->map(fn ($path) => $path ? asset($path) : null)->all()) }};
     const COLORS = ['#D99A45', '#176B5B', '#8fa5a0', '#105446', '#D99A45', '#1a7e6b'];
 
-    const imgs = ASSETS.map(src => { const i = new Image(); i.src = src; return i; });
+    const imgs = ASSETS.map(src => { const i = new Image(); if (src) i.src = src; return i; });
 
     let bodies = [];
 

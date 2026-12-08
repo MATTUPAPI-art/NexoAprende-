@@ -383,5 +383,6 @@
 
         @yield('content')
     </main>
+    @include('partials.foxy-widget')
 </body>
 </html>

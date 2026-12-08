@@ -40,7 +40,12 @@ class EducationalGameTest extends TestCase
                 if ($card['preview'] !== null) {
                     $this->post($step, ['step' => $index, 'action' => 'ready'])->assertRedirect();
                 }
-                $this->post($step, ['step' => $index, 'action' => 'answer', 'choice' => $card['answer']])->assertRedirect();
+                $answers = isset($card['hidden_word'])
+                    ? array_map(fn ($letter) => ['letter' => $letter], $card['hidden_word']['missing'])
+                    : [['choice' => $card['answer']]];
+                foreach ($answers as $answer) {
+                    $this->post($step, ['step' => $index, 'action' => 'answer'] + $answer)->assertRedirect();
+                }
             }
             $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'activity_code' => $game,
                 'level' => $level, 'game_version' => EducationalLevels::VERSION, 'completed' => true]);
@@ -48,7 +53,7 @@ class EducationalGameTest extends TestCase
         $this->assertDatabaseCount('activity_results', EducationalLevels::MAX_LEVEL);
     }
 
-    public function test_all_450_configurations_have_solvable_cards_with_unique_options(): void
+    public function test_all_900_configurations_have_solvable_cards_with_unique_options(): void
     {
         $engine = new EducationalLevels;
         foreach (array_keys(EducationalLevels::MODES) as $game) {
@@ -102,7 +107,7 @@ class EducationalGameTest extends TestCase
         $start = route('student.games.start', $profile);
         $this->actingAs($tutor)->get(route('dashboard'))->assertSee($map.'#attention-dogs', false);
         $this->get($map)->assertOk()->assertSee('Nivel 50 · Bloqueado')->assertSee('Nivel 1 · Disponible');
-        $this->assertSame(150, substr_count($this->get($map)->getContent(), 'data-level-state='));
+        $this->assertSame(300, substr_count($this->get($map)->getContent(), 'data-level-state='));
         foreach ([1, 2, 3] as $level) {
             $this->post($start, ['game' => 'attention-dogs', 'level' => $level])->assertRedirect();
             $run = EducationalGameAttempt::latest('id')->firstOrFail();

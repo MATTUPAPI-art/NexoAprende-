@@ -1,5 +1,7 @@
 [
   {
+    "id": "foxy",
+    "variant": "book",
     "path": "assets/lumina/foxy/foxy-book.png",
     "width": 640,
     "height": 800,
@@ -7,6 +9,8 @@
     "status": "ready"
   },
   {
+    "id": "foxy",
+    "variant": "chat",
     "path": "assets/lumina/foxy/foxy-chat.png",
     "width": 640,
     "height": 640,
@@ -14,6 +18,8 @@
     "status": "ready"
   },
   {
+    "id": "fox",
+    "variant": "full",
     "path": "assets/lumina/avatars/animals/fox-explorer.webp",
     "width": 512,
     "height": 512,
@@ -21,6 +27,8 @@
     "status": "ready"
   },
   {
+    "id": "owl",
+    "variant": "full",
     "path": "assets/lumina/avatars/animals/owl.webp",
     "width": 512,
     "height": 512,
@@ -28,6 +36,8 @@
     "status": "ready"
   },
   {
+    "id": "robot",
+    "variant": "full",
     "path": "assets/lumina/avatars/heroes/robot.webp",
     "width": 512,
     "height": 512,
@@ -35,6 +45,8 @@
     "status": "ready"
   },
   {
+    "id": "dragon",
+    "variant": "full",
     "path": "assets/lumina/avatars/fantasy/dragon.webp",
     "width": 512,
     "height": 512,
@@ -42,6 +54,8 @@
     "status": "ready"
   },
   {
+    "id": "princess",
+    "variant": "full",
     "path": "assets/lumina/avatars/fantasy/moon-princess.webp",
     "width": 512,
     "height": 512,
@@ -49,6 +63,8 @@
     "status": "ready"
   },
   {
+    "id": "fox",
+    "variant": "thumb",
     "path": "assets/lumina/avatars/animals/fox-explorer-thumb.webp",
     "width": 160,
     "height": 160,
@@ -56,6 +72,8 @@
     "status": "ready"
   },
   {
+    "id": "owl",
+    "variant": "thumb",
     "path": "assets/lumina/avatars/animals/owl-thumb.webp",
     "width": 160,
     "height": 160,
@@ -63,6 +81,8 @@
     "status": "ready"
   },
   {
+    "id": "robot",
+    "variant": "thumb",
     "path": "assets/lumina/avatars/heroes/robot-thumb.webp",
     "width": 160,
     "height": 160,
@@ -70,6 +90,8 @@
     "status": "ready"
   },
   {
+    "id": "dragon",
+    "variant": "thumb",
     "path": "assets/lumina/avatars/fantasy/dragon-thumb.webp",
     "width": 160,
     "height": 160,
@@ -77,6 +99,8 @@
     "status": "ready"
   },
   {
+    "id": "princess",
+    "variant": "thumb",
     "path": "assets/lumina/avatars/fantasy/moon-princess-thumb.webp",
     "width": 160,
     "height": 160,
@@ -84,6 +108,8 @@
     "status": "ready"
   },
   {
+    "id": "login-classroom",
+    "variant": "video",
     "path": "assets/lumina/videos/login-classroom.mp4",
     "status": "pending_download",
     "source": "https://www.pexels.com/video/children-studying-in-the-classroom-8342353/",
@@ -93,6 +119,8 @@
     "description": "Video ambiental sin audio, objetivo 8–12 s"
   },
   {
+    "id": "home-learning",
+    "variant": "video",
     "path": "assets/lumina/videos/home-learning.mp4",
     "status": "pending_download",
     "source": "https://www.pexels.com/video/children-writing-in-class-5734713/",
@@ -100,5 +128,16 @@
     "width": 1280,
     "height": 720,
     "description": "Video ambiental sin audio, objetivo 8–12 s"
-  }
+  },
+  { "id": "guardian", "variant": "full", "path": "assets/lumina/avatars/heroes/guardian.webp", "status": "pending" },
+  { "id": "explorer", "variant": "full", "path": "assets/lumina/avatars/explorers/explorer.webp", "status": "pending" },
+  { "id": "skater", "variant": "full", "path": "assets/lumina/avatars/cars/skater.webp", "status": "pending" },
+  { "id": "musician", "variant": "full", "path": "assets/lumina/avatars/explorers/musician.webp", "status": "pending" },
+  { "id": "lunar", "variant": "full", "path": "assets/lumina/avatars/nature/lunar.webp", "status": "ready" },
+  { "id": "distintivo", "variant": "reward", "path": "assets/lumina/foxy/accesorios/distintivo.webp", "status": "pending" },
+  { "id": "bosque", "variant": "reward", "path": "assets/lumina/backgrounds/bosque.webp", "status": "pending" },
+  { "id": "cielo", "variant": "reward", "path": "assets/lumina/backgrounds/cielo.webp", "status": "pending" },
+  { "id": "explorador", "variant": "reward", "path": "assets/lumina/rewards/explorador.webp", "status": "pending" },
+  { "id": "marco-dorado", "variant": "reward", "path": "assets/lumina/rewards/marco-dorado.webp", "status": "pending" },
+  { "id": "ilustracion-lunar", "variant": "reward", "path": "assets/lumina/avatars/nature/lunar.webp", "status": "ready" }
 ]

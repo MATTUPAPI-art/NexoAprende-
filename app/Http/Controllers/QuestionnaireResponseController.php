@@ -63,6 +63,7 @@ class QuestionnaireResponseController extends Controller
                 'questionnaire_version_id' => $record->questionnaire_version_id, 'answers' => $answers, 'submitted_at' => $now,
             ]);
             $record->update(['completed_at' => $now]);
+            \App\Services\LearningRewards::earn($record->child_profile_id, 'questionnaire:'.$record->id, 2);
             return $record;
         });
         return $result instanceof Response ? $result : redirect()->route('assigned-questionnaires.show', $result);

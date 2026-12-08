@@ -6,6 +6,7 @@ use App\Http\Controllers\EducationalGameController;
 use App\Models\EducationalGameAttempt;
 use App\Models\EducationalLevelRevision;
 use App\Models\ProfessionalTemplate;
+use App\Models\ProfessionalConsent;
 use App\Models\Questionnaire;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -76,9 +77,48 @@ class UniversityDemoUpgrade
         return User::where('email', $name.'@lumina.example')->where('role', $role)->firstOrFail();
     }
 
-    private function play(User $tutor, int $profile, int $level): void
+    public function runV54(): void
     {
-        $game = 'attention-dogs';
+        if (!LearningRewards::available()) {
+            throw new RuntimeException('Falta el esquema V5.4 de la demo.');
+        }
+        $this->run();
+        DB::transaction(function (): void {
+            $tutor = $this->account('tutor', 'tutor');
+            $profile = $tutor->childProfiles()->where('name', 'Aventurera de muestra')->firstOrFail();
+            $professional = $this->account('profesional', 'professional')->professionalProfile()->firstOrFail();
+            foreach (ActivityCatalog::LEVEL_ONLY as $game) {
+                $this->play($tutor, $profile->id, 1, $game);
+            }
+            $grant = ProfessionalConsent::where('child_profile_id', $profile->id)
+                ->where('professional_profile_id', $professional->id)->where('status', 'active')->where('allow_progress', true)->firstOrFail();
+            if (!DB::table('educational_conversations')->where('consent_id', $grant->id)->exists()) {
+                $thread = DB::table('educational_conversations')->insertGetId([
+                    'child_profile_id' => $profile->id, 'professional_profile_id' => $professional->id,
+                    'owner_id' => $tutor->id, 'consent_id' => $grant->id, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DB::table('educational_messages')->insert([
+                    'educational_conversation_id' => $thread, 'sender_id' => $professional->user_id,
+                    'kind' => 'encouragement', 'body' => \Illuminate\Support\Facades\Crypt::encryptString(
+                        'Sugerencia ficticia: dejen que el perfil elija el próximo juego para celebrar la práctica de esta semana.'),
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        });
+    }
+
+    public function runV55(): void
+    {
+        $this->runV54();
+        DB::transaction(function (): void {
+            $tutor = $this->account('tutor', 'tutor');
+            $profile = $tutor->childProfiles()->where('name', 'Aventurera de muestra')->firstOrFail();
+            $this->play($tutor, $profile->id, 2, 'word-search');
+        });
+    }
+
+    private function play(User $tutor, int $profile, int $level, string $game = 'attention-dogs'): void
+    {
         if ($tutor->childProfiles()->findOrFail($profile)->activityResults()->where('activity_code', $game)->where('level', $level)
             ->whereNotNull('game_version')->where('completed', true)->exists()) {
             return;
@@ -91,7 +131,12 @@ class UniversityDemoUpgrade
             if ($card['preview'] !== null && !($step === $run->step && $run->ready)) {
                 $controller->step($this->request($tutor, ['step' => $step, 'action' => 'ready']), $profile, $run->id);
             }
-            $controller->step($this->request($tutor, ['step' => $step, 'action' => 'answer', 'choice' => $card['answer']]), $profile, $run->id);
+            $answers = isset($card['hidden_word'])
+                ? array_map(fn ($letter) => ['letter' => $letter], $card['hidden_word']['missing'])
+                : [['choice' => $card['answer']]];
+            foreach ($answers as $answer) {
+                $controller->step($this->request($tutor, ['step' => $step, 'action' => 'answer'] + $answer), $profile, $run->id);
+            }
         }
     }
 

@@ -600,5 +600,6 @@
         startButton.addEventListener('click', startGame);
         renderBoard();
     </script>
+    @include('partials.foxy-widget')
 </body>
 </html>
