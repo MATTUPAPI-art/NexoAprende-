@@ -1,5 +1,12 @@
 # Demo universitaria y comprobación integral
 
+## Recorrido V5.6
+
+1. Ejecuta `npm.cmd run build` y `php artisan serve --env=demo --host=127.0.0.1 --port=8088`. Entra con el tutor ficticio y abre **Ingresar al perfil**. Inicia una partida nueva para usar los tableros interactivos. Un intento anterior abierto conserva sus reglas y presentación.
+2. En Memoria, voltea una tarjeta, recarga y busca la pareja. En Sopa, arrastra sobre una palabra y usa los extremos con el teclado para otra. Recarga y comprueba que el resaltado y la curiosidad permanezcan. En Diferencias, pulsa un objeto modificado y comprueba su marca en ambas escenas.
+3. Prueba el teclado de Ahorcado, la búsqueda de Atención y la reconstrucción en Lectura. Pausa y retoma. Comprueba que el cronómetro está inicialmente oculto y que repetir un nivel completado conserva el saldo.
+4. Para recorrer los principales flujos automatizados con SQLite temporal, ejecuta `node tests/Browser/student-demo.mjs`. La revisión pedagógica y la validación manual con tecnologías de asistencia siguen pendientes.
+
 ## Recorrido V5.5
 
 La demo de este workspace ya está actualizada. Para repetir la actualización sobre una demo existente con 32 migraciones, ejecuta `php artisan lumina:demo-v55 --env=demo` después de verificar que usa el SQLite ficticio. El comando conserva los datos anteriores.

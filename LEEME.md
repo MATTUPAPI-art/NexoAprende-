@@ -1,7 +1,5 @@
 # Lúmina — recursos visuales v1
 
-En V5.5 los archivos existentes ya están integrados. Para nuevos archivos actualiza el manifiesto central y sigue los contratos de `CLAUDE_FRONTEND_HANDOFF.md`.
-
 Copia la carpeta `public` dentro de la raíz del proyecto Laravel. Combina carpetas; no elimines archivos existentes. Los nombres del manifiesto son propuestas de integración, no contratos ya comprobados del repositorio.
 
 Incluye 7 ilustraciones aprobadas y 5 miniaturas, transparentes, optimizadas, sin Nexito ni escenas de NexoAprende. Los personajes mantienen sus colores originales; la interfaz debe conservar verde #176B5B, crema #F7F6F0, texto #25342F, dorado #D99A45 y oscuro #172522.

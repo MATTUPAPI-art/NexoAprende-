@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## V5.6 · Motor interactivo de juegos
+
+- Tableros validados en servidor, partida parcial persistente, teclado y tacto, y versión de intento independiente del historial.
+- Objetivos interactivos para los seis juegos, cronómetro opcional y recompensas existentes por nivel.
+
 ## V5.5 · Consolidación
 
 - Activación verificada del lote V5.4 en PostgreSQL y actualización repetible de la demo ficticia.

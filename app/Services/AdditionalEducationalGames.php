@@ -6,7 +6,7 @@ use Random\Randomizer;
 
 class AdditionalEducationalGames
 {
-    private const WORDS = [
+    public const WORDS = [
         [['LUNA', 'Satélite natural de la Tierra.'], ['RÍO', 'Corriente de agua que fluye por un cauce.'], ['ABEJA', 'Insecto que ayuda a polinizar muchas flores.'], ['NUBE', 'Conjunto de gotitas de agua o cristales de hielo.'], ['TREN', 'Vehículo que viaja sobre rieles.'], ['FLOR', 'Parte de muchas plantas que participa en su reproducción.']],
         [['ÓRBITA', 'Camino que sigue un objeto alrededor de otro.'], ['SEMILLA', 'Puede originar una planta si encuentra condiciones adecuadas.'], ['BRÚJULA', 'Instrumento que permite orientarse.'], ['ARRECIFE', 'Estructura marina que puede albergar gran diversidad.'], ['VOLCÁN', 'Abertura por donde pueden salir gases y magma.'], ['FÓSIL', 'Resto o huella de un organismo del pasado.']],
         [['ECOSISTEMA', 'Comunidad de organismos y el medio con que interactúan.'], ['ATMÓSFERA', 'Capa de gases que rodea un cuerpo celeste.'], ['ARCHIPIÉLAGO', 'Conjunto de islas próximas.'], ['TELESCOPIO', 'Instrumento para observar objetos distantes.'], ['SIMETRÍA', 'Correspondencia entre partes respecto de un eje, punto o plano.'], ['BIODIVERSIDAD', 'Variedad de seres vivos y sus relaciones en un entorno.']],

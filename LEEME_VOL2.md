@@ -1,0 +1,6 @@
+# Lúmina Assets Vol. 2 — núcleo del manifiesto
+
+Extraer en `C:\Users\LOQ\Proyectos\plataforma-apoyo-infantil` y combinar `public` sin borrar archivos existentes. No contiene manifest.json para evitar sobrescribir el catálogo actual. Contiene 21 recursos del manifiesto y 4 miniaturas adicionales. No incluye videos (ya instalados), expresiones y vestuarios adicionales de Foxy ni la ampliación a 53 imágenes. Los gráficos se extrajeron de láminas generadas; las dimensiones finales son las solicitadas, pero los fondos y mundos proceden de recortes de menor resolución reescalados y son provisionales. El balón rojo es ovalado: usar colisión aproximada o adaptar la hitbox.
+
+## Instrucciones para Claude
+Lee `LUMINA_ASSETS_VOL2_ENTRIES.json`, fusiona entradas por id y variante con `public/assets/lumina/manifest.json` sin perder entradas existentes. Verifica cada ruta y dimensión antes de marcar ready. Integra avatares y miniaturas, recompensas, tres categorías del playground con imágenes individuales, y mundos de atención, memoria y lectura. Conserva los videos locales optimizados y las ilustraciones anteriores de Foxy. No uses emojis ni reemplaces archivos existentes sin comprobarlos. No cambies permisos ni migraciones. Comprueba visualmente en escritorio y móvil; conserva modo de movimiento reducido. No hagas push. Informa de pendientes y resultados.

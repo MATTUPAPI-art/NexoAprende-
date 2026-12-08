@@ -8,6 +8,9 @@ use App\Models\EducationalGameAttempt;
 use App\Models\EducationalLevelRevision;
 use App\Services\ActivityCatalog;
 use App\Services\EducationalLevels;
+use App\Services\InteractiveGameBoards;
+use App\Services\InteractiveGames;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +38,7 @@ class EducationalGameController extends Controller
         return view('games.index', compact('profile', 'games', 'settings', 'completed', 'next', 'progress', 'levelAvailability', 'returnUrl', 'openRuns'));
     }
 
-    public function start(Request $request, int $childProfile, EducationalLevels $levels): RedirectResponse
+    public function start(Request $request, int $childProfile, InteractiveGameBoards $boards): RedirectResponse
     {
         $profile = $this->profile($request, $childProfile);
         $input = $request->validate([
@@ -45,7 +48,7 @@ class EducationalGameController extends Controller
         ]);
         $game = $input['game'];
         $level = (int) $input['level'];
-        $attempt = DB::transaction(function () use ($profile, $input, $game, $level, $levels): EducationalGameAttempt {
+        $attempt = DB::transaction(function () use ($profile, $input, $game, $level, $boards): EducationalGameAttempt {
             $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
             $assignment = $this->assignment($profile, $input['assignment'] ?? null, $game, $level, true);
             $existing = EducationalGameAttempt::where('child_profile_id', $profile->id)->where('game', $game)->where('level', $level)
@@ -61,12 +64,13 @@ class EducationalGameController extends Controller
             $stage = $profile->ageGroup();
             $revision = EducationalLevelRevision::latestFor($game, $stage, $level);
             abort_if($revision && !$revision->enabled, 409, 'Este nivel está en pausa.');
-            $cards = $revision?->cards ?? $levels->build($game, $level, $stage, random_int(0, 2147483647), $revision?->questions, $revision?->options)['cards'];
+            $cards = $revision?->cards ? $boards->fromRevision($revision->cards)
+                : $boards->build($game, $level, $stage, random_int(0, 2147483647), $revision?->questions, $revision?->options);
 
             $attempt = new EducationalGameAttempt;
             $attempt->forceFill([
                 'child_profile_id' => $profile->id, 'activity_assignment_id' => $assignment?->id,
-                'game' => $game, 'level' => $level, 'stage' => $stage, 'version' => EducationalLevels::VERSION,
+                'game' => $game, 'level' => $level, 'stage' => $stage, 'version' => InteractiveGames::VERSION,
                 'cards' => $cards,
             ]);
             if ($revision) {
@@ -87,9 +91,12 @@ class EducationalGameController extends Controller
         if (!$run->finished_at) {
             $this->assignment($profile, $run->activity_assignment_id, $run->game, $run->level);
         }
-        $card = $run->cards[$run->step] ?? null;
+        $interactive = $run->version === InteractiveGames::VERSION;
+        $card = $interactive ? null : ($run->cards[$run->step] ?? null);
+        $round = $interactive ? InteractiveGames::publicRound($run) : null;
         $result = $run->finished_at ? $profile->activityResults()->find($run->activity_result_id) : null;
-        $mode = EducationalLevels::mode($run->game, $run->level, $run->version);
+        $mode = $interactive ? InteractiveGameBoards::mode($run->game, $run->level)
+            : EducationalLevels::mode($run->game, $run->level, $run->version);
         $revision = $run->educational_level_revision_id ? $run->levelRevision : null;
         $passing = $revision?->passing ?? 75;
         $instructions = $revision?->instructions;
@@ -103,37 +110,48 @@ class EducationalGameController extends Controller
         }
         $retryAssignment = $run->activity_assignment_id && !$result?->completed && ($availability[$run->level] ?? true);
 
-        return view('games.play', compact('profile', 'run', 'card', 'result', 'mode', 'nextLevel', 'freePlay', 'retryAssignment', 'passing', 'instructions'));
+        return view('games.play', compact('profile', 'run', 'card', 'round', 'result', 'mode', 'nextLevel', 'freePlay', 'retryAssignment', 'passing', 'instructions'));
     }
 
-    public function step(Request $request, int $childProfile, int $attempt): RedirectResponse
+    public function step(Request $request, int $childProfile, int $attempt): RedirectResponse|JsonResponse
     {
         $profile = $this->profile($request, $childProfile);
-        $input = $request->validate(['step' => ['required', 'integer', 'min:0'], 'action' => ['required', 'in:ready,hint,answer'],
-            'choice' => ['nullable', 'integer', 'min:0'],
+        $input = $request->validate(['step' => ['required', 'integer', 'min:0'],
+            'action' => ['required', 'in:ready,hint,answer,pick,connect,letter,observe,undo,check,write,skip,next'],
+            'turn' => ['nullable', 'integer', 'min:0'], 'choice' => ['nullable', 'integer', 'min:0'],
+            'cell' => ['nullable', 'integer', 'min:0', 'max:255'], 'start' => ['nullable', 'integer', 'min:0', 'max:255'],
+            'end' => ['nullable', 'integer', 'min:0', 'max:255'], 'text' => ['nullable', 'string', 'max:180'],
             'letter' => ['nullable', 'regex:/^\p{L}$/u']]);
-        DB::transaction(function () use ($profile, $attempt, $input): void {
+        $run = DB::transaction(function () use ($profile, $attempt, $input): EducationalGameAttempt {
             $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
             $run = $this->run($profile, $attempt, true);
             if ($run->finished_at) {
-                return;
+                return $run;
             }
             abort_if((int) $input['step'] !== $run->step, 409, 'La actividad avanzó en otra pestaña.');
             $assignment = $this->assignment($profile, $run->activity_assignment_id, $run->game, $run->level, true);
-            $card = $run->cards[$run->step];
-            $patch = match ($input['action']) {
+            $patch = $run->version === InteractiveGames::VERSION ? InteractiveGames::patch($run, $input)
+                : match ($input['action']) {
                 'ready' => ['ready' => true],
                 'hint' => ['hinted' => true, 'hints' => $run->hints + (int) !$run->hinted],
-                default => $this->answer($run, $card, $input),
+                'answer' => $this->answer($run, $run->cards[$run->step], $input),
+                default => abort(422),
             };
             $run->forceFill($patch);
             if ($run->step === count($run->cards)) {
                 $this->finish($profile, $run, $assignment);
             }
             $run->save();
+
+            return $run;
         });
 
-        return redirect()->route('student.games.show', [$profile, $attempt]);
+        $url = route('student.games.show', [$profile, $attempt]);
+        if ($request->expectsJson() && $run->version === InteractiveGames::VERSION) {
+            return response()->json(['round' => InteractiveGames::publicRound($run, true), 'redirect' => $run->finished_at ? $url : null]);
+        }
+
+        return redirect()->to($url);
     }
 
     private function answer(EducationalGameAttempt $run, array $card, array $input): array
@@ -183,9 +201,10 @@ class EducationalGameController extends Controller
     {
         $passing = $run->educational_level_revision_id ? $run->levelRevision->passing : 75;
         $completed = $run->correct * 100 >= $run->step * $passing;
+        $errors = $run->version === InteractiveGames::VERSION ? InteractiveGames::errors($run) : $run->step - $run->correct;
         $result = $profile->activityResults()->create([
-            'activity_code' => $run->game, 'correct_answers' => $run->correct, 'errors' => $run->step - $run->correct,
-            'attempts' => $run->step, 'duration_seconds' => max(1, min(86400, (int) $run->created_at->diffInSeconds(now()))),
+            'activity_code' => $run->game, 'correct_answers' => $run->correct, 'errors' => $errors,
+            'attempts' => $run->correct + $errors, 'duration_seconds' => max(1, min(86400, (int) $run->created_at->diffInSeconds(now()))),
             'level' => $run->level, 'completed' => $completed, 'game_version' => $run->version, 'hints_used' => $run->hints,
         ]);
         $run->forceFill(['finished_at' => now(), 'activity_result_id' => $result->id]);

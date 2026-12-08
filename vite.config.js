@@ -18,6 +18,7 @@ export default defineConfig({
     'resources/css/questionnaire-reading.css',
     'resources/js/questionnaire-progress.js',
     'resources/js/password-visibility.js',
+    'resources/js/interactive-games.js',
 ],
             refresh: true,
         }),

@@ -6,6 +6,10 @@ use App\Models\EducationalGameAttempt;
 use App\Models\ActivityAssignment;
 use App\Models\User;
 use App\Services\EducationalLevels;
+use App\Services\InteractiveGameBoards;
+use App\Services\InteractiveGames;
+use App\Services\LearningRewards;
+use App\Services\UniversityDemoUpgrade;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -24,48 +28,33 @@ class EducationalGameTest extends TestCase
     }
 
     #[DataProvider('stagesAndActivities')]
-    public function test_every_level_accepts_real_submissions_and_saves_a_result(string $game, int $age): void
+    public function test_each_game_and_stage_accept_real_submissions_and_save_a_result(string $game, int $age): void
     {
         $tutor = User::factory()->create();
         $profile = $tutor->childProfiles()->create(['name' => 'Recorrido ficticio', 'age' => $age]);
         $this->actingAs($tutor);
-        foreach (range(1, EducationalLevels::MAX_LEVEL) as $level) {
-            // Represent separate play sessions and keep the actual HTTP limits enabled.
-            $this->travel(1)->minutes();
-            $this->post(route('student.games.start', $profile), compact('game', 'level'))->assertRedirect();
-            $run = EducationalGameAttempt::latest('id')->firstOrFail();
-            $this->assertSame($level, $run->level);
-            $step = route('student.games.step', [$profile, $run]);
-            foreach ($run->cards as $index => $card) {
-                if ($card['preview'] !== null) {
-                    $this->post($step, ['step' => $index, 'action' => 'ready'])->assertRedirect();
-                }
-                $answers = isset($card['hidden_word'])
-                    ? array_map(fn ($letter) => ['letter' => $letter], $card['hidden_word']['missing'])
-                    : [['choice' => $card['answer']]];
-                foreach ($answers as $answer) {
-                    $this->post($step, ['step' => $index, 'action' => 'answer'] + $answer)->assertRedirect();
-                }
-            }
-            $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'activity_code' => $game,
-                'level' => $level, 'game_version' => EducationalLevels::VERSION, 'completed' => true]);
-        }
-        $this->assertDatabaseCount('activity_results', EducationalLevels::MAX_LEVEL);
+        $this->post(route('student.games.start', $profile), ['game' => $game, 'level' => 1])->assertRedirect();
+        $run = EducationalGameAttempt::latest('id')->firstOrFail();
+        $this->solve($run);
+        $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'activity_code' => $game,
+            'level' => 1, 'game_version' => InteractiveGames::VERSION, 'completed' => true]);
     }
 
-    public function test_all_900_configurations_have_solvable_cards_with_unique_options(): void
+    public function test_all_900_interactive_configurations_are_solvable(): void
     {
-        $engine = new EducationalLevels;
+        $engine = new InteractiveGameBoards;
         foreach (array_keys(EducationalLevels::MODES) as $game) {
             foreach (['infantil', 'preadolescente', 'adolescente'] as $stage) {
                 foreach (range(1, 50) as $level) {
-                    $data = $engine->build($game, $level, $stage, $level);
-                    $this->assertGreaterThanOrEqual(4, count($data['cards']));
-                    foreach ($data['cards'] as $card) {
-                        $this->assertIsInt($card['answer']);
-                        $this->assertArrayHasKey($card['answer'], $card['options']);
-                        $this->assertSame(array_values(array_unique($card['options'])), $card['options']);
+                    $cards = $engine->build($game, $level, $stage, $level);
+                    $run = (new EducationalGameAttempt)->forceFill(['cards' => $cards, 'step' => 0, 'correct' => 0, 'hints' => 0]);
+                    foreach ($cards as $index => $card) {
+                        $turn = 0;
+                        foreach (UniversityDemoUpgrade::demonstrationMoves($card) as $action) {
+                            $run->forceFill(InteractiveGames::patch($run, ['step' => $index, 'turn' => $turn++] + $action));
+                        }
                     }
+                    $this->assertSame(count($cards), $run->correct, "$game/$level/$stage");
                 }
             }
         }
@@ -86,16 +75,23 @@ class EducationalGameTest extends TestCase
         $play = route('student.games.show', [$profile, $attempt]);
         $step = route('student.games.step', [$profile, $attempt]);
         $this->post($start, $input)->assertRedirect($play);
-        $this->get($play)->assertOk()->assertDontSee($attempt->cards[0]['prompt']);
-        $this->post($step, ['step' => 0, 'action' => 'answer', 'choice' => 0])->assertUnprocessable();
-        foreach ($attempt->cards as $index => $card) {
-            $this->post($step, ['step' => $index, 'action' => 'ready'])->assertRedirect($play);
-            $this->get($play)->assertOk()->assertDontSee($card['preview']);
-            $this->post($step, ['step' => $index, 'action' => 'answer', 'choice' => $card['answer']])->assertRedirect($play);
-        }
-        $this->post($step, ['step' => 3, 'action' => 'answer', 'choice' => 0])->assertRedirect($play);
+        $deck = $attempt->cards[0]['deck'];
+        $otherCell = array_search(true, array_map(fn ($item) => $item !== $deck[0], $deck), true);
+        $this->get($play)->assertOk()->assertDontSee('"deck"', false)->assertViewHas('round',
+            fn ($round) => $round['faces'] === array_fill(0, count($deck), null));
+        $this->postJson($step, ['step' => 0, 'turn' => 0, 'action' => 'pick', 'cell' => 0])->assertOk()
+            ->assertJsonPath('round.faces.0', $deck[0])->assertJsonPath('round.faces.'.$otherCell, null);
+        $this->postJson($step, ['step' => 0, 'turn' => 0, 'action' => 'pick', 'cell' => $otherCell])->assertConflict();
+        $this->assertSame(0, InteractiveGames::publicRound($attempt->fresh())['picked']);
+        $this->postJson($step, ['step' => 0, 'turn' => 1, 'action' => 'pick', 'cell' => $otherCell])->assertOk()
+            ->assertJsonPath('round.mistakes', 1)->assertJsonPath('round.faces.'.$otherCell, $deck[$otherCell]);
+        $this->assertNull(InteractiveGames::publicRound($attempt->fresh())['faces'][$otherCell]);
+        $this->solve($attempt->fresh());
+        $this->postJson($step, ['step' => 0, 'turn' => 0, 'action' => 'next'])->assertOk()->assertJsonPath('round', null);
         $this->assertDatabaseCount('activity_results', 1);
-        $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'game_version' => EducationalLevels::VERSION, 'completed' => true, 'correct_answers' => 4]);
+        $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id, 'game_version' => InteractiveGames::VERSION,
+            'completed' => true, 'correct_answers' => 2, 'errors' => 1, 'attempts' => 3]);
+        $this->assertSame(3, LearningRewards::summary($profile->id)['earned']);
         $this->post($start, array_replace($input, ['level' => 2]))->assertRedirect();
     }
 
@@ -111,16 +107,26 @@ class EducationalGameTest extends TestCase
         foreach ([1, 2, 3] as $level) {
             $this->post($start, ['game' => 'attention-dogs', 'level' => $level])->assertRedirect();
             $run = EducationalGameAttempt::latest('id')->firstOrFail();
-            foreach ($run->cards as $index => $card) {
-                $this->post(route('student.games.step', [$profile, $run]), ['step' => $index, 'action' => 'answer', 'choice' => $card['answer']])->assertRedirect();
-            }
+            $this->solve($run);
             $this->get(route('student.games.show', [$profile, $run]))->assertSee('Nivel completado')->assertSee('Jugar nivel '.($level + 1));
         }
         $this->post(route('logout'));
         $this->post(route('login'), ['email' => $tutor->email, 'password' => 'password'])->assertRedirect();
         $this->get($map)->assertOk()->assertSee('Nivel 3 · Completado')->assertSee('Nivel 4 · Disponible');
         $this->post($start, ['game' => 'attention-dogs', 'level' => 1])->assertRedirect();
-        $this->assertDatabaseCount('activity_results', 3);
+        $this->solve(EducationalGameAttempt::latest('id')->firstOrFail());
+        $this->assertDatabaseCount('activity_results', 4);
+        $this->assertSame(9, LearningRewards::summary($profile->id)['earned']);
+    }
+
+    private function solve(EducationalGameAttempt $run): void
+    {
+        foreach (array_slice($run->cards, $run->step, preserve_keys: true) as $index => $card) {
+            $turn = $card['state']['turn'] ?? 0;
+            foreach (UniversityDemoUpgrade::demonstrationMoves($card) as $move) {
+                $this->postJson(route('student.games.step', [$run->child_profile_id, $run]), ['step' => $index, 'turn' => $turn++] + $move)->assertOk();
+            }
+        }
     }
 
     public function test_level_assignment_requires_its_engine_and_revocation_blocks_open_attempts(): void
@@ -143,5 +149,27 @@ class EducationalGameTest extends TestCase
         $this->get(route('student.games.show', [$profile, $attempt]))->assertNotFound();
         $this->post(route('student.games.step', [$profile, $attempt]), ['step' => 0, 'action' => 'answer', 'choice' => 0])->assertNotFound();
         $this->assertDatabaseCount('activity_results', 0);
+    }
+
+    public function test_resume_and_finish_a_legacy_snapshot_in_its_original_version(): void
+    {
+        $tutor = User::factory()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Historial ficticio', 'age' => 10]);
+        $game = 'memory-pairs';
+        $cards = (new EducationalLevels)->build($game, 1, $profile->ageGroup(), 11)['cards'];
+        $run = (new EducationalGameAttempt)->forceFill(['child_profile_id' => $profile->id, 'game' => $game,
+            'level' => 1, 'stage' => $profile->ageGroup(), 'version' => EducationalLevels::VERSION, 'cards' => $cards]);
+        $run->save();
+        $step = route('student.games.step', [$profile, $run]);
+        $play = route('student.games.show', [$profile, $run]);
+        $this->actingAs($tutor)->post(route('student.games.start', $profile), ['game' => $game, 'level' => 1])->assertRedirect($play);
+        $this->get($play)->assertOk()->assertViewHas('round', null);
+        foreach ($cards as $index => $card) {
+            $this->post($step, ['step' => $index, 'action' => 'ready'])->assertRedirect($play);
+            $this->post($step, ['step' => $index, 'action' => 'answer', 'choice' => $card['answer']])->assertRedirect($play);
+        }
+        $this->assertDatabaseHas('activity_results', ['child_profile_id' => $profile->id,
+            'game_version' => EducationalLevels::VERSION, 'completed' => true, 'correct_answers' => 4]);
+        $this->assertSame($cards, $run->fresh()->cards);
     }
 }

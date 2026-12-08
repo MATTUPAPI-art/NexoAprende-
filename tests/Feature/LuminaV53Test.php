@@ -119,8 +119,11 @@ class LuminaV53Test extends TestCase
         $this->actingAs($tutor)->get(route('student.games.index', $child))->assertSee('Continuar nivel 1');
         $this->actingAs($tutor)->get(route('student.games.show', [$child, $run]))->assertSee('Consigna ficticia');
         foreach ($run->cards as $i => $card) {
-            $choice = $i === 0 ? ($card['answer'] + 1) % count($card['options']) : $card['answer'];
-            $this->post(route('student.games.step', [$child, $run]), ['step' => $i, 'action' => 'answer', 'choice' => $choice])->assertRedirect();
+            $turn = 0;
+            $moves = $i === 0 ? [['action' => 'skip'], ['action' => 'next']] : \App\Services\UniversityDemoUpgrade::demonstrationMoves($card);
+            foreach ($moves as $move) {
+                $this->postJson(route('student.games.step', [$child, $run]), ['step' => $i, 'turn' => $turn++] + $move)->assertOk();
+            }
         }
         $this->assertDatabaseHas('activity_results', ['child_profile_id' => $child->id, 'correct_answers' => 3, 'completed' => true]);
         $this->post(route('student.games.start', $child), $args)->assertConflict();

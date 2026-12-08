@@ -1,5 +1,13 @@
 # Lúmina V5 · Matriz funcional y evidencias
 
+| V5.6 · Motor interactivo | Estado |
+| --- | --- |
+| Memoria y diferencias | Volteo de parejas y selección directa entre dos escenas. Estado parcial guardado. |
+| Sopa de letras | Varias palabras por tablero, selección por arrastre o extremos y curiosidades al encontrar cada palabra. La dificultad habilita vertical y diagonal. |
+| Ahorcado, atención y lectura | Teclado y revelado de palabras, búsqueda visual, secuencias, historias y vocabulario por etapa. |
+| Progresión, puntuación, privacidad e historial | Seis juegos con 50 niveles cada uno. La API valida por perfil, consentimiento, paso y turno. El servidor guarda un resultado por intento y premia una vez cada objetivo. Las versiones históricas siguen disponibles. |
+| Revisión humana y recursos | Pendientes la adecuación pedagógica, el recorrido con lectores de pantalla y los pares ilustrados específicos de Diferencias. La escritura libre se valida contra variantes previstas. |
+
 Base `feat/lumina-frontend`, con el rediseño local de Claude y los recursos incorporados en `d2f66d2`. PostgreSQL de desarrollo y la demo ficticia SQLite tienen 32 migraciones. Las pruebas funcionales usan bases aisladas y perfiles ficticios.
 
 | Cierre V5.5 | Estado |

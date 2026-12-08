@@ -59,12 +59,27 @@
                 }
 
                 @keyframes foxy-float {
-                    0%, 100% { transform: translateY(0); box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18); }
-                    50%       { transform: translateY(-10px); box-shadow: 0 18px 42px rgba(23,107,91,.5), 0 0 0 7px rgba(23,107,91,.1); }
+                    0%   { transform: translateY(0) rotate(0deg); box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18); }
+                    30%  { transform: translateY(-6px) rotate(1.5deg); box-shadow: 0 14px 36px rgba(23,107,91,.46), 0 0 0 5px rgba(23,107,91,.08); }
+                    60%  { transform: translateY(-10px) rotate(-1deg); box-shadow: 0 20px 44px rgba(23,107,91,.52), 0 0 0 7px rgba(23,107,91,.1); }
+                    100% { transform: translateY(0) rotate(0deg); box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18); }
+                }
+
+                @keyframes foxy-think {
+                    0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+                    50%      { transform: translateY(-4px) rotate(2deg) scale(1.03); }
+                }
+                @keyframes foxy-pulse {
+                    0%, 100% { box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 0 0 0 rgba(217,154,69,.4); }
+                    50%      { box-shadow: 0 12px 36px rgba(23,107,91,.5), 0 0 0 10px rgba(217,154,69,0); }
                 }
 
                 .foxy-widget summary:hover { transform: translateY(-5px) scale(1.04) !important; }
                 .foxy-widget[open] summary { animation: none; border-radius: .75rem .75rem 0 0; padding-bottom: .6rem; }
+                .foxy-widget[data-foxy-state="thinking"] summary { animation: foxy-think 1.2s ease-in-out infinite; }
+                .foxy-widget[data-foxy-state="playful"] summary { animation: foxy-pulse 1.6s ease-in-out infinite; }
+                .foxy-widget[data-foxy-state="annoyed"] summary { animation: none; }
+                .foxy-widget[open][data-foxy-state="thinking"] summary { animation: none; }
                 .foxy-widget summary::-webkit-details-marker { display: none; }
 
                 .foxy-widget-panel {
@@ -119,8 +134,9 @@
                     color: #25342f;
                     margin-bottom: .75rem;
                     box-shadow: 0 1px 4px rgba(23,37,34,.06);
-                    transition: opacity .3s;
+                    transition: opacity .4s ease, transform .3s ease;
                 }
+                .foxy-bubble.fading { opacity: 0; transform: translateY(4px); }
 
                 .foxy-panel-body form { margin: .75rem 0; }
 
@@ -215,8 +231,9 @@
                 }
 
                 @media (prefers-reduced-motion: reduce) {
-                    .foxy-widget summary { animation: none; }
-                    .foxy-widget summary { transition: none; }
+                    .foxy-widget summary,
+                    .foxy-widget[data-foxy-state] summary { animation: none !important; transition: none !important; }
+                    .foxy-bubble { transition: none !important; }
                 }
             </style>
             <details class="foxy-widget" data-foxy-widget data-foxy-state="welcome">
@@ -271,8 +288,15 @@
                     ];
                     let index = 0;
                     window.setInterval(() => {
-                        if (widget.open && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                            tip.textContent = tips[++index % tips.length];
+                        if (widget.open) {
+                            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                            const nextText = tips[++index % tips.length];
+                            if (reduced) {
+                                tip.textContent = nextText;
+                            } else {
+                                tip.classList.add('fading');
+                                setTimeout(() => { tip.textContent = nextText; tip.classList.remove('fading'); }, 350);
+                            }
                         }
                     }, 11000);
                     let calls = 0;

@@ -124,10 +124,17 @@ class UniversityDemoUpgrade
             return;
         }
         $controller = app(EducationalGameController::class);
-        $controller->start($this->request($tutor, compact('game', 'level')), $profile, app(EducationalLevels::class));
+        $controller->start($this->request($tutor, compact('game', 'level')), $profile, app(InteractiveGameBoards::class));
         $run = EducationalGameAttempt::where('child_profile_id', $profile)->where(compact('game', 'level'))->whereNull('finished_at')
             ->whereNull('activity_assignment_id')->latest('id')->firstOrFail();
         foreach (array_slice($run->cards, $run->step, preserve_keys: true) as $step => $card) {
+            if ($run->version === InteractiveGames::VERSION) {
+                $turn = $card['state']['turn'] ?? 0;
+                foreach (self::demonstrationMoves($card) as $action) {
+                    $controller->step($this->request($tutor, ['step' => $step, 'turn' => $turn++] + $action), $profile, $run->id);
+                }
+                continue;
+            }
             if ($card['preview'] !== null && !($step === $run->step && $run->ready)) {
                 $controller->step($this->request($tutor, ['step' => $step, 'action' => 'ready']), $profile, $run->id);
             }
@@ -138,6 +145,69 @@ class UniversityDemoUpgrade
                 $controller->step($this->request($tutor, ['step' => $step, 'action' => 'answer'] + $answer), $profile, $run->id);
             }
         }
+    }
+
+    public static function demonstrationMoves(array $card): iterable
+    {
+        $state = $card['state'] ?? [];
+        if (!isset($state['outcome'])) {
+            switch ($card['type']) {
+                case 'memory':
+                    $deck = $card['deck'];
+                    $matched = $state['matches'] ?? [];
+                    if (($picked = $state['picked'] ?? null) !== null) {
+                        $partner = array_values(array_diff(array_keys($deck, $deck[$picked], true), [$picked]))[0];
+                        yield ['action' => 'pick', 'cell' => $partner];
+                        array_push($matched, $picked, $partner);
+                    }
+                    foreach (array_unique($deck) as $face) {
+                        foreach (array_diff(array_keys($deck, $face, true), $matched) as $cell) {
+                            yield ['action' => 'pick', 'cell' => $cell];
+                        }
+                    }
+                    break;
+                case 'search':
+                    foreach (array_diff_key($card['words'], $state['matches'] ?? []) as $word) {
+                        yield ['action' => 'connect', 'start' => $word['path'][0], 'end' => end($word['path'])];
+                    }
+                    break;
+                case 'hunt':
+                case 'differences':
+                    foreach (array_diff($card['targets'], $state['matches'] ?? []) as $cell) {
+                        yield ['action' => 'pick', 'cell' => $cell];
+                    }
+                    break;
+                case 'guess':
+                    foreach (array_diff(array_unique(mb_str_split($card['word'])), $card['visible'], $state['letters'] ?? []) as $letter) {
+                        yield ['action' => 'letter', 'letter' => $letter];
+                    }
+                    break;
+                case 'sequence':
+                    if (($card['observe'] ?? false) && !($state['observed'] ?? false)) {
+                        yield ['action' => 'observe'];
+                    }
+                    $available = $card['tiles'];
+                    foreach ($state['matches'] ?? [] as $cell) {
+                        yield ['action' => 'undo'];
+                    }
+                    foreach ($card['goal'] as $value) {
+                        $cell = array_search($value, $available, true);
+                        yield ['action' => 'pick', 'cell' => $cell];
+                        if ($card['consume'] ?? false) {
+                            unset($available[$cell]);
+                        }
+                    }
+                    yield ['action' => 'check'];
+                    break;
+                case 'text':
+                    if (($card['observe'] ?? false) && !($state['observed'] ?? false)) {
+                        yield ['action' => 'observe'];
+                    }
+                    yield ['action' => 'write', 'text' => $card['answers'][0]];
+                    break;
+            }
+        }
+        yield ['action' => 'next'];
     }
 
     private function request(User $user, array $data): Request

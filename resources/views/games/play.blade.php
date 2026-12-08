@@ -361,7 +361,7 @@
                     <h2>Puedes volver a intentarlo</h2>
                 @endif
                 <p class="gp-result-stats">{{ $result->correct_answers }} aciertos · {{ $result->errors }} errores · {{ $result->hints_used }} ayudas</p>
-                <p class="gp-result-hint">Para completar este nivel se requiere al menos {{ $passing }} % de respuestas correctas. Las pistas y el tiempo no limitan el avance.</p>
+                <p class="gp-result-hint">Para completar este nivel se requiere resolver al menos {{ $passing }} % de los desafíos. Las pistas y el tiempo no limitan el avance.</p>
                 <div class="gp-result-actions">
                     @if ($nextLevel)
                         <form method="POST" action="{{ route('student.games.start', $profile) }}">
@@ -384,7 +384,7 @@
             </div>
         </div>
 
-    @elseif ($card)
+    @elseif ($round || $card)
 
         @php $total = count($run->cards); $step = $run->step; @endphp
 
@@ -414,7 +414,7 @@
 
         <div class="gp-progress">
             <div class="gp-progress-label">
-                <span>Pregunta {{ $step + 1 }} de {{ $total }}</span>
+                <span data-game-progress>{{ $round ? 'Desafío' : 'Pregunta' }} {{ $step + 1 }} de {{ $total }}</span>
                 <span>{{ $mode }}</span>
             </div>
             <div class="gp-progress-track">
@@ -422,6 +422,9 @@
             </div>
         </div>
 
+        @if ($round)
+            @include('games.interactive')
+        @else
         <div class="gp-card">
             <div class="gp-card-body">
                 @if ($card['preview'] && !$run->ready)
@@ -503,6 +506,7 @@
                 @endif
             </div>
         </div>
+        @endif
 
     @endif
 

@@ -1,0 +1,227 @@
+[
+  {
+    "id": "guardian",
+    "variant": "full",
+    "path": "assets/lumina/avatars/heroes/guardian.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Guardián",
+    "status": "ready"
+  },
+  {
+    "id": "guardian",
+    "variant": "thumb",
+    "path": "assets/lumina/avatars/heroes/guardian-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Guardián miniatura",
+    "status": "ready"
+  },
+  {
+    "id": "explorer",
+    "variant": "full",
+    "path": "assets/lumina/avatars/animals/explorer.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Explorador",
+    "status": "ready"
+  },
+  {
+    "id": "explorer",
+    "variant": "thumb",
+    "path": "assets/lumina/avatars/animals/explorer-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Explorador miniatura",
+    "status": "ready"
+  },
+  {
+    "id": "skater",
+    "variant": "full",
+    "path": "assets/lumina/avatars/heroes/skater.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Patinador",
+    "status": "ready"
+  },
+  {
+    "id": "skater",
+    "variant": "thumb",
+    "path": "assets/lumina/avatars/heroes/skater-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Patinador miniatura",
+    "status": "ready"
+  },
+  {
+    "id": "musician",
+    "variant": "full",
+    "path": "assets/lumina/avatars/heroes/musician.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Música",
+    "status": "ready"
+  },
+  {
+    "id": "musician",
+    "variant": "thumb",
+    "path": "assets/lumina/avatars/heroes/musician-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Música miniatura",
+    "status": "ready"
+  },
+  {
+    "id": "cat",
+    "variant": "full",
+    "path": "assets/lumina/playground/animals/cat.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Gato",
+    "status": "ready"
+  },
+  {
+    "id": "rabbit",
+    "variant": "full",
+    "path": "assets/lumina/playground/animals/rabbit.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Conejo",
+    "status": "ready"
+  },
+  {
+    "id": "bear",
+    "variant": "full",
+    "path": "assets/lumina/playground/animals/bear.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Oso",
+    "status": "ready"
+  },
+  {
+    "id": "ball-red",
+    "variant": "full",
+    "path": "assets/lumina/playground/balls/ball-red.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Balón rojo ovalado",
+    "status": "ready"
+  },
+  {
+    "id": "ball-blue",
+    "variant": "full",
+    "path": "assets/lumina/playground/balls/ball-blue.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Balón azul",
+    "status": "ready"
+  },
+  {
+    "id": "ball-yellow",
+    "variant": "full",
+    "path": "assets/lumina/playground/balls/ball-yellow.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Balón amarillo y azul",
+    "status": "ready"
+  },
+  {
+    "id": "planet-green",
+    "variant": "full",
+    "path": "assets/lumina/playground/planets/planet-green.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Planeta verde con anillos",
+    "status": "ready"
+  },
+  {
+    "id": "planet-purple",
+    "variant": "full",
+    "path": "assets/lumina/playground/planets/planet-purple.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Planeta morado",
+    "status": "ready"
+  },
+  {
+    "id": "planet-orange",
+    "variant": "full",
+    "path": "assets/lumina/playground/planets/planet-orange.webp",
+    "width": 128,
+    "height": 128,
+    "description": "Planeta naranja",
+    "status": "ready"
+  },
+  {
+    "id": "explorador",
+    "variant": "full",
+    "path": "assets/lumina/rewards/explorador.webp",
+    "width": 256,
+    "height": 256,
+    "description": "Insignia de explorador",
+    "status": "ready"
+  },
+  {
+    "id": "distintivo",
+    "variant": "full",
+    "path": "assets/lumina/rewards/distintivo.webp",
+    "width": 256,
+    "height": 256,
+    "description": "Distintivo de honor",
+    "status": "ready"
+  },
+  {
+    "id": "marco-dorado",
+    "variant": "full",
+    "path": "assets/lumina/rewards/marco-dorado.webp",
+    "width": 256,
+    "height": 256,
+    "description": "Marco dorado",
+    "status": "ready"
+  },
+  {
+    "id": "bosque",
+    "variant": "full",
+    "path": "assets/lumina/rewards/bosque.webp",
+    "width": 1280,
+    "height": 720,
+    "description": "Bosque",
+    "status": "ready"
+  },
+  {
+    "id": "cielo",
+    "variant": "full",
+    "path": "assets/lumina/rewards/cielo.webp",
+    "width": 1280,
+    "height": 720,
+    "description": "Cielo estrellado",
+    "status": "ready"
+  },
+  {
+    "id": "world-attention",
+    "variant": "full",
+    "path": "assets/lumina/worlds/world-attention.webp",
+    "width": 800,
+    "height": 500,
+    "description": "Jardín de la Atención",
+    "status": "ready"
+  },
+  {
+    "id": "world-memory",
+    "variant": "full",
+    "path": "assets/lumina/worlds/world-memory.webp",
+    "width": 800,
+    "height": 500,
+    "description": "Torre de los Recuerdos",
+    "status": "ready"
+  },
+  {
+    "id": "world-reading",
+    "variant": "full",
+    "path": "assets/lumina/worlds/world-reading.webp",
+    "width": 800,
+    "height": 500,
+    "description": "Bosque de las Palabras",
+    "status": "ready"
+  }
+]

@@ -1,5 +1,15 @@
 # Traspaso de frontend para Lúmina
 
+## Motor interactivo V5.6
+
+El tablero activo se monta en `games/interactive.blade.php` y `resources/js/interactive-games.js`. Conserva las imágenes y el mapa de Fase 7. Mantén `data-interactive-game`, `data-game-board`, `data-game-status`, la etiqueta del control de pausa, las marcas visibles y los controles nativos de teclado.
+
+`POST student.games.step` usa CSRF y un cuerpo JSON con `step`, `turn`, `action` y, según la acción, `cell`, `start`/`end`, `letter` o `text`. La proyección `round` contiene solo los estímulos, pistas solicitadas y avances visibles. La respuesta de cierre puede traer `redirect`. Un turno obsoleto recibe 409. Los intentos 1 y 2 conservan los formularios y los resultados históricos. No incluyas las soluciones ni la instantánea privada del intento en el marcado.
+
+La reanudación conserva la ventana de 24 horas del motor. El tiempo total incluye pausas y se muestra solo si se abre el cronómetro. Las pausas, las pistas y la duración quedan fuera de la aprobación.
+
+**Recursos pendientes para Diferencias.** Las escenas funcionales reutilizan el fondo `world-attention` y superponen objetos seleccionables. Para sustituirlas, prepara tres pares originales de escenas A/B en WebP con encuadre idéntico, proporción 8:5 y al menos 1200 × 750 px. Cada par necesita 2, 3 o 4 cambios localizados, respectivamente. Entrega para cada cambio el polígono normalizado en ambas imágenes, un nombre accesible del objeto y una descripción de lo que cambió. Registra los recursos en el manifiesto. Los polígonos de soluciones deben quedar en la configuración de servidor. Una ilusión de contraste o color por sí sola requiere una alternativa perceptible.
+
 Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderizado en servidor, Vite y JavaScript sin framework para las interacciones existentes. `routes/web.php` define las rutas de aplicación y Fortify aporta las de autenticación. Los controladores y servicios validan permisos, estado y datos. El rediseño de fase 7 puede modificar HTML, estilos, navegación visual y animación. Modelos, migraciones, controladores, middleware, formularios, permisos y contratos de datos requieren autorización para cambios funcionales.
 
 **Base de trabajo.** `feat/lumina-frontend` conserva los rediseños de Claude, incluidos los recursos de `d2f66d2`. PostgreSQL de desarrollo y la demo SQLite tienen 32 migraciones. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).

@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, randomInt } from 'node:crypto';
-import { closeSync, mkdtempSync, openSync } from 'node:fs';
+import { closeSync, mkdtempSync, openSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -9,7 +9,7 @@ const root = mkdtempSync(join(tmpdir(), 'lumina-browser-qa-'));
 const db = join(root, 'smoke.sqlite');
 closeSync(openSync(db, 'wx'));
 const web = randomInt(48000, 51000);
-const devtools = randomInt(51000, 54000);
+const chromeProfile = join(root, 'chrome');
 const url = `http://127.0.0.1:${web}`;
 const password = randomBytes(16).toString('hex');
 const recovery = randomBytes(12).toString('hex');
@@ -49,8 +49,8 @@ const server = spawn('php', ['-S', `127.0.0.1:${web}`, resolve('vendor/laravel/f
     { cwd: resolve('public'), env, windowsHide: true, stdio: 'ignore' });
 const chrome = process.env.LUMINA_CHROME_BINARY ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const browser = spawn(chrome, ['--headless=new', '--disable-gpu', '--no-first-run',
-    '--disable-background-networking', '--window-size=360,800', `--user-data-dir=${join(root, 'chrome')}`,
-    `--remote-debugging-port=${devtools}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+    '--disable-background-networking', '--window-size=360,800', '--user-data-dir=' + chromeProfile,
+    '--remote-debugging-port=0', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
 
 async function until(probe, label, attempts = 60) {
     for (let i = 0; i < attempts; i++) {
@@ -63,6 +63,8 @@ async function until(probe, label, attempts = 60) {
 let socket;
 try {
     await until(async () => (await fetch(`${url}/login`)).ok, 'Servidor de demostración no disponible.');
+    const devtools = await until(() => Number(readFileSync(join(chromeProfile, 'DevToolsActivePort'), 'utf8').split('\n')[0]),
+        'Chrome no abrió su puerto de depuración.');
     const target = await until(async () => (await (await fetch(`http://127.0.0.1:${devtools}/json/list`)).json()).find(item => item.type === 'page'),
         'Chrome sin objetivo de depuración.');
     socket = new WebSocket(target.webSocketDebuggerUrl);
@@ -113,37 +115,92 @@ try {
     await evaluate('document.querySelector("a[href$=juegos]").click()');
     await until(() => evaluate('document.querySelectorAll("[data-level]").length === 300'), 'El catálogo no mostró los 300 niveles.');
     if (!await evaluate(`document.querySelector('.gm-back')?.pathname === '/modo-supervisado'`)) throw new Error('Volver desde supervisión apunta fuera del modo.');
-    await evaluate('document.querySelector("form[action$=juegos]").requestSubmit()');
-    for (let level = 1; level <= 3; level++) {
-        await until(() => evaluate(`document.querySelector('.gp-title, h1')?.textContent.trim().endsWith('Nivel ${level}') && !!document.querySelector('input[name=choice]')`), 'No se abrió el nivel disponible.');
-        for (let step = 0; step < 4; step++) {
-            await until(() => evaluate(`document.querySelector('input[name=step]')?.value === '${step}'`), 'El servidor no avanzó la partida.');
-            await evaluate(`(() => {
-                const target = document.querySelector('legend').textContent.trim().replace(/^Selecciona el objeto /, '').replace(/\.$/, '');
-                const choice = [...document.querySelectorAll('input[name=choice]')].find(input => input.closest('label').textContent.trim() === target);
-                if (!choice) return false;
-                choice.click(); document.querySelector('button[value=answer]').click(); return true;
-            })()`);
-        }
-        await until(() => evaluate('document.body.innerText.includes("Nivel completado")'), 'No se registró un nivel completo.');
-        if (level < 3) await evaluate(`document.querySelector('input[name=level][value="${level + 1}"]').form.requestSubmit()`);
+    async function startRound(game, selector) {
+        await until(() => evaluate('!!document.querySelector(' + JSON.stringify('#' + game + ' form') + ')'), 'No apareció el juego ' + game);
+        await evaluate('document.querySelector(' + JSON.stringify('#' + game + ' form') + ').requestSubmit()');
+        await until(() => evaluate('!!document.querySelector(' + JSON.stringify(selector) + ')'), 'No se abrió el tablero de ' + game);
     }
-    await evaluate('document.querySelector("a[href$=juegos]").click()');
-    await until(() => evaluate('document.querySelector("#attention-dogs [data-level=\\"3\\"][data-level-state=Completado]") !== null'), 'El mapa no reflejó el progreso.');
-    await evaluate('document.querySelector("#word-search form").requestSubmit()');
-    await until(() => evaluate('!!document.querySelector(".gp-card table caption")'), 'La sopa no mostró el tablero.');
-    await evaluate('document.querySelector(".gp-back").click()');
-    await until(() => evaluate('!!document.querySelector("#spot-differences form")'), 'No apareció la partida de diferencias.');
-    await evaluate('document.querySelector("#spot-differences form").requestSubmit()');
-    await until(() => evaluate('document.querySelectorAll(".gp-card table caption").length === 2'), 'La actividad debe mostrar dos tableros.');
+    async function returnToMap() {
+        await evaluate('document.querySelector(".gp-back").click()');
+        await until(() => evaluate('document.querySelectorAll("[data-level]").length === 300'), 'No se volvi? al mapa.');
+    }
+    await startRound('attention-dogs', '.gi-field');
+    for (let level = 1; level <= 3; level++) {
+        for (let step = 0; step < 4; step++) {
+            await until(() => evaluate('document.querySelector("[data-game-progress]")?.textContent.trim().endsWith("' + (step + 1) + ' de 4")'), 'El servidor no avanzó el desafío.');
+            while (!await evaluate('!!document.querySelector(\'[data-game-key="next"]\')')) {
+                const moved = await evaluate('(() => { const clue = document.querySelector(".gi p [role=img]")?.getAttribute("aria-label"); const target = [...document.querySelectorAll(".gi-field button:not(:disabled)")].find(button => button.getAttribute("aria-label").startsWith(clue + " en")); if (!target) return false; target.click(); return true; })()');
+                if (!moved) throw new Error('No se encontró el estímulo visible.');
+                await until(() => evaluate('!document.querySelector("[data-game-board]").hasAttribute("aria-busy")'), 'No respondió la acción de atención.');
+            }
+            await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
+        }
+        await until(() => evaluate('document.body.innerText.includes("Nivel completado")'), 'No se registr? un nivel completo.');
+        if (level < 3) {
+            await evaluate('document.querySelector(\'input[name="level"][value="' + (level + 1) + '"]\').form.requestSubmit()');
+            await until(() => evaluate('!!document.querySelector(".gi-field")'), 'No abrió el siguiente nivel.');
+        }
+    }
+    await returnToMap();
+    await until(() => evaluate('!!document.querySelector(\'#attention-dogs [data-level="3"][data-level-state="Completado"]\')'), 'El mapa no reflej? el progreso.');
+    await startRound('memory-pairs', '.gi-field--memory button');
+    await evaluate('document.querySelector(".gi-field--memory button").click()');
+    await until(() => evaluate('document.querySelector(".gi-field--memory button").dataset.pending === "true"'), 'La tarjeta no se volteó.');
+    await cdp('Page.reload');
+    await until(() => evaluate('document.querySelector(".gi-field--memory button")?.dataset.pending === "true"'), 'No se conservó la tarjeta volteada al recargar.');
+    await returnToMap();
+    await startRound('word-search', '.gi-field--search button');
+    async function remainingWord() {
+        const pair = await evaluate('(() => { const grid = document.querySelector(".gi-field--search"); const cells = [...grid.children]; const n = Math.sqrt(cells.length); const word = [...document.querySelectorAll(".gi ul li")].find(item => !item.textContent.startsWith("Encontrada"))?.textContent; if (!word) return null; for (let row = 0; row < n; row++) {const line = cells.slice(row*n, (row+1)*n).map(cell => cell.textContent).join(""); const at = line.indexOf(word); if (at >= 0) return [row*n+at,row*n+at+[...word].length-1];} return null; })()');
+        if (!pair) throw new Error('No se encontró una palabra horizontal del primer nivel.');
+        return pair;
+    }
+    async function positions(pair) {
+        return evaluate('(() => { const grid = document.querySelector(".gi-field--search"); grid.scrollIntoView({block:"center"}); return ' + JSON.stringify(pair) + '.map(index => { const r = grid.children[index].getBoundingClientRect(); return { x:r.x+r.width/2,y:r.y+r.height/2 }; }); })()');
+    }
+    const points = await positions(await remainingWord());
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...points[0] });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', button: 'left', buttons: 1, ...points[1] });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...points[1] });
+    await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\') && document.querySelector(".gi ul").innerText.includes("Encontrada")'), 'Arrastrar no marcó la palabra.');
+    await cdp('Page.reload');
+    await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El tablero no mantuvo la palabra al recargar.');
+    const words = await evaluate('document.querySelectorAll(".gi ul li").length');
+    for (let count = 2; count <= words; count++) {
+        for (const index of await remainingWord()) {
+            await evaluate('document.querySelectorAll(".gi-field--search button")[' + index + '].focus()');
+            await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+            await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+        }
+        await until(() => evaluate('[...document.querySelectorAll(".gi ul li")].filter(item => item.textContent.startsWith("Encontrada")).length === ' + count), 'El teclado no marcó la palabra.');
+    }
+    await until(() => evaluate('!!document.querySelector(\'[data-game-key="next"]\')'), 'El teclado no completó el tablero.');
+    await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
+    await until(() => evaluate('document.querySelector("[data-game-progress]")?.textContent.endsWith("2 de 2")'), 'No se abrió el siguiente tablero.');
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    const touch = await positions(await remainingWord());
+    await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touch[0]] });
+    await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [touch[1]] });
+    await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El arrastre táctil no marcó la palabra.');
+    await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await returnToMap();
+    await startRound('spot-differences', '.gi-scene button');
+    await until(() => evaluate('document.querySelectorAll(".gi-scene").length === 2'), 'Diferencias debe mostrar dos escenas.');
+    await evaluate('(() => { const groups = [...document.querySelectorAll(".gi-scene")].map(scene => [...scene.querySelectorAll("button")]); const changed = groups[0].findIndex((b,i) => b.getAttribute("aria-label") !== groups[1][i].getAttribute("aria-label")); groups[1][changed].click(); })()');
+    await until(() => evaluate('document.querySelectorAll(\'.gi-scene [data-mark="true"]\').length === 2'), 'La diferencia no quedó marcada en ambas escenas.');
     await evaluate('document.querySelector("[data-game-stopwatch] summary").click()');
     await until(() => evaluate('!!document.querySelector("[data-game-time]").textContent'), 'No arrancó el cronómetro opcional.');
-    await evaluate('document.querySelector(".gp-back").click()');
-    await until(() => evaluate('!!document.querySelector("#word-guess form")'), 'No apareció el ahorcado educativo.');
-    await evaluate('document.querySelector("#word-guess form").requestSubmit()');
-    await until(() => evaluate('!!document.querySelector("#game-letter")'), 'No se mostró la entrada de letras.');
-    await evaluate('const letter = document.querySelector("#game-letter"); letter.value = "Q"; letter.form.requestSubmit(letter.form.querySelector("button[value=answer]"))');
-    await until(() => evaluate('document.body.innerText.includes("Letras probadas: Q")'), 'No se persistió la letra probada.');
+    await evaluate('document.querySelector("[data-game-pause]").click()');
+    await until(() => evaluate('document.querySelector("[data-game-board]").hidden && !document.querySelector("[data-game-stopwatch]").open'), 'La pausa no ocult? el desaf?o.');
+    await returnToMap();
+    await startRound('word-guess', '.gi-keys button');
+    await evaluate('document.querySelector(\'[data-game-key="key-Q"]\').click()');
+    await until(() => evaluate('document.querySelector(\'[data-game-key="key-Q"]\')?.disabled'), 'No se persistió la letra probada.');
+    await returnToMap();
+    await startRound('reading-story', '.gi-tiles button');
+    await evaluate('document.querySelector(".gi-tiles button").click()');
+    await until(() => evaluate('document.querySelectorAll("[data-game-board] ol li").length === 1'), 'No se conservó la pieza de lectura elegida.');
     await cdp('Page.navigate', { url: `${url}/modo-supervisado` });
     await until(() => evaluate('!!document.querySelector(\'input[name="student_avatar"]\')'), 'No se mostraron preferencias.');
     await evaluate('const robot = document.querySelector(\'input[name="student_avatar"][value="robot"]\'); robot.checked = true; robot.form.requestSubmit()');
@@ -154,7 +211,7 @@ try {
     await evaluate('document.querySelector("a[href$=\\"/modo-supervisado/salida\\"]").click()');
     await until(() => evaluate('!!document.querySelector("#tutor-password")'), 'No se mostró la salida supervisada.');
     await evaluate('const exit = document.querySelector("#tutor-password"); exit.value = "incorrecta-ficticia"; exit.form.requestSubmit()');
-    await until(() => evaluate('!!document.querySelector("#leave-error") && location.pathname === "/modo-supervisado/salida"'), 'Una contraseña incorrecta no debe sacar de supervisión.');
+    await until(() => evaluate('!!document.querySelector("#tutor-password[aria-invalid=true]") && location.pathname === "/modo-supervisado/salida"'), 'Una contraseña incorrecta no debe sacar de supervisión.');
     await evaluate(`document.querySelector('#tutor-password').value=${JSON.stringify(password)}; document.querySelector('#tutor-password').form.requestSubmit();`);
     await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'No se volvió al panel familiar.');
     await evaluate('document.querySelector("a[href$=ayuda]").click()');
@@ -212,7 +269,7 @@ try {
     await until(() => evaluate(`!!document.querySelector('a[href$="/editor"]')`), 'El cuestionario no condujo al editor visual.');
     await evaluate(`document.querySelector('a[href$="/editor"]').click()`);
     await until(() => evaluate('!!document.querySelector("#questionnaire-builder")'), 'No se abrió el editor visual.');
-    console.log(`Chrome 360 px: acceso supervisado y salida protegida, seis mapas, tableros, avatar, chat tutor-profesional y aviso, Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}), MFA, plantillas y editor comprobados.`);
+    console.log(`Chrome 360 px: seis juegos, ratón, teclado y tacto en Sopa, progreso persistente, pausa, supervisión, chat privado, Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}), MFA, plantillas y editor comprobados.`);
 } finally {
     socket?.close();
     browser.kill();

@@ -1,5 +1,15 @@
 # Estado de Lúmina — 08/12/2026
 
+## V5.6 · Motor interactivo
+
+- Cambios locales sobre `feat/lumina-frontend` y `003d7d7` de Claude Fase 7. Las partidas nuevas usan versión 3 en las columnas y el JSON existentes. Las partidas de versiones 1 y 2 conservan pantalla, reglas y resultados anteriores. Los intentos abiertos continúan en su versión.
+- Memoria voltea cartas y conserva parejas. Sopa de letras marca varias palabras por tablero. Diferencias presenta dos escenas comparables y permite pulsar directamente en ambas. Ahorcado revela letras con un teclado. Atención usa búsqueda y secuencias. Comprensión lectora incorpora vocabulario, reconstrucción de relatos y respuestas breves.
+- `InteractiveGameBoards` arma las 900 configuraciones y `InteractiveGames` valida cada acción, conserva el estado y publica solo la información visible. La revisión asignada y el porcentaje de aprobación siguen sujetos a la configuración congelada al iniciar.
+- La pausa conserva la partida y el cronómetro se activa voluntariamente. El resultado registra duración total, desafíos resueltos, errores y pistas. El tiempo y la pausa no deciden aprobación ni puntos. Se reutiliza la llave del premio por nivel y perfil.
+- El esquema permanece en 32 migraciones. Las dos escenas de Diferencias se componen sobre el mundo ilustrado existente. Quedan pendientes los pares de escenas ilustradas a medida, la revisión pedagógica y la validación manual con tecnologías de asistencia. [Traspaso](CLAUDE_FRONTEND_HANDOFF.md) · [Demo](DEMO_Y_QA_FINAL.md).
+- Regresión en SQLite aislado con 286 pruebas PHP y 3 447 aserciones. Las 900 configuraciones se resolvieron con la lógica del servidor. Las 18 combinaciones de juego y etapa pasaron por HTTP. También pasaron 33 pruebas JavaScript y la compilación de 77 módulos de Vite.
+- Chrome a 360 px comprobó los seis juegos, el ratón, teclado y tacto de Sopa de letras, marcas persistentes tras recargar, la pausa, la salida supervisada con contraseña, la mensajería y la alternativa local de Foxy. El recorrido usó cuentas y datos ficticios.
+
 ## V5.5 · Consolidación
 
 - Activada exclusivamente `2026_12_08_100001_add_learning_rewards_and_messaging` en PostgreSQL de desarrollo, lote 19. Total de 32 migraciones. Respaldo protegido `activacion-v54-20261208-150358-60579da1` bajo `%LOCALAPPDATA%/LuminaBackups`. Se cotejaron huellas, 29 tablas previas, 23 secuencias, columnas, restricciones, índices, permisos existentes y 15 archivos privados. El volcado y el ZIP se restauraron en un clúster y un directorio aislados antes de la activación. Las cuatro tablas nuevas quedaron vacías. Se mantuvieron consentimientos, avisos y resultados previos.

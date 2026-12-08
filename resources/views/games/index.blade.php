@@ -526,7 +526,7 @@
                     @endphp
                     <li data-level="{{ $level }}" data-level-state="{{ $status }}" class="{{ $stateClass }}">
                         <span>Nivel {{ $level }} · {{ $status }}</span>
-                        <small>{{ \App\Services\EducationalLevels::mode($code, $level) }}</small>
+                        <small>{{ \App\Services\InteractiveGameBoards::mode($code, $level) }}</small>
                         @if ($run = $openRuns[$code][$level] ?? null)
                             <a class="level-btn" href="{{ route('student.games.show', [$profile, $run]) }}">Continuar nivel {{ $level }}</a>
                         @elseif ($playable && ($done || $level === $available))

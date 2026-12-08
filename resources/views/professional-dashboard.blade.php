@@ -267,11 +267,75 @@
         }
         @media (max-width: 640px) {
             .nav-links { display: none; }
+            .ham-btn { display: flex; }
             .welcome-banner { padding: 24px; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
         }
+
+        /* ─── THEME TOGGLE ─── */
+        .btn-theme {
+            width: 38px; height: 38px; padding: 0;
+            background: none; border: 1px solid var(--border); border-radius: 9px;
+            color: var(--ink); cursor: pointer; font-size: 1.1rem; line-height: 1;
+            font-family: inherit; transition: all .18s var(--ease); flex-shrink: 0;
+        }
+        .btn-theme:hover { background: var(--pine-light); border-color: var(--pine); }
+
+        /* ─── HAMBURGER ─── */
+        .ham-btn {
+            display: none; width: 38px; height: 38px; padding: 7px;
+            background: none; border: 1px solid var(--border); border-radius: 9px;
+            color: var(--ink); cursor: pointer; flex-direction: column;
+            justify-content: center; gap: 4px; transition: all .18s var(--ease); flex-shrink: 0;
+        }
+        .ham-btn:hover { background: var(--pine-light); border-color: var(--pine); }
+        .ham-btn span { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; transition: all .2s var(--ease); }
+        .ham-btn[aria-expanded=true] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+        .ham-btn[aria-expanded=true] span:nth-child(2) { opacity: 0; }
+        .ham-btn[aria-expanded=true] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+        .nav-mobile {
+            background: white; border-bottom: 1px solid var(--border-soft);
+            padding: 12px 16px; display: flex; flex-direction: column; gap: 4px;
+        }
+        .nav-mobile[hidden] { display: none !important; }
+        .nav-mobile .nav-link { padding: 10px 14px; font-size: .95rem; }
+
+        /* ─── SUB-NAV STRIP ─── */
+        .sub-nav {
+            display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px;
+            padding: 10px 14px; border-radius: 13px;
+            background: white; border: 1px solid var(--border-soft);
+            box-shadow: var(--shadow-sm);
+        }
+        .sub-nav .nav-link { font-size: .88rem; }
+
+        /* ─── DARK MODE ─── */
+        [data-color-mode=dark] {
+            color-scheme: dark;
+            --bg: #172522; --ink: #f7f6f0; --muted: #9cb0a8;
+            --border: #2e4740; --border-soft: #264038; --white: #1d3330;
+        }
+        [data-color-mode=dark] .topbar {
+            background: rgba(23,37,34,.96); border-color: rgba(46,71,64,.9);
+        }
+        [data-color-mode=dark] :is(.card, .q-cta, .sub-nav) {
+            background: #1d3330; border-color: #2e4740;
+        }
+        [data-color-mode=dark] .cp-card { background: #172522; border-color: #2e4740; }
+        [data-color-mode=dark] .welcome-banner {
+            background: linear-gradient(135deg, #0f1d1a 0%, #172522 100%);
+        }
+        [data-color-mode=dark] .nav-mobile { background: #1d3330; border-color: #2e4740; }
+        [data-color-mode=dark] .btn-nav-out { background: #1d3330; border-color: #2e4740; }
+        [data-color-mode=dark] .privacy-note { background: #1a3028; }
+        [data-color-mode=dark] .info-dl div { border-color: #2e4740; }
+        [data-color-mode=dark] .empty-state { border-color: #2e4740; }
+        [data-color-mode=dark] .pending-note { background: #2a2010; }
+        [data-color-mode=dark] .act-bar-track { background: #2e4740; }
+        [data-color-mode=dark] .alert-success { background: #1a3028; border-color: #2e5c48; color: #7ecbab; }
     </style>
 </head>
 
@@ -299,6 +363,11 @@
         </div>
 
         <div class="nav-actions">
+            <button type="button" id="pd-theme-btn" class="btn-theme" aria-label="Cambiar tema de color">◑</button>
+            <button type="button" class="ham-btn" id="pd-ham-btn"
+                    aria-expanded="false" aria-controls="pd-nav-mobile" aria-label="Menú">
+                <span></span><span></span><span></span>
+            </button>
             <a class="btn-nav-out" href="{{ route('account.security') }}">Seguridad</a>
             <form class="logout-form" method="POST" action="{{ route('logout') }}">
                 @csrf
@@ -307,10 +376,20 @@
         </div>
     </nav>
 </header>
+<div class="nav-mobile" id="pd-nav-mobile" role="navigation" aria-label="Menú profesional" hidden>
+    <a class="nav-link nav-link--active" href="{{ route('professional.dashboard') }}">Panel</a>
+    <a class="nav-link" href="{{ route('professional.questionnaires.index') }}">Cuestionarios</a>
+    <a class="nav-link" href="{{ route('professional.profile.edit') }}">Mi perfil</a>
+    @if ($consentsAvailable)
+        <a class="nav-link" href="{{ route('professional.invitations') }}">Solicitudes</a>
+    @endif
+    <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
+    <a class="nav-link" href="{{ route('account.security') }}">Seguridad</a>
+</div>
 
 <main class="container">
     @include('partials.consent-guard')
-    <nav aria-label="Recursos profesionales">
+    <nav class="sub-nav" aria-label="Recursos profesionales">
         @include('partials.inbox-link')
         @if ($professional->verified && \App\Models\ProfessionalTemplate::available())
             <a class="nav-link" href="{{ route('professional.templates.index') }}">Plantillas</a>
@@ -465,5 +544,40 @@
     </aside>
 </main>
     @include('partials.foxy-widget')
+<script>
+(function () {
+    var MODES = ['system', 'day', 'night'];
+    var ICONS = { system: '◑', day: '☀', night: '☾' };
+    var KEY = 'lumina.colorMode';
+    var themeBtn = document.getElementById('pd-theme-btn');
+    var htmlEl = document.documentElement;
+    function applyMode(mode) {
+        if (mode === 'day') htmlEl.dataset.colorMode = 'light';
+        else if (mode === 'night') htmlEl.dataset.colorMode = 'dark';
+        else delete htmlEl.dataset.colorMode;
+        if (themeBtn) themeBtn.textContent = ICONS[mode] || '◑';
+        localStorage.setItem(KEY, mode);
+    }
+    var saved = localStorage.getItem(KEY) || 'system';
+    applyMode(saved);
+    if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+            var current = localStorage.getItem(KEY) || 'system';
+            var next = MODES[(MODES.indexOf(current) + 1) % MODES.length];
+            applyMode(next);
+        });
+    }
+    var hamBtn = document.getElementById('pd-ham-btn');
+    var mobileNav = document.getElementById('pd-nav-mobile');
+    if (hamBtn && mobileNav) {
+        hamBtn.addEventListener('click', function () {
+            var expanded = hamBtn.getAttribute('aria-expanded') === 'true';
+            hamBtn.setAttribute('aria-expanded', String(!expanded));
+            if (expanded) mobileNav.setAttribute('hidden', '');
+            else mobileNav.removeAttribute('hidden');
+        });
+    }
+})();
+</script>
 </body>
 </html>
