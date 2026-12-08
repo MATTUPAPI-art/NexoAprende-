@@ -12,6 +12,17 @@ export function lineBetween(size, start, end) {
     return Array.from({ length: Math.max(Math.abs(row), Math.abs(col)) + 1 }, (_, i) => start + i * jump);
 }
 
+export function scenePoint(clientX, clientY, bounds, width, height) {
+    const scale = Math.min(bounds.width / width, bounds.height / height);
+    if (scale <= 0) return null;
+    const drawnWidth = width * scale;
+    const drawnHeight = height * scale;
+    const x = (clientX - bounds.left - (bounds.width - drawnWidth) / 2) / drawnWidth;
+    const y = (clientY - bounds.top - (bounds.height - drawnHeight) / 2) / drawnHeight;
+
+    return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+}
+
 function element(tag, text, classes) {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -29,6 +40,7 @@ function setup(root) {
     let busy = false;
     let flashing;
     let focusCell = 0;
+    let comparisonOpen = Boolean(round.comparison);
 
     async function move(action, payload = {}) {
         if (busy || board.hidden) return;
@@ -57,8 +69,12 @@ function setup(root) {
             const changedRound = round.step !== result.round.step;
             round = result.round;
             status.textContent = round.notice ?? '';
-            if (changedRound) focusCell = 0;
-            render(changedRound ? 'heading' : active);
+            if (changedRound) {
+                focusCell = 0;
+                comparisonOpen = Boolean(round.comparison);
+            }
+            const focus = action === 'inspect' ? 'comparison-heading' : action === 'identify' && !round.done ? 'candidate-' + payload.cell : active;
+            render(changedRound ? 'heading' : focus);
             clearTimeout(flashing);
             if (round.flash?.length) {
                 flashing = setTimeout(() => {
@@ -257,6 +273,96 @@ function setup(root) {
         return area;
     }
 
+    function illustratedDifferences() {
+        const area = element('div');
+        const progress = element('p', round.foundCount + ' de ' + round.targetCount + ' diferencias encontradas');
+        progress.dataset.differencesProgress = '';
+        area.append(progress);
+        const gallery = element('div', undefined, 'gi-differences-gallery');
+        for (const [scene, url] of Object.entries(round.images)) {
+            const side = scene.toUpperCase();
+            const figure = element('figure');
+            const canvas = element('div', undefined, 'gi-differences-canvas');
+            const image = element('img');
+            image.src = url;
+            image.alt = 'Vista ' + side + ' de ' + round.prompt;
+            image.width = round.width;
+            image.height = round.height;
+            image.draggable = false;
+            image.dataset.differencesScene = scene;
+            if (!round.done) {
+                let pressed = null;
+                image.addEventListener('pointerdown', event => {
+                    if (event.isPrimary && event.button === 0) pressed = event;
+                });
+                image.addEventListener('pointercancel', () => { pressed = null; });
+                image.addEventListener('pointerup', event => {
+                    const start = pressed;
+                    pressed = null;
+                    if (!start || start.pointerId !== event.pointerId
+                        || Math.hypot(start.clientX - event.clientX, start.clientY - event.clientY) > 10) return;
+                    const point = scenePoint(event.clientX, event.clientY, image.getBoundingClientRect(), round.width, round.height);
+                    if (point) move('locate', { scene, ...point });
+                });
+            }
+            const ns = 'http://www.w3.org/2000/svg';
+            const overlay = document.createElementNS(ns, 'svg');
+            overlay.setAttribute('aria-hidden', 'true');
+            overlay.setAttribute('viewBox', '0 0 ' + round.width + ' ' + round.height);
+            for (const mark of round.markers.filter(marker => marker.scenes.includes(scene))) {
+                const circle = document.createElementNS(ns, 'circle');
+                circle.setAttribute('cx', mark.x * round.width);
+                circle.setAttribute('cy', mark.y * round.height);
+                circle.setAttribute('r', '22');
+                circle.dataset.differencesMarker = '';
+                overlay.append(circle);
+            }
+            canvas.append(image, overlay);
+            figure.append(canvas, element('figcaption', 'Escena ' + side));
+            gallery.append(figure);
+        }
+        area.append(gallery);
+        if (!round.done) {
+            area.append(element('p', 'Pulsa en la ilustración o abre la comparación por texto para jugar sin distinguir los colores.'));
+        }
+        const text = element('details', undefined, 'gi-differences-comparison');
+        text.open = comparisonOpen;
+        text.addEventListener('toggle', () => { if (text.isConnected) comparisonOpen = text.open; });
+        text.append(element('summary', 'Comparar por texto'));
+        if (!round.done) {
+            text.append(element('p', 'Abre un objeto y compara sus dos descripciones. Marca solo los que cambiaron.'));
+        }
+        const items = element('ul', undefined, 'gi-tiles');
+        round.candidates.forEach((candidate, index) => {
+            const item = element('li');
+            if (candidate.found || round.done) {
+                item.textContent = candidate.found ? candidate.name + ' · Encontrado' : candidate.name;
+            } else {
+                item.append(button(candidate.name, 'candidate-' + index, () => {
+                    comparisonOpen = true;
+                    move('inspect', { cell: index });
+                }));
+            }
+            items.append(item);
+        });
+        text.append(items);
+        if (round.comparison && !round.done) {
+            const comparison = round.comparison;
+            const heading = element('h3', round.candidates[comparison.index].name);
+            heading.tabIndex = -1;
+            heading.dataset.gameKey = 'comparison-heading';
+            heading.setAttribute('aria-describedby', 'gi-comparison-a gi-comparison-b');
+            const sceneA = element('p', 'Escena A: ' + comparison.a);
+            const sceneB = element('p', 'Escena B: ' + comparison.b);
+            sceneA.id = 'gi-comparison-a';
+            sceneB.id = 'gi-comparison-b';
+            text.append(heading, sceneA, sceneB,
+                button('Marcar como diferencia', 'compare-confirm', () => move('identify', { cell: comparison.index }), 'gp-btn gp-btn-primary'));
+        }
+        area.append(text);
+        return area;
+    }
+
     function guess() {
         const area = element('div');
         area.append(element('p', round.masked.join(' '), 'gi-word'), element('p', 'Pasos de exploración disponibles: ' + round.remaining));
@@ -344,7 +450,8 @@ function setup(root) {
         heading.dataset.gameKey = 'heading';
         board.replaceChildren(heading);
         if (round.passage) board.append(element('blockquote', round.passage));
-        board.append(({ memory, search, differences: targets, hunt: targets, guess, sequence, text: written })[round.type]());
+        board.append(({ memory, search, differences: targets, 'illustrated-differences': illustratedDifferences,
+            hunt: targets, guess, sequence, text: written })[round.type]());
         if (round.hint) board.append(element('p', 'Pista: ' + round.hint));
         if (round.done) {
             board.append(element('p', round.success ? 'Desafío resuelto.' : 'Desafío cerrado.'));

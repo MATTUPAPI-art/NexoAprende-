@@ -1,12 +1,19 @@
 # Lúmina V5 · Matriz funcional y evidencias
 
+| V5.7 · Diferencias | Estado |
+| --- | --- |
+| Ilustraciones por etapa | Bosque, Laboratorio y Ciudad integrados en el primer desafío del nivel 1, con 2, 3 y 4 cambios. Se conservan los tableros de niveles posteriores. |
+| Validación y persistencia | El servidor valida polígonos y bandas. Las pruebas PHP cubren hallazgos, errores, pistas, recarga, desbloqueo y premio único. |
+| Comparación accesible | Chrome comprobó selección, foco, lectura de la comparación y confirmación por teclado en Laboratorio. Queda pendiente la revisión manual con lectores de pantalla. |
+| Publicación y provisión | El manifiesto, las imágenes y el motor son públicos. Las definiciones de polígonos y distractores se provisionan en el servidor. La aplicación usa los tableros compuestos si faltan estos archivos. |
+
 | V5.6 · Motor interactivo | Estado |
 | --- | --- |
 | Memoria y diferencias | Volteo de parejas y selección directa entre dos escenas. Estado parcial guardado. |
 | Sopa de letras | Varias palabras por tablero, selección por arrastre o extremos y curiosidades al encontrar cada palabra. La dificultad habilita vertical y diagonal. |
 | Ahorcado, atención y lectura | Teclado y revelado de palabras, búsqueda visual, secuencias, historias y vocabulario por etapa. |
 | Progresión, puntuación, privacidad e historial | Seis juegos con 50 niveles cada uno. La API valida por perfil, consentimiento, paso y turno. El servidor guarda un resultado por intento y premia una vez cada objetivo. Las versiones históricas siguen disponibles. |
-| Revisión humana y recursos | Pendientes la adecuación pedagógica, el recorrido con lectores de pantalla y los pares ilustrados específicos de Diferencias. La escritura libre se valida contra variantes previstas. |
+| Revisión humana y recursos | Pendientes la adecuación pedagógica y el recorrido con lectores de pantalla. Los pares de Diferencias están integrados en V5.7. La escritura libre se valida contra variantes previstas. |
 
 Base `feat/lumina-frontend`, con el rediseño local de Claude y los recursos incorporados en `d2f66d2`. PostgreSQL de desarrollo y la demo ficticia SQLite tienen 32 migraciones. Las pruebas funcionales usan bases aisladas y perfiles ficticios.
 

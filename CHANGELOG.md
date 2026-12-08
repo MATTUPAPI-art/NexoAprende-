@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## V5.7 · Diferencias ilustradas
+
+- Tres pares WebP por etapa, selección ajustada al tamaño de pantalla y validación privada de polígonos.
+- Comparación por texto con distractores y progreso compartido. Se conservan los niveles y tableros de V5.6.
+- Consolidación previa a validación final con recorrido de cuatro roles, capturas de Chrome y demo ficticia reproducible. El selector permite canjear recompensas asequibles y conserva lo equipado al cambiar solo el tema. Los videos decorativos respetan movimiento reducido durante la reproducción.
+
 ## V5.6 · Motor interactivo de juegos
 
 - Tableros validados en servidor, partida parcial persistente, teclado y tacto, y versión de intento independiente del historial.

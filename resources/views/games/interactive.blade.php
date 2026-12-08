@@ -6,6 +6,18 @@
     .gi h2 { margin: 0 0 1rem; font-size: clamp(1.05rem, 3vw, 1.3rem); font-weight: 700; color: var(--ink); line-height: 1.4; }
     .gi [hidden] { display: none !important; }
 
+    .gi-differences-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .65rem; }
+    .gi-differences-gallery figure { margin: 0; }
+    .gi-differences-gallery figcaption { text-align: center; margin-top: .25rem; }
+    .gi-differences-canvas { position: relative; aspect-ratio: 8 / 5; background: var(--forest); border-radius: .75rem; overflow: hidden; }
+    .gi-differences-canvas img, .gi-differences-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .gi-differences-canvas img { object-fit: contain; cursor: crosshair; touch-action: manipulation; }
+    .gi-differences-canvas svg { pointer-events: none; }
+    .gi-differences-canvas circle { fill: none; stroke: white; stroke-width: 4; paint-order: stroke; filter: drop-shadow(0 0 4px #172522); }
+    .gi-differences-comparison { padding: .65rem; border: 1px solid var(--border); border-radius: .6rem; }
+    .gi-differences-comparison summary { cursor: pointer; font-weight: 700; }
+    .gi-differences-comparison ul { list-style: none; padding: 0; align-items: center; }
+
     /* ─── PAUSE CONTROLS ─── */
     .gi [data-game-pause] { margin-bottom: .75rem; }
     .gi [data-game-paused] { padding: .65rem 1rem; border-radius: .75rem; background: var(--amber-soft); color: var(--ink); font-size: .92rem; border: 1px solid rgba(217,154,69,.35); }

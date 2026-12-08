@@ -1,5 +1,23 @@
 # Estado de Lúmina — 08/12/2026
 
+## V5.7 · Diferencias ilustradas
+
+- Cambios locales sobre Claude Fase 7, `3209c27`. El primer desafío del nivel 1 de Diferencias usa Bosque para 5–8 años, Laboratorio para 9–13 y Ciudad para 14–18, con 2, 3 y 4 cambios. Las otras rondas del nivel y los niveles 2–50 conservan los tableros compuestos de V5.6. Se mantienen las 900 configuraciones y los intentos previos.
+- Las seis ilustraciones WebP de 1200 × 750 están registradas en el manifiesto existente. El servidor recibe coordenadas relativas al lienzo completo, ignora las bandas sin contar un error y valida la selección contra polígonos privados. Un hallazgo solo devuelve las marcas que el usuario ya seleccionó.
+- La comparación por texto permite abrir una descripción A/B por objeto, con distractores intercalados y validación en el servidor. La pantalla inicial contiene nombres de objetos en orden mezclado. Ambas modalidades comparten el progreso y los premios.
+- Verificación en SQLite aislado con 26 pruebas PHP y 1 522 aserciones, incluida la resolución de las 900 configuraciones, pistas, errores, persistencia, desbloqueo y premio único. Se comprobaron las dimensiones de los WebP, la correspondencia de las seis entradas y la cobertura de los píxeles modificados por las regiones suministradas. Queda pendiente una prueba manual con lectores de pantalla.
+- Pasaron 35 pruebas JavaScript y la compilación de Vite. Chrome a 360 px comprobó selección con ratón, tacto emulado, marcas tras recargar y finalización por teclado en Laboratorio. Los tres pares se comprobaron en las pruebas del servidor.
+- Se reutiliza el esquema actual. [Guía de demo](DEMO_Y_QA_FINAL.md) · [Traspaso de frontend](CLAUDE_FRONTEND_HANDOFF.md).
+
+### Consolidación previa a la validación final
+
+- PostgreSQL de desarrollo y SQLite de la demo registran 32 migraciones y cero pendientes. `lumina:demo-v57 --env=demo` prepara las tres escenas sin duplicar intentos al repetir la actualización ni modificar las conversaciones y resultados existentes.
+- Se cotejaron las rutas y dimensiones de los 45 recursos gráficos y los dos MP4, con codificación H.264 y el índice al inicio del archivo. Los videos decorativos dejan de reproducirse al activar movimiento reducido.
+- El canje puede seleccionarse con saldo suficiente. Guardar únicamente el modo de color conserva el equipo. Las capturas de Chrome quedan en `storage/app/qa/lumina-v57/` y se excluyen del repositorio.
+- Se corrigieron el recorte de la navegación de Inicio en pantallas estrechas y el contraste del enlace de vuelta al mapa. La configuración de polígonos y distractores permanece fuera del Git público, con instrucciones de provisión de servidor.
+- Regresión de 289 pruebas PHP con 3 614 aserciones y 35 pruebas JavaScript. Compilación de 77 módulos de Vite. El ensayo de Chrome a 360 px obtuvo una respuesta real de Foxy con Ollama local.
+- Chrome verificó los cuatro roles y los seis juegos a 360, 768 y 1440 px con cuentas ficticias. Comprobó los videos de 1280 × 720 de 8 a 12 segundos, su pausa y el movimiento reducido, el canje, los temas, la mensajería, MFA y el editor de niveles. Se validaron las dimensiones de 42 PNG locales. Quedan la comprobación manual con lectores de pantalla, dispositivos táctiles físicos, revisión pedagógica y proveedores externos.
+
 ## V5.6 · Motor interactivo
 
 - Cambios locales sobre `feat/lumina-frontend` y `003d7d7` de Claude Fase 7. Las partidas nuevas usan versión 3 en las columnas y el JSON existentes. Las partidas de versiones 1 y 2 conservan pantalla, reglas y resultados anteriores. Los intentos abiertos continúan en su versión.

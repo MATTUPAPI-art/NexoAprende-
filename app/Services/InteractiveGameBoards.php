@@ -57,7 +57,8 @@ class InteractiveGameBoards
         return array_map(fn ($index) => match ($game) {
             'memory-pairs' => $this->memory($width, $random),
             'word-search' => $this->search($level, $stageIndex, $width, $random),
-            'spot-differences' => $this->differences($level, $width, $random),
+            'spot-differences' => ($level === 1 && $index === 0 ? IllustratedDifferences::board($stage, $random) : null)
+                ?? $this->differences($level, $width, $random),
             'word-guess' => $this->guess($level, $stageIndex, $index, $random),
             'attention-dogs' => $this->attention($level, $width, $random),
             'reading-story' => $this->reading($level, $stageIndex, $index, $random),

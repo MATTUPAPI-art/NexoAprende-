@@ -1,4 +1,7 @@
 <section class="sp-card sp-card--rewards" id="recompensas" aria-labelledby="student-rewards-title">
+    <style>
+        #recompensas input[name="reward"]:focus-visible + div { outline: 2px solid var(--pine); outline-offset: 2px; }
+    </style>
     <h2 id="student-rewards-title">Puntos y recompensas</h2>
 
     <div class="sr-stats">
@@ -39,19 +42,20 @@
             <label>Recompensas disponibles</label>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.6rem;margin-top:.4rem">
                 <label style="cursor:pointer">
-                    <input type="radio" name="reward" value="" @checked(empty($rewards['equipped']['palette'] ?? '') && empty($rewards['equipped']['badge'] ?? '') && empty($rewards['equipped']['foxy'] ?? '') && empty($rewards['equipped']['frame'] ?? '')) style="position:absolute;opacity:0;width:0;height:0">
+                    <input type="radio" name="reward" value="" checked style="position:absolute;opacity:0;width:0;height:0">
                     <div style="border:2px solid var(--border);border-radius:.75rem;padding:.5rem;text-align:center;font-size:.7rem;color:var(--muted);background:#fafaf8">
-                        <span style="font-size:1.5rem;display:block;margin-bottom:.25rem">×</span>Ninguna
+                        <span style="font-size:1.5rem;display:block;margin-bottom:.25rem">×</span>Solo modo de color
                     </div>
                 </label>
                 @foreach (\App\Services\LearningRewards::REWARDS as $key => [$category, $label, $cost])
                     @php
                         $unlocked = in_array($key, $rewards['unlocks'], true);
                         $equipped = ($rewards['equipped'][$category] ?? null) === $key;
+                        $available = $unlocked || $rewards['balance'] >= $cost;
                         $rewardImg = \App\Services\LuminaAssets::path($key, 'full');
                     @endphp
-                    <label style="cursor:{{ $unlocked ? 'pointer' : 'not-allowed' }};opacity:{{ $unlocked ? '1' : '.5' }}">
-                        <input type="radio" name="reward" value="{{ $key }}" @checked($equipped) @disabled(!$unlocked) style="position:absolute;opacity:0;width:0;height:0">
+                    <label style="cursor:{{ $available ? 'pointer' : 'not-allowed' }};opacity:{{ $available ? '1' : '.5' }}">
+                        <input type="radio" name="reward" value="{{ $key }}" @disabled(!$available) style="position:absolute;opacity:0;width:0;height:0">
                         <div style="border:2px solid {{ $equipped ? 'var(--accent)' : 'var(--border)' }};border-radius:.75rem;padding:.4rem;text-align:center;font-size:.65rem;background:{{ $equipped ? 'var(--accent-soft)' : '#fafaf8' }};transition:border-color .15s">
                             @if ($rewardImg)
                                 <img src="{{ asset($rewardImg) }}" alt="{{ $label }}" width="52" height="52" style="object-fit:contain;display:block;margin:0 auto .25rem;border-radius:.4rem">
@@ -60,9 +64,9 @@
                             @endif
                             <span style="color:var(--ink);font-weight:600;display:block">{{ $label }}</span>
                             @if (!$unlocked)
-                                <span style="color:var(--amber);font-weight:700">{{ $cost }} pts</span>
+                                <span style="color:var(--amber);font-weight:700">{{ $available ? 'Canjear · ' : '' }}{{ $cost }} pts</span>
                             @elseif ($equipped)
-                                <span style="color:var(--pine);font-weight:700">Equipada</span>
+                                <span style="color:var(--pine);font-weight:700">Equipada · quitar</span>
                             @else
                                 <span style="color:var(--muted)">Equipar</span>
                             @endif

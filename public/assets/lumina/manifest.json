@@ -46,5 +46,12 @@
   { "id": "world-reading",  "variant": "full",  "path": "assets/lumina/worlds/world-reading.webp",                  "width": 800,  "height": 500, "description": "Mundo: Bosque de las Palabras",             "status": "ready" },
 
   { "id": "login-bg",       "variant": "video", "path": "assets/lumina/videos/login-classroom.mp4",                 "width": 1280, "height": 720, "description": "Video ambiental login",                     "status": "ready" },
-  { "id": "home-bg",        "variant": "video", "path": "assets/lumina/videos/home-learning.mp4",                   "width": 1280, "height": 720, "description": "Video ambiental landing",                   "status": "ready" }
+  { "id": "home-bg",        "variant": "video", "path": "assets/lumina/videos/home-learning.mp4",                   "width": 1280, "height": 720, "description": "Video ambiental landing",                   "status": "ready" },
+
+  { "id": "differences-forest", "variant": "a", "path": "assets/lumina/games/differences/forest-a.webp", "width": 1200, "height": 750, "description": "Bosque de los exploradores — escena A", "status": "ready" },
+  { "id": "differences-forest", "variant": "b", "path": "assets/lumina/games/differences/forest-b.webp", "width": 1200, "height": 750, "description": "Bosque de los exploradores — escena B", "status": "ready" },
+  { "id": "differences-laboratory", "variant": "a", "path": "assets/lumina/games/differences/laboratory-a.webp", "width": 1200, "height": 750, "description": "Laboratorio de descubrimientos — escena A", "status": "ready" },
+  { "id": "differences-laboratory", "variant": "b", "path": "assets/lumina/games/differences/laboratory-b.webp", "width": 1200, "height": 750, "description": "Laboratorio de descubrimientos — escena B", "status": "ready" },
+  { "id": "differences-city", "variant": "a", "path": "assets/lumina/games/differences/city-a.webp", "width": 1200, "height": 750, "description": "Ciudad del futuro — escena A", "status": "ready" },
+  { "id": "differences-city", "variant": "b", "path": "assets/lumina/games/differences/city-b.webp", "width": 1200, "height": 750, "description": "Ciudad del futuro — escena B", "status": "ready" }
 ]

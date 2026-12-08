@@ -7,6 +7,12 @@ use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
 use Illuminate\Support\Facades\DB;
 
+Artisan::command('lumina:demo-v57', function (\App\Services\UniversityDemoUpgrade $demo): int {
+    $demo->runV57();
+    $this->info('Demo V5.7 lista con las tres escenas ilustradas.');
+    return 0;
+})->purpose('Preparar las partidas ilustradas en el SQLite ficticio');
+
 Artisan::command('lumina:demo-v55', function (\App\Services\UniversityDemoUpgrade $demo): int {
     $demo->runV55();
     $this->info('Demo V5.5 lista con el siguiente nivel de Sopa de letras y su reconocimiento educativo.');

@@ -521,6 +521,10 @@
             .foxy-wrap { padding: 70px 0; }
         }
         @media (max-width: 480px) {
+            .nav-wrap { gap: .65rem; }
+            .nav-actions { gap: .4rem; }
+            .nav-actions .btn-nav-out { padding-inline: .55rem; }
+            .nav-actions .btn-nav-cta, .nav-actions .nav-user, .nav-actions .nav-logout-form { display: none; }
             .hero-actions, .final-cta-actions { flex-direction: column; align-items: stretch; }
             .btn, .btn-solid, .btn-outline { width: 100%; justify-content: center; }
             .hero { padding: 56px 0 80px; }
@@ -556,7 +560,7 @@
         .nav-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
         .nav-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px,-4px); }
         .nav-hamburger:hover { border-color: var(--pine); color: var(--pine-dark); }
-        @media (max-width: 680px) {
+        @media (max-width: 900px) {
             .nav-hamburger { display: flex; }
             .nav-links { display: none !important; }
         }
@@ -607,7 +611,8 @@
         }
         .hero-pause-btn:hover { background: rgba(255,255,255,.22); color: white; }
         .hero-pause-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) { .hero-video { display: none; } }
+        .hero-pause-btn[hidden] { display: none; }
+        @media (prefers-reduced-motion: reduce) { .hero-video, .hero-pause-btn { display: none; } }
 
         /* ───── FOXY REAL ILLUSTRATION ───── */
         .foxy-real-img {
@@ -680,6 +685,15 @@
         <a href="#foxy">Foxy</a>
         <a href="#explorar">Explorar</a>
         <a href="#profesionales">Profesionales</a>
+        @guest
+            <a href="{{ route('register') }}">Crear cuenta</a>
+        @else
+            <a href="{{ route('dashboard') }}">Mi panel</a>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button class="btn-nav-logout" type="submit">Salir</button>
+            </form>
+        @endguest
     </nav>
 </header>
 
@@ -690,7 +704,7 @@
     <div class="hero-bg" aria-hidden="true">
         @php $heroVideoSrc = \App\Services\LuminaAssets::path('home-bg', 'video'); @endphp
         @if ($heroVideoSrc)
-            <video class="hero-video" id="hero-bg-video" autoplay muted loop playsinline preload="metadata">
+            <video class="hero-video" id="hero-bg-video" muted loop playsinline preload="metadata">
                 <source src="{{ asset($heroVideoSrc) }}" type="video/mp4">
             </video>
         @endif
@@ -1324,24 +1338,9 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
         syncBtn();
     }
 
-    // ── HERO VIDEO PAUSE ─────────────────────────────
-    var heroVid = document.getElementById('hero-bg-video');
-    var heroBtn = document.getElementById('hero-video-pause-btn');
-    if (heroVid && heroBtn) {
-        heroBtn.addEventListener('click', function () {
-            if (heroVid.paused) {
-                heroVid.play();
-                heroBtn.textContent = '⏸';
-                heroBtn.setAttribute('aria-label', 'Pausar video de fondo');
-            } else {
-                heroVid.pause();
-                heroBtn.textContent = '▶';
-                heroBtn.setAttribute('aria-label', 'Reproducir video de fondo');
-            }
-        });
-    }
 })();
 </script>
+@include('partials.decorative-video', ['videoId' => 'hero-bg-video', 'videoButtonId' => 'hero-video-pause-btn'])
 
 <script>
 (function () {

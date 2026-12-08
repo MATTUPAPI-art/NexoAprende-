@@ -1,5 +1,24 @@
 # Demo universitaria y comprobación integral
 
+## Recorrido V5.7 · Diferencias
+
+En la demo ficticia abre Diferencias nivel 1 desde cada etapa. La primera ronda presenta Bosque, Laboratorio o Ciudad. Pulsa un cambio en cualquiera de las dos imágenes, prueba una banda y recarga para confirmar que las marcas se conservan. Con Tab e Intro abre **Comparar por texto**, inspecciona un objeto y marca el cambio. La ronda siguiente usa el tablero compuesto anterior. Completa el nivel y confirma que se desbloquea el segundo y que repetir el primero no duplica el premio.
+
+## Guía manual de los cuatro roles
+
+Provisiona la configuración privada de Diferencias según [el traspaso](CLAUDE_FRONTEND_HANDOFF.md) y ejecuta `php artisan lumina:demo-v57 --env=demo` para preparar las tres partidas ilustradas en el SQLite ficticio. Arranca con `php artisan serve --env=demo --host=127.0.0.1 --port=8088` y usa cuentas de demostración en sesiones separadas de Chrome.
+
+| Rol | Recorrido de validación |
+| --- | --- |
+| Tutor | Entra con `tutor@lumina.example`. Abre un perfil, revisa su progreso y mensajes, prueba un envío y entra en modo supervisado. Intenta salir con una contraseña inválida y luego usa la correcta. |
+| Estudiante | Desde el panel supervisado juega los seis títulos y retoma uno tras recargar. Comprueba los temas y canjea una recompensa cuando el saldo lo permita. En la cuenta de autonomía ficticia `estudiante@lumina.example`, abre el perfil juvenil y prueba Ciudad en Diferencias. |
+| Profesional | Entra con `profesional@lumina.example` y completa MFA. Consulta un perfil consentido, filtra el seguimiento, abre la mensajería y revisa el catálogo y un cuestionario. |
+| Administrador | Entra con `administracion@lumina.example` y completa MFA. Abre cuentas, catálogo y editor de niveles. Comprueba que la ruta de seguimiento profesional devuelve acceso denegado. |
+
+Para repetir la captura automatizada elige 360, 768 o 1440 en `LUMINA_QA_WIDTH`, activa `LUMINA_QA_CAPTURE=1` y ejecuta `node tests/Browser/student-demo.mjs`. El script crea una base SQLite temporal con cuentas ficticias y guarda los PNG en `storage/app/qa/lumina-v57/`. La carpeta permanece local.
+
+La consolidación verificó los tres anchos en Chrome y guardó 14 capturas por ancho. El ensayo usó tacto emulado. Completa la validación manual en un dispositivo táctil y con lector de pantalla, además de los recorridos con los proveedores externos del despliegue.
+
 ## Recorrido V5.6
 
 1. Ejecuta `npm.cmd run build` y `php artisan serve --env=demo --host=127.0.0.1 --port=8088`. Entra con el tutor ficticio y abre **Ingresar al perfil**. Inicia una partida nueva para usar los tableros interactivos. Un intento anterior abierto conserva sus reglas y presentación.

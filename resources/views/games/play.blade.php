@@ -46,7 +46,7 @@
         margin: 0;
     }
 
-    .gp-back {
+    .lumina-auth .gp-topbar .gp-back {
         margin-left: auto;
         font-size: 0.88rem;
         color: rgba(255,255,255,.75);
@@ -57,7 +57,7 @@
         transition: all 0.15s;
     }
 
-    .gp-back:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .lumina-auth .gp-topbar .gp-back:hover { background: rgba(255,255,255,.1); color: #fff; }
 
     /* ── MAIN ───────────────────────────────────── */
     .gp-main {

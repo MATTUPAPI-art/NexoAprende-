@@ -117,10 +117,11 @@ class EducationalGameController extends Controller
     {
         $profile = $this->profile($request, $childProfile);
         $input = $request->validate(['step' => ['required', 'integer', 'min:0'],
-            'action' => ['required', 'in:ready,hint,answer,pick,connect,letter,observe,undo,check,write,skip,next'],
+            'action' => ['required', 'in:ready,hint,answer,pick,connect,letter,observe,undo,check,write,skip,next,locate,inspect,identify'],
             'turn' => ['nullable', 'integer', 'min:0'], 'choice' => ['nullable', 'integer', 'min:0'],
             'cell' => ['nullable', 'integer', 'min:0', 'max:255'], 'start' => ['nullable', 'integer', 'min:0', 'max:255'],
             'end' => ['nullable', 'integer', 'min:0', 'max:255'], 'text' => ['nullable', 'string', 'max:180'],
+            'scene' => ['nullable', 'in:a,b'], 'x' => ['nullable', 'numeric', 'between:0,1'], 'y' => ['nullable', 'numeric', 'between:0,1'],
             'letter' => ['nullable', 'regex:/^\p{L}$/u']]);
         $run = DB::transaction(function () use ($profile, $attempt, $input): EducationalGameAttempt {
             $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);

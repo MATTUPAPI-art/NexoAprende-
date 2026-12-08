@@ -17,6 +17,8 @@
 /public/build
 /public/hot
 /public/storage
+/resources/lumina/differences/solutions.json
+/resources/lumina/differences/comparisons.json
 /storage/*.key
 /storage/pail
 /vendor

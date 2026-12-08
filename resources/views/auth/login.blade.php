@@ -21,7 +21,8 @@
         }
         .login-video-pause:hover { background: rgba(255,255,255,.26); color: #fff; }
         .login-video-pause:focus-visible { outline: 2px solid #ffd090; outline-offset: 2px; }
-        @media (prefers-reduced-motion: reduce) { .login-video { display: none; } }
+        .login-video-pause[hidden] { display: none; }
+        @media (prefers-reduced-motion: reduce) { .login-video, .login-video-pause { display: none; } }
     </style>
 </head>
 
@@ -30,7 +31,7 @@
         <section class="presentation">
             @php $loginVideoSrc = \App\Services\LuminaAssets::path('login-bg', 'video'); @endphp
             @if ($loginVideoSrc)
-                <video class="login-video" id="login-bg-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+                <video class="login-video" id="login-bg-video" muted loop playsinline preload="metadata" aria-hidden="true">
                     <source src="{{ asset($loginVideoSrc) }}" type="video/mp4">
                 </video>
                 <button class="login-video-pause" id="login-video-pause-btn" type="button"
@@ -221,23 +222,6 @@
             </div>
         </section>
     </main>
-<script>
-(function () {
-    var vid = document.getElementById('login-bg-video');
-    var btn = document.getElementById('login-video-pause-btn');
-    if (!vid || !btn) return;
-    btn.addEventListener('click', function () {
-        if (vid.paused) {
-            vid.play();
-            btn.textContent = '⏸';
-            btn.setAttribute('aria-label', 'Pausar video de fondo');
-        } else {
-            vid.pause();
-            btn.textContent = '▶';
-            btn.setAttribute('aria-label', 'Reproducir video de fondo');
-        }
-    });
-})();
-</script>
+@include('partials.decorative-video', ['videoId' => 'login-bg-video', 'videoButtonId' => 'login-video-pause-btn'])
 </body>
 </html>

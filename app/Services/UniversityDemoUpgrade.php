@@ -17,13 +17,7 @@ class UniversityDemoUpgrade
 {
     public function run(): void
     {
-        $connection = DB::connection();
-        $file = realpath(storage_path('app/demo/lumina_demo.sqlite'));
-        $test = app()->environment('testing') && $connection->getDatabaseName() === ':memory:';
-        $demo = app()->environment('demo') && $file && realpath($connection->getDatabaseName()) === $file;
-        if ($connection->getDriverName() !== 'sqlite' || (!$test && !$demo) || !EducationalLevelRevision::available()) {
-            throw new RuntimeException('Se necesita la demo SQLite aislada y migrada.');
-        }
+        $this->ensureDemo();
 
         DB::transaction(function (): void {
             $tutor = $this->account('tutor', 'tutor');
@@ -117,6 +111,42 @@ class UniversityDemoUpgrade
         });
     }
 
+    public function runV57(): void
+    {
+        $this->ensureDemo();
+        if (!IllustratedDifferences::configured()) {
+            throw new RuntimeException('Instala la configuración privada de las escenas de Diferencias antes de preparar V5.7.');
+        }
+        if (User::where('email', 'not like', '%@lumina.example')->exists()) {
+            throw new RuntimeException('La actualización requiere cuentas ficticias de Lúmina.');
+        }
+        $this->runV55();
+        DB::transaction(function (): void {
+            $tutor = $this->account('tutor', 'tutor');
+            $student = $this->account('estudiante', 'tutor');
+            $controller = app(EducationalGameController::class);
+            $boards = app(InteractiveGameBoards::class);
+            foreach ([$tutor, $student] as $owner) {
+                $profiles = $owner->childProfiles()->whereIn('name',
+                    ['Explorador de muestra', 'Aventurera de muestra', 'Perfil juvenil de muestra'])->get(['id']);
+                foreach ($profiles as $profile) {
+                    $controller->start($this->request($owner, ['game' => 'spot-differences', 'level' => 1]), $profile->id, $boards);
+                }
+            }
+        });
+    }
+
+    private function ensureDemo(): void
+    {
+        $connection = DB::connection();
+        $file = realpath(storage_path('app/demo/lumina_demo.sqlite'));
+        $test = app()->environment('testing') && $connection->getDatabaseName() === ':memory:';
+        $demo = app()->environment('demo') && $file && realpath($connection->getDatabaseName()) === $file;
+        if ($connection->getDriverName() !== 'sqlite' || (!$test && !$demo) || !EducationalLevelRevision::available()) {
+            throw new RuntimeException('Se necesita la demo SQLite aislada y migrada.');
+        }
+    }
+
     private function play(User $tutor, int $profile, int $level, string $game = 'attention-dogs'): void
     {
         if ($tutor->childProfiles()->findOrFail($profile)->activityResults()->where('activity_code', $game)->where('level', $level)
@@ -175,6 +205,14 @@ class UniversityDemoUpgrade
                 case 'differences':
                     foreach (array_diff($card['targets'], $state['matches'] ?? []) as $cell) {
                         yield ['action' => 'pick', 'cell' => $cell];
+                    }
+                    break;
+                case 'illustrated-differences':
+                    foreach ($card['candidates'] as $index => $candidate) {
+                        if ($candidate['change'] !== null && !in_array($candidate['change'], $state['matches'] ?? [], true)) {
+                            yield ['action' => 'inspect', 'cell' => $index];
+                            yield ['action' => 'identify', 'cell' => $index];
+                        }
                     }
                     break;
                 case 'guess':
