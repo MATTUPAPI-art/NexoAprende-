@@ -620,12 +620,193 @@
         /* ── PAGINATION (from partials) ─────────────── */
         nav[aria-label="Paginación"] { margin-top: 0.75rem; }
 
+        /* ── ADVENTURE ZONES (infantil) ─────────────── */
+        .sp-zone-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .sp-zone-grid { grid-template-columns: 1fr; }
+        }
+
+        .sp-zone {
+            display: flex;
+            flex-direction: column;
+            border-radius: 1.25rem;
+            text-decoration: none;
+            overflow: hidden;
+            border: 2px solid transparent;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s var(--ease), box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .sp-zone:hover, .sp-zone:focus-visible {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--accent);
+            outline: none;
+        }
+
+        .sp-zone-art {
+            padding: 1.5rem 1rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sp-zone--attention .sp-zone-art { background: linear-gradient(135deg, #fff3c4 0%, #ffd97d 100%); }
+        .sp-zone--memory .sp-zone-art { background: linear-gradient(135deg, #c8f0e3 0%, #9fd6c5 100%); }
+        .sp-zone--reading .sp-zone-art { background: linear-gradient(135deg, #d4e8ff 0%, #aacef5 100%); }
+
+        .sp-zone-info {
+            padding: 0.9rem 1rem 1.1rem;
+            background: var(--white);
+            flex: 1;
+        }
+
+        .sp-zone-info strong {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--ink);
+            margin-bottom: 0.2rem;
+        }
+
+        .sp-zone-info span {
+            font-size: 0.82rem;
+            color: var(--muted);
+        }
+
+        /* ── XP BAR (preadolescente) ─────────────────── */
+        .sp-xp-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            margin-top: 0.65rem;
+        }
+
+        .sp-xp-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--hero-text);
+            opacity: 0.7;
+            white-space: nowrap;
+        }
+
+        .sp-xp-track {
+            flex: 1;
+            height: 7px;
+            background: rgba(0,0,0,.12);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .sp-xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--amber));
+            border-radius: 4px;
+        }
+
+        .sp-xp-count {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--hero-text);
+            white-space: nowrap;
+        }
+
+        /* ── REWARDS STATS ──────────────────────────── */
+        .sr-stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.1rem;
+        }
+
+        .sr-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.1rem;
+            background: var(--accent-soft);
+            border-radius: 0.75rem;
+            padding: 0.65rem 1rem;
+            min-width: 70px;
+        }
+
+        .sr-stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent-dark);
+            line-height: 1;
+        }
+
+        .sr-stat-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .sr-stat--streak .sr-stat-value { color: var(--amber); }
+
+        .sr-form { display: grid; gap: 0.75rem; }
+
+        /* ── STAGE HERO ATMOSPHERE ───────────────────── */
+        [data-stage="infantil"] .sp-hero {
+            position: relative;
+            overflow: hidden;
+        }
+
+        [data-stage="infantil"] .sp-hero::after {
+            content: '';
+            position: absolute;
+            bottom: -30px;
+            right: -30px;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: rgba(217,154,69,.1);
+            pointer-events: none;
+        }
+
+        [data-stage="preadolescente"] .sp-hero::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 180px;
+            height: 100%;
+            background: linear-gradient(to left, rgba(23,107,91,.06), transparent);
+            pointer-events: none;
+        }
+
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
-<body data-stage="{{ $ageGroup }}" data-display="{{ $display }}">
+<body data-stage="{{ $ageGroup }}" data-display="{{ $display }}"
+    data-student-theme="{{ $rewards['theme'] ?? 'system' }}" data-student-palette="{{ $rewards['equipped']['palette'] ?? '' }}"
+    data-student-frame="{{ $rewards['equipped']['frame'] ?? '' }}">
+<style>
+    [data-student-theme="night"] { color-scheme:dark; background:#172522; }
+    [data-student-theme="night"] .sp-card { background:#243a33; color:#fff; }
+    [data-student-theme="night"] .sp-card :is(h2,h3,p,a,label,li,small) { color:#fff; }
+    @media (prefers-color-scheme:dark) {
+        [data-student-theme="system"] { color-scheme:dark; }
+    }
+    [data-student-palette="bosque"] .sp-main { background:#dcefe4; border-radius:1rem; }
+    [data-student-palette="cielo"] .sp-main { background:#def0ff; border-radius:1rem; }
+    [data-student-frame="marco-dorado"] .sp-avatar { outline:4px solid #d99a45; }
+    .sp-avatar-picker { display:flex; gap:.5rem; flex-wrap:wrap; margin-block:.5rem; }
+    .sp-avatar-picker label { display:flex; align-items:center; gap:.25rem; padding:.3rem; }
+    .sp-card--rewards form { display:grid; gap:.5rem; }
+</style>
 
     <!-- TOPBAR -->
     <header class="sp-topbar">
@@ -665,7 +846,7 @@
     <!-- HERO -->
     <section class="sp-hero">
         <div class="sp-avatar">
-            <x-student-avatar :type="$profile->student_avatar ?? 'fox'" size="96" />
+            <x-student-avatar :type="($rewards['equipped']['avatar'] ?? null) === 'ilustracion-lunar' ? 'lunar' : ($profile->student_avatar ?? 'fox')" size="96" />
         </div>
 
         <div class="sp-hero-info">
@@ -681,19 +862,95 @@
                     <span class="sp-hero-stat">Rutina {{ $weekly }}/{{ $profile->routine_weekly_target }}</span>
                 @endif
             </p>
+            @if ($ageGroup === 'preadolescente' && $completed->total > 0)
+            <div class="sp-xp-row">
+                <span class="sp-xp-label">XP</span>
+                <div class="sp-xp-track">
+                    <div class="sp-xp-fill" style="width: {{ min(100, (int) $completed->total * 2) }}%"></div>
+                </div>
+                <span class="sp-xp-count">{{ (int) $completed->total * 10 }} puntos</span>
+            </div>
+            @endif
         </div>
 
-        <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" />
+        <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" :accessory="$rewards['equipped']['foxy'] ?? null" />
+        @if (isset($rewards['equipped']['badge']))<p>Insignia de exploración equipada</p>@endif
     </section>
 
     <!-- MAIN -->
     <main class="sp-main">
+        @if ($rewards)
+            @include('partials.student-rewards')
+        @endif
+
+        <!-- ZONE MAP (infantil) -->
+        @if ($ageGroup === 'infantil' && \App\Models\EducationalGameAttempt::available())
+        <section class="sp-card sp-card--activities">
+            <h2>Elige tu mundo de aventuras</h2>
+            <div class="sp-zone-grid">
+                <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['attention-dogs']) ? '#attention-dogs' : (isset($catalog['spot-differences']) ? '#spot-differences' : '') }}" class="sp-zone sp-zone--attention">
+                    <div class="sp-zone-art">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="96" height="76" aria-hidden="true">
+                            <ellipse cx="40" cy="54" rx="30" ry="6" fill="#D99A45" opacity=".15"/>
+                            <circle cx="40" cy="36" r="16" fill="none" stroke="#D99A45" stroke-width="3.5"/>
+                            <line x1="52" y1="48" x2="62" y2="58" stroke="#b87d2f" stroke-width="4" stroke-linecap="round"/>
+                            <circle cx="40" cy="36" r="5" fill="#D99A45"/>
+                            <path d="M22 20 Q28 12 34 20" fill="none" stroke="#D99A45" stroke-width="2" opacity=".6"/>
+                            <path d="M46 15 Q54 10 56 20" fill="none" stroke="#D99A45" stroke-width="2" opacity=".6"/>
+                        </svg>
+                    </div>
+                    <div class="sp-zone-info">
+                        <strong>Jardín de la Atención</strong>
+                        <span>Busca, compara y descubre</span>
+                    </div>
+                </a>
+                <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['memory-pairs']) ? '#memory-pairs' : '' }}" class="sp-zone sp-zone--memory">
+                    <div class="sp-zone-art">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="96" height="76" aria-hidden="true">
+                            <ellipse cx="40" cy="58" rx="28" ry="5" fill="#176B5B" opacity=".15"/>
+                            <rect x="14" y="28" width="20" height="28" rx="4" fill="#176B5B" opacity=".25"/>
+                            <rect x="22" y="20" width="20" height="28" rx="4" fill="#176B5B" opacity=".5"/>
+                            <rect x="30" y="12" width="20" height="28" rx="4" fill="#176B5B" opacity=".85"/>
+                            <circle cx="40" cy="21" r="6" fill="#D99A45"/>
+                            <text x="40" y="24.5" text-anchor="middle" font-size="8" font-weight="800" fill="#fff" font-family="sans-serif">?</text>
+                        </svg>
+                    </div>
+                    <div class="sp-zone-info">
+                        <strong>Torre de los Recuerdos</strong>
+                        <span>Empareja y memoriza</span>
+                    </div>
+                </a>
+                <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['reading-story']) ? '#reading-story' : (isset($catalog['word-search']) ? '#word-search' : '') }}" class="sp-zone sp-zone--reading">
+                    <div class="sp-zone-art">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 64" width="96" height="76" aria-hidden="true">
+                            <ellipse cx="40" cy="58" rx="28" ry="5" fill="#4a7cb5" opacity=".15"/>
+                            <path d="M14 52 Q22 28 32 40 Q42 10 52 40 Q62 28 68 52" fill="#4a7cb5" opacity=".1" stroke="#4a7cb5" stroke-width="1.5"/>
+                            <rect x="26" y="22" width="28" height="34" rx="3" fill="#4a7cb5" opacity=".75"/>
+                            <rect x="26" y="22" width="4" height="34" rx="1.5" fill="#345e8f"/>
+                            <line x1="34" y1="30" x2="50" y2="30" stroke="#fff" stroke-width="1.8" opacity=".9"/>
+                            <line x1="34" y1="37" x2="50" y2="37" stroke="#fff" stroke-width="1.8" opacity=".9"/>
+                            <line x1="34" y1="44" x2="45" y2="44" stroke="#fff" stroke-width="1.8" opacity=".9"/>
+                        </svg>
+                    </div>
+                    <div class="sp-zone-info">
+                        <strong>Bosque de las Palabras</strong>
+                        <span>Lee, descubre y aprende</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+        @endif
 
         <!-- ACTIVITIES -->
         <section class="sp-card sp-card--activities">
-            <h2>Actividades y tareas</h2>
+            <h2>{{ $ageGroup === 'infantil' ? 'Todas las actividades' : ($ageGroup === 'adolescente' ? 'Mis áreas de práctica' : 'Misiones y actividades') }}</h2>
             <div class="sp-activity-grid">
                 @if (\App\Models\EducationalGameAttempt::available())
+                    <p>Sugerencias para {{ strtolower($stageTitle ?? \App\Services\StudentExperience::STAGES[$ageGroup][0]) }}.
+                        @foreach (\App\Services\StudentExperience::FEATURED_GAMES[$ageGroup] as $featuredGame)
+                            <a href="{{ route('student.games.index', $profile) }}#{{ $featuredGame }}">{{ $catalog[$featuredGame]['area'] }}</a>
+                        @endforeach
+                    </p>
                     <a href="{{ route('student.games.index', $profile) }}" class="sp-activity-item sp-activity-item--featured">
                         <span class="sp-activity-icon">🗺</span>
                         <span>Juegos por niveles</span>
@@ -733,7 +990,9 @@
                     <p>Estas actividades también guardan resultados. El avance por niveles se consigue en los mapas.</p>
                     <div class="sp-classic-list">
                         @foreach ($catalog as $activity)
-                            <a href="{{ route($activity['route'], $profile) }}">{{ $activity['name'] }}</a>
+                            @if (isset($activity['route']))
+                                <a href="{{ route($activity['route'], $profile) }}">{{ $activity['name'] }}</a>
+                            @endif
                         @endforeach
                     </div>
                 </details>
@@ -742,7 +1001,7 @@
 
         <!-- ACHIEVEMENTS -->
         <section class="sp-card sp-card--achievements">
-            <h2>Objetivos y logros</h2>
+            <h2>{{ $ageGroup === 'infantil' ? 'Mis logros' : ($ageGroup === 'adolescente' ? 'Seguimiento semanal' : 'Logros y misiones') }}</h2>
             <p class="sp-completion">{{ (int) $completed->total }} actividades completadas.</p>
             @if ($profile->routine_weekly_target)
                 <p class="sp-routine">Rutina de {{ $catalog[$profile->routine_activity]['name'] ?? $profile->routine_activity }}: {{ $weekly }} de {{ $profile->routine_weekly_target }} sesiones esta semana.</p>
@@ -786,12 +1045,22 @@
                 @csrf
                 @method('PUT')
                 <div class="sp-field">
-                    <label for="student-avatar">Avatar</label>
-                    <select id="student-avatar" name="student_avatar" required>
-                        @foreach ($avatars as $key => $label)
-                            <option value="{{ $key }}" @selected(old('student_avatar', $profile->student_avatar) === $key)>{{ $label }}</option>
+                    <fieldset>
+                        <legend>Avatar</legend>
+                        @foreach (\App\Services\StudentExperience::AVATAR_COLLECTIONS as $group => $keys)
+                            <fieldset>
+                                <legend>{{ $group }}</legend>
+                                <div class="sp-avatar-picker">
+                                    @foreach ($keys as $key)
+                                        <label><input type="radio" name="student_avatar" value="{{ $key }}"
+                                            @checked(old('student_avatar', $profile->student_avatar ?? 'fox') === $key) required>
+                                            <x-student-avatar :type="$key" size="34" /> {{ $avatars[$key] }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
                         @endforeach
-                    </select>
+                    </fieldset>
                     @error('student_avatar') <p class="sp-error" role="alert">{{ $message }}</p> @enderror
                 </div>
                 <div class="sp-field">
@@ -846,5 +1115,6 @@
 
     @endif
 
+    @include('partials.foxy-widget')
 </body>
 </html>

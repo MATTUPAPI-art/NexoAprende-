@@ -340,6 +340,70 @@
         .gm-topbar { padding: 0.65rem 1rem; }
     }
 
+    /* ── WORLD HEADERS ──────────────────────────────── */
+    .level-world-header {
+        grid-column: 1 / -1;
+        background: none;
+        border: none;
+        padding: 0.9rem 0 0.3rem;
+        min-height: auto;
+        opacity: 1;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .level-world-header:first-child { padding-top: 0; }
+
+    .world-badge {
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.2rem 0.7rem;
+        border-radius: 2rem;
+        background: var(--forest);
+        color: var(--amber);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .world-name {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--ink);
+        flex-shrink: 0;
+    }
+
+    .world-progress {
+        margin-left: auto;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .level-world-header::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--border);
+        min-width: 1rem;
+    }
+
+    .level-world-header.world-done .world-badge {
+        background: var(--pine);
+        color: #fff;
+    }
+
+    .level-world-header.world-locked .world-badge {
+        background: var(--border);
+        color: var(--muted);
+    }
+
+    .level-world-header.world-locked .world-name { color: var(--muted); }
+
     @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
     }
@@ -385,6 +449,12 @@
             </div>
             <ol class="level-map" aria-label="Mapa de niveles de {{ $game['area'] }}">
                 @for ($level = 1; $level <= \App\Services\EducationalLevels::MAX_LEVEL; $level++)
+                    @if (($level - 1) % 10 === 0)
+                        <li class="level-world-header" aria-hidden="true">
+                            <span class="world-badge">Mundo {{ (int)(($level - 1) / 10) + 1 }}</span>
+                            <span class="world-name">{{ (['El Inicio', 'La Aventura', 'El Reto', 'La Prueba', 'La Cima'])[(int)(($level - 1) / 10)] }}</span>
+                        </li>
+                    @endif
                     @php($done = in_array($level, $completed[$code] ?? []))
                     @php($playable = $enabled && ($levelAvailability[$code][$level] ?? true))
                     @php($status = $done ? 'Completado' : (!$playable ? 'En pausa' : ($level === $available ? 'Disponible' : 'Bloqueado')))
