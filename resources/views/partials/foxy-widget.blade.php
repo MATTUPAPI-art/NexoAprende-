@@ -4,6 +4,7 @@
             @php
                 $foxyStudent = request()->attributes->get('supervised_profile');
                 $foxyAdult = !session()->has('student.supervision');
+                $foxyChatImg = \App\Services\StudentExperience::publicAsset('foxy/foxy-chat.png');
                 $foxyTip = match (true) {
                     request()->routeIs('student.games.*', 'child-profiles.activities.*') => 'Observa antes de responder. Puedes usar una pista.',
                     request()->routeIs('assigned-questionnaires.*', 'professional.questionnaires.*') => 'Lee cada pregunta con calma. Puedes pedir ayuda si la necesitas.',
@@ -24,7 +25,7 @@
                         'Ahora no puedo atender. ¿Probamos otra misión?',
                         '¡Estoy en medio de una aventura! Volvamos juntos.',
                         'Jeje, ya van varias llamadas. ¡Propón un desafío mejor!',
-                        'Ok ok, aquí estoy. ¿En qué puedo ayudarte de verdad? Escríbeme.',
+                        '¡Aquí estoy! Usa una pista del juego o pide ayuda a tu tutor.',
                     ];
             @endphp
             <style>
@@ -217,10 +218,14 @@
                 }
             </style>
             <details class="foxy-widget" data-foxy-widget data-foxy-state="welcome">
-                <summary><x-foxy-image size="32" /> Foxy</summary>
+                <summary><x-foxy-image size="40" variant="book" /> Foxy</summary>
                 <div class="foxy-widget-panel">
                     <div class="foxy-panel-header">
-                        <x-foxy-image size="28" />
+                        @if ($foxyChatImg)
+                            <img src="{{ asset($foxyChatImg) }}" alt="" width="40" height="40" style="border-radius:50%;object-fit:cover;flex-shrink:0;">
+                        @else
+                            <x-foxy-image size="28" variant="book" />
+                        @endif
                         <strong>Foxy</strong>
                         <small>Asistente Lúmina</small>
                     </div>
@@ -257,10 +262,10 @@
                         tip.textContent,
                         'Cada práctica cuenta. Puedes avanzar a tu ritmo.',
                         'Una pausa también ayuda a seguir aprendiendo.',
-                        '¿Sabías que practicar tres veces al día mejora la memoria?',
-                        'Pregúntame lo que quieras, estoy aquí para ayudarte.',
-                        'El cerebro aprende más cuando se divierte. ¡Sigue así!',
-                        'Si algo es difícil hoy, mañana será más fácil.',
+                        'Puedes repetir una actividad para practicar otra estrategia.',
+                        {{ \Illuminate\Support\Js::from($foxyAdult ? 'Pregúntame cómo usar Lúmina.' : 'Si lo necesitas, pide una pista o ayuda a tu tutor.') }},
+                        'Elige una actividad que te guste.',
+                        'Si algo resulta difícil, prueba paso a paso.',
                     ];
                     let index = 0;
                     window.setInterval(() => {

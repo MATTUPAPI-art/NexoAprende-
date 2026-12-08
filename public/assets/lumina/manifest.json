@@ -1,0 +1,104 @@
+[
+  {
+    "path": "assets/lumina/foxy/foxy-book.png",
+    "width": 640,
+    "height": 800,
+    "description": "Mascota flotante principal",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/foxy/foxy-chat.png",
+    "width": 640,
+    "height": 640,
+    "description": "Cabecera del chat",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/animals/fox-explorer.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Zorro explorador",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/animals/owl.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Búho",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/heroes/robot.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Robot",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/fantasy/dragon.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Dragón",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/fantasy/moon-princess.webp",
+    "width": 512,
+    "height": 512,
+    "description": "Princesa lunar",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/animals/fox-explorer-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Zorro explorador (miniatura)",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/animals/owl-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Búho (miniatura)",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/heroes/robot-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Robot (miniatura)",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/fantasy/dragon-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Dragón (miniatura)",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/avatars/fantasy/moon-princess-thumb.webp",
+    "width": 160,
+    "height": 160,
+    "description": "Princesa lunar (miniatura)",
+    "status": "ready"
+  },
+  {
+    "path": "assets/lumina/videos/login-classroom.mp4",
+    "status": "pending_download",
+    "source": "https://www.pexels.com/video/children-studying-in-the-classroom-8342353/",
+    "author": "Pavel Danilyuk",
+    "width": 1280,
+    "height": 720,
+    "description": "Video ambiental sin audio, objetivo 8–12 s"
+  },
+  {
+    "path": "assets/lumina/videos/home-learning.mp4",
+    "status": "pending_download",
+    "source": "https://www.pexels.com/video/children-writing-in-class-5734713/",
+    "author": "Pavel Danilyuk",
+    "width": 1280,
+    "height": 720,
+    "description": "Video ambiental sin audio, objetivo 8–12 s"
+  }
+]

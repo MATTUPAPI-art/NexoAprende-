@@ -871,6 +871,213 @@
     </div>
 </section>
 
+<!-- ══════════ PLAYGROUND ══════════ -->
+<section class="pg-section" aria-label="Patio de juego interactivo">
+    <div class="pg-header container reveal">
+        <p class="s-eyebrow" style="color:var(--amber)">Personajes Lúmina</p>
+        <h2 class="s-title" style="color:#fff">Explora, arrastra y lanza</h2>
+        <p class="s-desc" style="color:rgba(255,255,255,.7)">Arrastra a los personajes con el ratón o el dedo. ¡Cada uno tiene su propio peso!</p>
+    </div>
+    <canvas id="lumina-playground" class="pg-canvas" role="img" aria-label="Personajes Lúmina animados interactivamente"></canvas>
+    <p class="pg-hint" aria-hidden="true">Arrastra · Lanza · Colisiones reales</p>
+</section>
+<style>
+    .pg-section {
+        background: var(--forest);
+        padding: 60px 0 0;
+        overflow: hidden;
+        position: relative;
+    }
+    .pg-header { text-align: center; margin-bottom: 32px; }
+    .pg-canvas {
+        display: block;
+        width: 100%;
+        height: 420px;
+        cursor: grab;
+        touch-action: none;
+    }
+    .pg-canvas:active { cursor: grabbing; }
+    .pg-hint {
+        text-align: center;
+        font-size: .78rem;
+        font-weight: 600;
+        color: rgba(255,255,255,.35);
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        padding: .75rem 0 1.5rem;
+        margin: 0;
+    }
+    @media (max-width: 600px) { .pg-canvas { height: 300px; } }
+    @media (prefers-reduced-motion: reduce) { .pg-canvas { display: none; } .pg-hint { padding-top: 1rem; color: rgba(255,255,255,.5); } }
+</style>
+<script>
+(function () {
+    'use strict';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const canvas = document.getElementById('lumina-playground');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+    }
+    resize();
+    window.addEventListener('resize', () => { resize(); initBodies(); });
+
+    const GRAVITY  = 0.28;
+    const FRICTION = 0.993;
+    const BOUNCE   = 0.62;
+    const RADIUS   = 46;
+
+    const ASSETS = [
+        '{{ asset("assets/lumina/avatars/animals/fox-explorer.webp") }}',
+        '{{ asset("assets/lumina/avatars/animals/owl.webp") }}',
+        '{{ asset("assets/lumina/avatars/heroes/robot.webp") }}',
+        '{{ asset("assets/lumina/avatars/fantasy/dragon.webp") }}',
+        '{{ asset("assets/lumina/avatars/fantasy/moon-princess.webp") }}',
+        '{{ asset("assets/lumina/foxy/foxy-book.png") }}',
+    ];
+    const COLORS = ['#D99A45', '#176B5B', '#8fa5a0', '#105446', '#D99A45', '#1a7e6b'];
+
+    const imgs = ASSETS.map(src => { const i = new Image(); i.src = src; return i; });
+
+    let bodies = [];
+
+    function initBodies() {
+        const W = canvas.getBoundingClientRect().width;
+        const H = canvas.getBoundingClientRect().height;
+        bodies = imgs.map((img, i) => ({
+            x: RADIUS + Math.random() * (W - RADIUS * 2),
+            y: RADIUS + Math.random() * (H * 0.4),
+            vx: (Math.random() - .5) * 4,
+            vy: Math.random() * 3,
+            r: RADIUS,
+            img,
+            color: COLORS[i],
+            dragging: false,
+        }));
+    }
+    initBodies();
+
+    let dragged = null, lastMX = 0, lastMY = 0, dragVX = 0, dragVY = 0;
+
+    function pt(e) {
+        const rect = canvas.getBoundingClientRect();
+        const src  = e.touches ? e.touches[0] : e;
+        return {
+            x: src.clientX - rect.left,
+            y: src.clientY - rect.top,
+        };
+    }
+
+    function onDown(e) {
+        const p = pt(e);
+        for (const b of bodies) {
+            const dx = b.x - p.x, dy = b.y - p.y;
+            if (Math.sqrt(dx*dx + dy*dy) < b.r + 6) {
+                dragged = b; b.dragging = true;
+                b.vx = 0; b.vy = 0;
+                lastMX = p.x; lastMY = p.y;
+                break;
+            }
+        }
+    }
+    function onMove(e) {
+        if (!dragged) return;
+        const p = pt(e);
+        dragVX = (p.x - lastMX) * 0.55;
+        dragVY = (p.y - lastMY) * 0.55;
+        dragged.x = p.x; dragged.y = p.y;
+        lastMX = p.x; lastMY = p.y;
+    }
+    function onUp() {
+        if (!dragged) return;
+        dragged.vx = dragVX * 2.2;
+        dragged.vy = dragVY * 2.2;
+        dragged.dragging = false;
+        dragged = null;
+    }
+
+    canvas.addEventListener('mousedown',  onDown,  { passive: true });
+    canvas.addEventListener('mousemove',  onMove,  { passive: true });
+    canvas.addEventListener('mouseup',    onUp,    { passive: true });
+    canvas.addEventListener('mouseleave', onUp,    { passive: true });
+    canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+    canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, { passive: false });
+    canvas.addEventListener('touchend',   onUp,    { passive: true });
+
+    function collide(a, b) {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.sqrt(dx*dx + dy*dy) || 0.001;
+        const minD = a.r + b.r;
+        if (dist >= minD) return;
+        const nx = dx/dist, ny = dy/dist;
+        const overlap = (minD - dist) * 0.5;
+        if (!a.dragging) { a.x -= nx * overlap; a.y -= ny * overlap; }
+        if (!b.dragging) { b.x += nx * overlap; b.y += ny * overlap; }
+        const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
+        const dot = dvx*nx + dvy*ny;
+        if (dot >= 0) return;
+        const impulse = dot * 0.85;
+        if (!a.dragging) { a.vx += impulse * nx; a.vy += impulse * ny; }
+        if (!b.dragging) { b.vx -= impulse * nx; b.vy -= impulse * ny; }
+    }
+
+    function step() {
+        const W = canvas.getBoundingClientRect().width;
+        const H = canvas.getBoundingClientRect().height;
+        for (const b of bodies) {
+            if (b.dragging) continue;
+            b.vy += GRAVITY;
+            b.vx *= FRICTION; b.vy *= FRICTION;
+            b.x += b.vx; b.y += b.vy;
+            if (b.x - b.r < 0)   { b.x = b.r;   b.vx *= -BOUNCE; }
+            if (b.x + b.r > W)   { b.x = W-b.r; b.vx *= -BOUNCE; }
+            if (b.y - b.r < 0)   { b.y = b.r;   b.vy *= -BOUNCE; }
+            if (b.y + b.r > H)   { b.y = H-b.r; b.vy *= -BOUNCE; }
+        }
+        for (let i = 0; i < bodies.length; i++)
+            for (let j = i+1; j < bodies.length; j++)
+                collide(bodies[i], bodies[j]);
+    }
+
+    function render() {
+        const W = canvas.getBoundingClientRect().width;
+        const H = canvas.getBoundingClientRect().height;
+        ctx.clearRect(0, 0, W, H);
+        for (const b of bodies) {
+            ctx.save();
+            if (b.dragging) {
+                ctx.shadowColor = '#D99A45';
+                ctx.shadowBlur = 18;
+            }
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+            ctx.clip();
+            if (b.img.complete && b.img.naturalWidth) {
+                ctx.drawImage(b.img, b.x - b.r, b.y - b.r, b.r*2, b.r*2);
+            } else {
+                ctx.fillStyle = b.color;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+    }
+
+    function loop() {
+        step();
+        render();
+        requestAnimationFrame(loop);
+    }
+    loop();
+})();
+</script>
+
 <!-- ══════════ CONFIANZA ══════════ -->
 <section class="section section--white">
     <div class="container">
