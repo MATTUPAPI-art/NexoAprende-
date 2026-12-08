@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## V5.3 · Plantillas, notificaciones y administración de niveles
+
+- Retorno contextual del mapa, biblioteca profesional con publicación explícita y copia privada, avisos persistentes y administración por etapa y nivel con revisiones fijadas en cada intento. Se conserva el rediseño de Claude.
+- Activación respaldada del lote 18 y demostración SQLite ampliada con los nuevos módulos mediante datos ficticios.
+
 ## V5 · Auditoría y correcciones funcionales
 
 - Mapas completos, accesos principales corregidos, progreso compatible con partidas anteriores y catálogo con más tipos de ejercicios. Foxy conversa con adultos mediante el modelo local. La ayuda fija de supervisión conserva su separación.

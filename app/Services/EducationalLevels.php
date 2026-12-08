@@ -35,6 +35,12 @@ class EducationalLevels
             : self::MODES[$game][intdiv($level - 1, 10)];
     }
 
+    public static function defaults(int $level, string $stage): array
+    {
+        $offset = array_search($stage, ['infantil', 'preadolescente', 'adolescente'], true);
+        return ['questions' => 4 + intdiv($level - 1, 10), 'options' => min(8, 3 + (int) $offset + intdiv($level - 1, 12))];
+    }
+
     private const WORDS = [
         ['luna', 'Ilumina la noche'], ['tren', 'Viaja por rieles'], ['nube', 'Puede traer lluvia'],
         ['flor', 'Crece en el jardín'], ['mesa', 'Tiene patas y sirve para apoyar cosas'],
@@ -63,7 +69,7 @@ class EducationalLevels
         ['En dos clases se ensayó una rutina de lectura. Cada una eligió un texto de longitud distinta. Al terminar, ambas dijeron que les tomó un tiempo diferente.', '¿Por qué el tiempo por sí solo no permite comparar la rutina?', 'los textos tenían distinta longitud', 'las dos clases leyeron el mismo texto', 'nadie registró el tiempo', 'las dos clases usaron la misma rutina'],
     ];
 
-    public function build(string $game, int $level, string $stage, int $seed): array
+    public function build(string $game, int $level, string $stage, int $seed, ?int $questions = null, ?int $choices = null): array
     {
         $stageIndex = array_search($stage, ['infantil', 'preadolescente', 'adolescente'], true);
         if (!isset(self::MODES[$game]) || $level < 1 || $level > self::MAX_LEVEL || $stageIndex === false) {
@@ -71,17 +77,24 @@ class EducationalLevels
         }
         $rng = new \Random\Randomizer(new \Random\Engine\Mt19937($seed));
         $mode = intdiv($level - 1, 10);
-        $steps = 4 + intdiv($level - 1, 10);
-        $width = min(8, 3 + $stageIndex + intdiv($level - 1, 12));
+        $steps = $questions ?? 4 + intdiv($level - 1, 10);
+        $width = $choices ?? min(8, 3 + $stageIndex + intdiv($level - 1, 12));
         $cards = [];
         $wordOrder = $rng->shuffleArray(array_keys(self::WORDS));
         $storyOrder = $rng->shuffleArray(array_keys(self::STORIES));
         for ($step = 0; $step < $steps; $step++) {
-            $cards[] = match ($game) {
+            $card = match ($game) {
                 'attention-dogs' => $this->attention($rng, $mode, $width, $level, $stageIndex),
                 'memory-pairs' => $this->memory($rng, $mode, $width, $level),
                 'reading-story' => $this->reading($rng, $mode, $stageIndex, $wordOrder[$step], $storyOrder[$step % count($storyOrder)], $level, $step),
             };
+            if ($choices !== null && count($card['options']) > $choices) {
+                $answer = $card['options'][$card['answer']];
+                $distractors = array_values(array_diff($card['options'], [$answer]));
+                $card['options'] = $rng->shuffleArray([$answer, ...array_slice($distractors, 0, $choices - 1)]);
+                $card['answer'] = array_search($answer, $card['options'], true);
+            }
+            $cards[] = $card;
         }
 
         return ['mode' => self::mode($game, $level), 'cards' => $cards];

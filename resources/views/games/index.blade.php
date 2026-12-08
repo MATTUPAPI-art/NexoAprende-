@@ -348,7 +348,7 @@
 <header class="gm-topbar">
     <span class="gm-brand">Lúmina</span>
     <h1>Juegos educativos</h1>
-    <a href="{{ $profile->autonomous_at ? route('student.own', $profile) : route('student.supervised') }}" class="gm-back">← Volver</a>
+    <a href="{{ $returnUrl }}" class="gm-back">← Volver</a>
 </header>
 
 <div class="gm-intro">
@@ -386,12 +386,15 @@
             <ol class="level-map" aria-label="Mapa de niveles de {{ $game['area'] }}">
                 @for ($level = 1; $level <= \App\Services\EducationalLevels::MAX_LEVEL; $level++)
                     @php($done = in_array($level, $completed[$code] ?? []))
-                    @php($status = $done ? 'Completado' : ($enabled && $level === $available ? 'Disponible' : 'Bloqueado'))
-                    @php($stateClass = $done ? 'level-done' : ($enabled && $level === $available ? 'level-available' : 'level-locked'))
+                    @php($playable = $enabled && ($levelAvailability[$code][$level] ?? true))
+                    @php($status = $done ? 'Completado' : (!$playable ? 'En pausa' : ($level === $available ? 'Disponible' : 'Bloqueado')))
+                    @php($stateClass = $done ? 'level-done' : ($playable && $level === $available ? 'level-available' : 'level-locked'))
                     <li data-level="{{ $level }}" data-level-state="{{ $status }}" class="{{ $stateClass }}">
                         <span>Nivel {{ $level }} · {{ $status }}</span>
                         <small>{{ \App\Services\EducationalLevels::mode($code, $level) }}</small>
-                        @if ($enabled && ($done || $level === $available))
+                        @if ($run = $openRuns[$code][$level] ?? null)
+                            <a class="level-btn" href="{{ route('student.games.show', [$profile, $run]) }}">Continuar nivel {{ $level }}</a>
+                        @elseif ($playable && ($done || $level === $available))
                             <form method="POST" action="{{ route('student.games.start', $profile) }}">
                                 @csrf
                                 <input type="hidden" name="game" value="{{ $code }}">
@@ -421,6 +424,6 @@
 </div>
 
 <div class="gm-nav-bottom">
-    <a href="{{ $profile->autonomous_at ? route('student.own', $profile) : route('student.supervised') }}">← Volver al panel</a>
+    <a href="{{ $returnUrl }}">← Volver al panel</a>
 </div>
 @endsection

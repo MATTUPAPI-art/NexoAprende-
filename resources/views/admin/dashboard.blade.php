@@ -58,6 +58,9 @@
         </section>
         <section class="card">
             <h2>Catálogo educativo</h2>
+            @if (\App\Models\EducationalLevelRevision::available())
+                <p><a href="{{ route('admin.levels') }}">Administrar niveles y revisiones</a></p>
+            @endif
             @foreach ($catalog as $code => $activity)
                 <form method="POST" action="{{ route('admin.activity', $code) }}">
                     @csrf

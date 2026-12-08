@@ -17,7 +17,8 @@ class ProgressInsights
     public function for(ChildProfile $profile, ?Builder $results = null): array
     {
         $query = $results ?? $profile->activityResults()->getQuery();
-        $allResults = (clone $query)->when(EducationalGameAttempt::available(), fn ($q) => $q->with('gameAttempt:id,activity_result_id,stage'))
+        $attemptColumns = 'gameAttempt:id,activity_result_id,stage'.(\App\Models\EducationalLevelRevision::available() ? ',educational_level_revision_id' : '');
+        $allResults = (clone $query)->when(EducationalGameAttempt::available(), fn ($q) => $q->with($attemptColumns))
             ->latest('id')->limit(250)->get();
 
         return [
@@ -131,7 +132,8 @@ class ProgressInsights
                 'activity_code',
                 $latest->activity_code
             )->where('level', $latest->level)->where('game_version', $latest->game_version)
-            ->filter(fn ($row) => !$latest->game_version || ($latest->gameAttempt && $row->gameAttempt?->stage === $latest->gameAttempt->stage))
+            ->filter(fn ($row) => !$latest->game_version || ($latest->gameAttempt && $row->gameAttempt?->stage === $latest->gameAttempt->stage
+                && $row->gameAttempt?->educational_level_revision_id === $latest->gameAttempt->educational_level_revision_id))
             ->values();
 
         if ($activityResults->count() < 2) {

@@ -37,9 +37,12 @@ class EducationalTracking
         $latest = (clone $query)->latest('id')->first();
         $versioned = EducationalGameAttempt::available();
         $stage = $latest?->game_version ? $latest->gameAttempt?->stage : null;
+        $revisions = \App\Models\EducationalLevelRevision::available();
+        $revisionId = $latest?->game_version ? $latest->gameAttempt?->educational_level_revision_id : null;
         $comparable = $latest ? (clone $query)->where('activity_code', $latest->activity_code)->where('level', $latest->level)
             ->when($versioned, fn ($q) => $q->where('game_version', $latest->game_version))
-            ->when($latest->game_version, fn ($q) => $q->whereHas('gameAttempt', fn ($run) => $run->where('stage', $stage)))
+            ->when($latest->game_version, fn ($q) => $q->whereHas('gameAttempt', fn ($run) => $run->where('stage', $stage)
+                ->when($revisions, fn ($matching) => $matching->where('educational_level_revision_id', $revisionId))))
             ->latest('created_at')->latest('id')->limit(12)->get()->reverse()->values() : collect();
         $levels = $versioned ? (clone $query)->whereNotNull('game_version')->where('completed', true)
             ->select('activity_code', 'level')->distinct()->get()->groupBy('activity_code')->map->count() : collect();

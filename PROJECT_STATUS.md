@@ -1,4 +1,12 @@
-# Estado de Lúmina — 07/12/2026
+# Estado de Lúmina — 08/12/2026
+
+## V5.3 · Integración funcional sobre el rediseño estudiantil
+
+- `feat/lumina-frontend` conserva el panel, mapa, avatares y partida de Claude (`40ed5aa`). El mapa vuelve al panel familiar, al modo supervisado o al panel propio según la sesión real. La salida supervisada conserva la contraseña del tutor.
+- Catálogo entre profesionales verificados con revisión voluntaria, copia privada independiente, retiro y adjuntos optativos. La bandeja persiste lectura por cuenta, genera avisos desde eventos educativos recientes y revalida el acceso al abrirlos. Administración edita por actividad, etapa y nivel; cada intento conserva su revisión, sus tarjetas y su criterio de aprobación. Seguimiento separa series de revisiones diferentes.
+- Las migraciones `2026_12_07_150001_add_professional_template_catalog`, `2026_12_07_150002_create_educational_inbox` y `2026_12_07_150003_version_educational_levels` están aplicadas. PostgreSQL desarrollo, lote 18, tiene 31 ejecutadas. Respaldo `activacion-v53-20261208-105522-f3c945e6` restaurado y cotejado. Se conservaron consentimientos, historiales, permisos y 15 archivos privados. La demo SQLite tiene 31 migraciones y los cuatro accesos ficticios, plantilla, cuestionario, avisos, nivel propio y resultados obtenidos al jugar niveles 1 y 2 de Atención.
+- Quedan revisión pedagógica humana y de contenido compartible, validación manual de accesibilidad y servicios externos. Claude conserva la responsabilidad de la navegación superior, hamburguesa, avatares finales, mundos, Foxy visual y temas globales. [Traspaso](CLAUDE_FRONTEND_HANDOFF.md).
+- Regresión integral: 270 pruebas PHP, 16 046 aserciones; pruebas dirigidas finales: 11 y 96 aserciones. Pasaron 33 pruebas JavaScript y Vite compiló 76 módulos. Chrome a 360 px comprobó avisos, retorno familiar y supervisado, avance 1 → 2 → 3, Foxy con Ollama real, MFA, acceso al catálogo y editor. Toda prueba funcional usó cuentas y datos ficticios.
 
 ## V5 · Auditoría funcional sobre el rediseño
 

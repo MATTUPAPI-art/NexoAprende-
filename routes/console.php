@@ -7,6 +7,12 @@ use App\Models\ProfessionalProfile;
 use App\Services\QuestionnairePublishing;
 use Illuminate\Support\Facades\DB;
 
+Artisan::command('lumina:demo-v53', function (\App\Services\UniversityDemoUpgrade $demo): int {
+    $demo->run();
+    $this->info('Demo V5.3 lista: plantilla, cuestionario, avisos, revisión de niveles y resultados de partidas ficticias.');
+    return 0;
+})->purpose('Ampliar el SQLite ficticio de demostración sin restablecerlo');
+
 Artisan::command('lumina:demo', function (\Database\Seeders\UniversityDemoSeeder $demo): int {
     if (!app()->environment('demo')) {
         $this->error('Este comando requiere el entorno demo aislado.');

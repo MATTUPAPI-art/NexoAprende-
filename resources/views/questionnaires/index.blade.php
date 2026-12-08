@@ -94,6 +94,9 @@
 @endpush
 
 @section('content')
+    @if (\App\Models\ProfessionalTemplate::available() && auth()->user()->professionalProfile?->verified)
+        <p><a class="button button-secondary" href="{{ route('professional.templates.index') }}">Catálogo profesional de plantillas</a></p>
+    @endif
     <header class="page-header">
         <div>
             <p class="eyebrow">Herramientas profesionales</p>

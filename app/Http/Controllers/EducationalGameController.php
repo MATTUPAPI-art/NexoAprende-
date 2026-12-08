@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ActivityAssignment;
 use App\Models\ChildProfile;
 use App\Models\EducationalGameAttempt;
+use App\Models\EducationalLevelRevision;
 use App\Services\ActivityCatalog;
 use App\Services\EducationalLevels;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,14 @@ class EducationalGameController extends Controller
         $next = $completed->map(fn ($levels) => $this->nextLevel($levels));
         $progress = $profile->activityResults()->whereNotNull('game_version')->latest('id')->simplePaginate(12);
 
-        return view('games.index', compact('profile', 'games', 'settings', 'completed', 'next', 'progress'));
+        $levelAvailability = EducationalLevelRevision::mapFor($profile->ageGroup());
+        $openRuns = EducationalGameAttempt::where('child_profile_id', $profile->id)->whereNull('activity_assignment_id')
+            ->whereNull('finished_at')->where('created_at', '>=', now()->subDay())->latest('id')->get(['id', 'game', 'level'])
+            ->groupBy('game')->map(fn ($runs) => $runs->unique('level')->pluck('id', 'level'));
+        $returnUrl = $request->attributes->has('supervised_profile') ? route('student.supervised')
+            : ($profile->autonomous_at ? route('student.own', $profile) : route('dashboard'));
+
+        return view('games.index', compact('profile', 'games', 'settings', 'completed', 'next', 'progress', 'levelAvailability', 'returnUrl', 'openRuns'));
     }
 
     public function start(Request $request, int $childProfile, EducationalLevels $levels): RedirectResponse
@@ -40,25 +48,31 @@ class EducationalGameController extends Controller
         $attempt = DB::transaction(function () use ($profile, $input, $game, $level, $levels): EducationalGameAttempt {
             $profile = ChildProfile::lockOwned($profile->id, $profile->user_id);
             $assignment = $this->assignment($profile, $input['assignment'] ?? null, $game, $level, true);
-            if (!$assignment) {
-                abort_unless((bool) (ActivityCatalog::settings()->get($game)?->enabled ?? true), 409, 'La actividad está en pausa.');
-                $completed = $this->completedLevels($profile, $game);
-                abort_if($level > $this->nextLevel($completed) && !in_array($level, $completed, true), 403, 'Completa los niveles anteriores antes de continuar.');
-            }
             $existing = EducationalGameAttempt::where('child_profile_id', $profile->id)->where('game', $game)->where('level', $level)
                 ->where('activity_assignment_id', $assignment?->id)->whereNull('finished_at')->where('created_at', '>=', now()->subDay())->first();
             if ($existing) {
                 return $existing;
             }
+            if (!$assignment) {
+                abort_unless((bool) (ActivityCatalog::settings()->get($game)?->enabled ?? true), 409, 'La actividad está en pausa.');
+                $completed = $this->completedLevels($profile, $game);
+                abort_if($level > $this->nextLevel($completed) && !in_array($level, $completed, true), 403, 'Completa los niveles anteriores antes de continuar.');
+            }
             $stage = $profile->ageGroup();
-            $challenge = $levels->build($game, $level, $stage, random_int(0, 2147483647));
+            $revision = EducationalLevelRevision::latestFor($game, $stage, $level);
+            abort_if($revision && !$revision->enabled, 409, 'Este nivel está en pausa.');
+            $cards = $revision?->cards ?? $levels->build($game, $level, $stage, random_int(0, 2147483647), $revision?->questions, $revision?->options)['cards'];
 
             $attempt = new EducationalGameAttempt;
             $attempt->forceFill([
                 'child_profile_id' => $profile->id, 'activity_assignment_id' => $assignment?->id,
                 'game' => $game, 'level' => $level, 'stage' => $stage, 'version' => EducationalLevels::VERSION,
-                'cards' => $challenge['cards'],
-            ])->save();
+                'cards' => $cards,
+            ]);
+            if ($revision) {
+                $attempt->levelRevision()->associate($revision);
+            }
+            $attempt->save();
 
             return $attempt;
         });
@@ -76,14 +90,20 @@ class EducationalGameController extends Controller
         $card = $run->cards[$run->step] ?? null;
         $result = $run->finished_at ? $profile->activityResults()->find($run->activity_result_id) : null;
         $mode = EducationalLevels::mode($run->game, $run->level, $run->version);
+        $revision = $run->educational_level_revision_id ? $run->levelRevision : null;
+        $passing = $revision?->passing ?? 75;
+        $instructions = $revision?->instructions;
         $nextLevel = null;
-        $freePlay = $result && (bool) (ActivityCatalog::settings()->get($run->game)?->enabled ?? true);
-        if ($freePlay && $result->completed) {
+        $catalogEnabled = (bool) (ActivityCatalog::settings()->get($run->game)?->enabled ?? true);
+        $availability = $result ? (EducationalLevelRevision::mapFor($profile->ageGroup())[$run->game] ?? []) : [];
+        $freePlay = $result && $catalogEnabled && ($availability[$run->level] ?? true);
+        if ($catalogEnabled && $result?->completed) {
             $next = $this->nextLevel($this->completedLevels($profile, $run->game));
-            $nextLevel = $next <= EducationalLevels::MAX_LEVEL ? $next : null;
+            $nextLevel = $next <= EducationalLevels::MAX_LEVEL && ($availability[$next] ?? true) ? $next : null;
         }
+        $retryAssignment = $run->activity_assignment_id && !$result?->completed && ($availability[$run->level] ?? true);
 
-        return view('games.play', compact('profile', 'run', 'card', 'result', 'mode', 'nextLevel', 'freePlay'));
+        return view('games.play', compact('profile', 'run', 'card', 'result', 'mode', 'nextLevel', 'freePlay', 'retryAssignment', 'passing', 'instructions'));
     }
 
     public function step(Request $request, int $childProfile, int $attempt): RedirectResponse
@@ -140,7 +160,8 @@ class EducationalGameController extends Controller
 
     private function finish(ChildProfile $profile, EducationalGameAttempt $run, ?ActivityAssignment $assignment): void
     {
-        $completed = $run->correct * 4 >= $run->step * 3;
+        $passing = $run->educational_level_revision_id ? $run->levelRevision->passing : 75;
+        $completed = $run->correct * 100 >= $run->step * $passing;
         $result = $profile->activityResults()->create([
             'activity_code' => $run->game, 'correct_answers' => $run->correct, 'errors' => $run->step - $run->correct,
             'attempts' => $run->step, 'duration_seconds' => max(1, min(86400, (int) $run->created_at->diffInSeconds(now()))),

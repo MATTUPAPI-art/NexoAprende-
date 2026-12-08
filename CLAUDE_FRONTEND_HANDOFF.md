@@ -2,7 +2,7 @@
 
 Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderizado en servidor, Vite y JavaScript sin framework para las interacciones existentes. `routes/web.php` define las rutas de aplicación y Fortify aporta las de autenticación. Los controladores y servicios validan permisos, estado y datos. El rediseño de fase 7 puede modificar HTML, estilos, navegación visual y animación. Modelos, migraciones, controladores, middleware, formularios, permisos y contratos de datos requieren autorización para cambios funcionales.
 
-**Base de trabajo.** La rama `feat/lumina-frontend` conserva el rediseño de Claude de `52d5110` y sirve de base a las correcciones V5. Desarrollo y la demo tienen las 28 migraciones activas. Usa la demo ficticia separada para diseñar y verificar. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
+**Base de trabajo.** `feat/lumina-frontend` conserva los rediseños `52d5110` y `40ed5aa` de Claude. Desarrollo y la demo tienen 31 migraciones. Usa la demo ficticia separada para diseñar y verificar. [Arranque y acceso local](DEMO_Y_QA_FINAL.md#arrancar-la-demo-ya-preparada-en-este-workspace).
 
 ## Mapa y contratos de vistas
 
@@ -21,6 +21,9 @@ Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderiza
 | `games/{index,play}` | `GET/POST /perfiles/{childProfile}/juegos`, `GET/POST .../{attempt}`. Inicio envía `game`, `level`, `assignment` opcional; partida envía `step`, `action` y `choice` al responder. | Catálogo, configuraciones y progreso en índice. `$profile`, `$run`, `$card`, `$result`, `$mode` en partida. Mostrar solo la fase actual de memoria y nunca renderizar `answer` ni el conjunto de cartas como JSON. |
 | `components/foxy`, `foxy/guide` | Ayudas fijas dentro de vistas. `GET/POST /ayuda` ofrece temas rápidos para adultos. `POST /ayuda/conversacion` envía `question`; `DELETE` en la misma ruta reinicia. | Props `message`, `state`, `guide`; en guía `$situations`, `$answer`, `$scenario`, `$history` y `$chatStatus`. Conserva `data-foxy-state`, `data-foxy-chat` y el indicador de proceso. En modo supervisado solo se muestran ayudas fijas. |
 | `admin/dashboard` | `GET /administracion`; `PUT` a cuentas, verificaciones, actividades e incidencias; `POST /administracion/incidencias`. | `$available`, `$counts`, `$users`, `$reviews`, `$catalog`, `$settings`, `$incidents`, `$audit`, `$categories`. Sin perfiles, resultados ni archivos de estudiantes. |
+| `templates/{index,review,show,content}` | Catálogo `/panel-profesional/plantillas`, revisión y publicación en `/revisar/{questionnaire}`, detalle `/{template}`, copia `POST /{template}/copia`, retiro `DELETE /{template}` y medios autenticados en `/{template}/medios/{asset}`. | `$catalog`, `$drafts`, `$profile`, `$record`, `$content`, `$revision`. Conserva las confirmaciones independientes `confirmed` e `images`. Nunca renderices rutas de almacenamiento. |
+| `notifications/index`, `partials/inbox-link` | `GET /notificaciones`, `POST /notificaciones/{notification}` y `POST /notificaciones/leer-todas`. | `$notifications`, `$events`, `$unread`. Abrir revalida permisos y registra lectura. Conserva los formularios y token CSRF para las mutaciones. |
+| `admin/levels` | `GET/POST /administracion/niveles`; selector `game`, `stage`, `level`; al guardar requiere contraseña reciente. | `$key`, `$revision`, `$history`, `$defaults`. Conserva el ID esperado `revision`, disponibilidad, instrucciones, preguntas, opciones, criterio `passing` y tarjetas `content`. Las ediciones generan revisiones nuevas. |
 
 ## Estilos, JavaScript y componentes
 
@@ -32,7 +35,7 @@ Lúmina es una aplicación Laravel con PostgreSQL en desarrollo, Blade renderiza
 
 ## Inventario completo de Blade
 
-Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 52 archivos, incluidos layouts, parciales y una plantilla heredada. La columna de alcance indica qué revisar en conjunto.
+Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 60 archivos, incluidos layouts, parciales y una plantilla heredada.
 
 | Alcance | Archivos | Total |
 | --- | --- | ---: |
@@ -43,8 +46,9 @@ Los nombres son relativos a `resources/views` y omiten `.blade.php`. Hay 52 arch
 | Tareas y seguimiento | `activities-assigned`, `progress` | 2 |
 | Cuestionarios | `questionnaires/layout`, `questionnaires/index`, `questionnaires/create`, `questionnaires/edit`, `questionnaires/builder`, `questionnaires/preview`, `questionnaires/history`, `questionnaires/assigned-list`, `questionnaires/assigned`, `questionnaires/reading-intro`, `questionnaires/reading-progress` | 11 |
 | Juegos | `games/index`, `games/play`, `demo-atencion`, `demo-memoria`, `demo-lectura` | 5 |
-| Foxy y administración | `components/foxy`, `foxy/guide`, `admin/dashboard` | 3 |
-| Parciales compartidos | `partials/consent-guard`, `partials/educational-tracking`, `partials/family-pagination`, `partials/public-id`, `partials/public-explore`, `partials/public-explore-script` | 6 |
+| Foxy, avatares y administración | `components/foxy`, `components/student-avatar`, `foxy/guide`, `admin/dashboard`, `admin/levels` | 5 |
+| Plantillas y avisos | `templates/index`, `templates/review`, `templates/show`, `templates/content`, `notifications/index` | 5 |
+| Parciales compartidos | `partials/consent-guard`, `partials/educational-tracking`, `partials/family-pagination`, `partials/public-id`, `partials/public-explore`, `partials/public-explore-script`, `partials/inbox-link` | 7 |
 
 ## Comportamientos que deben sobrevivir al rediseño
 
@@ -67,5 +71,6 @@ Para transferir el trabajo, comparte la rama y el SHA verificado, abre esta guí
 - Estudiantil. Exploradores con acciones breves y concretas, Aventureros con misiones y Desafíos con objetivos e historial. Elección de avatar abierta y opciones de texto amplio y vista sencilla. La edad orienta la presentación. Evita relojes obligatorios, penalizaciones visuales y comparaciones entre estudiantes.
 - Administrativo. Densidad operativa con filtros y estados explícitos, acciones de cuenta separadas de verificación e incidencias. Ningún enlace a expedientes infantiles desde este panel.
 - Foxy. Mascota original en bienvenida, pista y respuesta. Usa movimiento voluntario o reducido, sin bloquear acciones ni depender de audio. En modo supervisado conserva los mensajes fijos.
+- Ilustración y navegación pendientes. Conserva el panel estudiantil y sus SVG actuales como base. Añade mundos y conexiones de niveles, menú hamburguesa persistente, temas globales y salida supervisada en la barra superior. El mapa usa `$returnUrl` determinado por sesión; salir de supervisión requiere el `POST student.leave` y contraseña del tutor. No sustituyas esas decisiones por enlaces incondicionales.
 
 Comprueba teclado, foco, contraste, 360 px, tablet y escritorio. Revisa el recorrido de cada rol en una base ficticia siguiendo [DEMO_Y_QA_FINAL.md](DEMO_Y_QA_FINAL.md).

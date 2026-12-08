@@ -32,7 +32,13 @@ $professional = App\\Models\\User::factory()->professional()->create(['email' =>
 $professional->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now(),
     'two_factor_recovery_codes' => encrypt(json_encode([getenv('LUMINA_SMOKE_RECOVERY')]))])->save();
 $identity = $professional->professionalProfile()->create(['specialty'=>'Educación de muestra','license_number'=>'DEMO-CHROME-1']);
+$identity->forceFill(['verified' => true])->save();
 $profile->professionals()->attach($identity->id, ['allow_progress'=>true,'allow_questionnaires'=>true]);
+App\\Models\\ActivityAssignment::create(['child_profile_id'=>$profile->id,'professional_profile_id'=>$identity->id,'activity_code'=>'memory-pairs']);
+$draft = $identity->questionnaires()->create(['title'=>'Plantilla ficticia de Chrome']);
+$draft->questions()->create(['question_text'=>'¿Qué aprendiste de la historia?', 'question_type'=>'written', 'position'=>1]);
+$publishing = $app->make(App\\Services\\QuestionnairePublishing::class);
+$app->make(App\\Services\\ProfessionalTemplates::class)->publish($identity,$draft->id,$publishing->fingerprint($draft->fresh()->load('questions.options')),false);
 ` });
 if (setup.status !== 0) throw new Error(`Base ficticia no preparada (${setup.status}).`);
 const server = spawn('php', ['-S', `127.0.0.1:${web}`, resolve('vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')],
@@ -80,16 +86,29 @@ try {
     await until(() => evaluate('!!document.querySelector("input[name=email]")'), 'No se mostró el formulario de acceso.');
     await evaluate(`document.querySelector('input[name=email]').value='browser@lumina.example'; document.querySelector('input[name=password]').value=${JSON.stringify(password)}; document.querySelector('input[name=email]').form.requestSubmit();`);
     await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'No se abrió el panel familiar.');
+    await evaluate(`document.querySelector('a[href$="/notificaciones"]').click()`);
+    await until(() => evaluate('document.body.innerText.includes("Actividad asignada")'), 'La bandeja familiar no mostró la actividad.');
+    await evaluate(`document.querySelector('form[action$="/leer-todas"]').requestSubmit()`);
+    await until(() => evaluate('document.body.innerText.includes("0 sin leer.")'), 'La bandeja no conservó la lectura.');
+    await evaluate('document.querySelector("a[href$=panel]").click()');
+    await until(() => evaluate(`!!document.querySelector('a[href$="/juegos#attention-dogs"]')`), 'No se pudo volver al panel familiar.');
+    await evaluate(`document.querySelector('a[href$="/juegos#attention-dogs"]').click()`);
+    await until(() => evaluate(`document.querySelector('.gm-back')?.pathname === '/panel'`), 'Volver desde el mapa familiar no apunta al panel.');
+    await evaluate('document.querySelector(".gm-back").click()');
+    await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'El retorno familiar no abrió el panel.');
     await evaluate('document.querySelector("form[action$=modo-supervisado]").requestSubmit()');
     await until(() => evaluate('!!document.querySelector("[data-stage=preadolescente]")'), 'No se abrió el panel supervisado.');
-    if (!await evaluate('innerWidth === 360 && document.body.innerText.includes("Aventureros") && !!document.querySelector("[data-foxy-state=welcome]")')) {
-        throw new Error('Etapa, ancho o Foxy inesperado.');
+    const studentScreen = await evaluate(`JSON.stringify({ width: document.documentElement.clientWidth, stage: document.querySelector('.sp-stage')?.textContent.trim(), foxy: !!document.querySelector('[data-foxy-state=welcome]') })`);
+    const student = JSON.parse(studentScreen);
+    if (student.width !== 360 || student.stage !== 'Aventureros' || !student.foxy) {
+        throw new Error(`Etapa, ancho o Foxy inesperado: ${studentScreen}`);
     }
     await evaluate('document.querySelector("a[href$=juegos]").click()');
     await until(() => evaluate('document.querySelectorAll("[data-level]").length === 150'), 'El catálogo no mostró los 150 niveles.');
+    if (!await evaluate(`document.querySelector('.gm-back')?.pathname === '/modo-supervisado'`)) throw new Error('Volver desde supervisión apunta fuera del modo.');
     await evaluate('document.querySelector("form[action$=juegos]").requestSubmit()');
     for (let level = 1; level <= 3; level++) {
-        await until(() => evaluate(`document.querySelector('h1')?.textContent.endsWith('Nivel ${level}') && !!document.querySelector('input[name=choice]')`), 'No se abrió el nivel disponible.');
+        await until(() => evaluate(`document.querySelector('.gp-title, h1')?.textContent.trim().endsWith('Nivel ${level}') && !!document.querySelector('input[name=choice]')`), 'No se abrió el nivel disponible.');
         for (let step = 0; step < 4; step++) {
             await until(() => evaluate(`document.querySelector('input[name=step]')?.value === '${step}'`), 'El servidor no avanzó la partida.');
             await evaluate(`(() => {
@@ -143,6 +162,10 @@ try {
     await evaluate('document.querySelector(".profile-link").click()');
     await until(() => evaluate('!!document.querySelector("#profile-photo") && document.body.innerText.includes("Identificador y verificación")'), 'No se encontró el formulario de fotografía en el perfil profesional.');
     await evaluate('document.querySelector("a[href$=panel-profesional]").click()');
+    await until(() => evaluate(`!!document.querySelector('a[href$="/panel-profesional/plantillas"]')`), 'No se encontró el catálogo profesional.');
+    await evaluate(`document.querySelector('a[href$="/panel-profesional/plantillas"]').click()`);
+    await until(() => evaluate('document.body.innerText.includes("Plantilla ficticia de Chrome")'), 'El catálogo no mostró la plantilla compartida.');
+    await evaluate(`document.querySelector('a[href$="/panel-profesional"]').click()`);
     await until(() => evaluate(`!!document.querySelector('a[href$="/panel-profesional/cuestionarios"]')`), 'No se encontró la entrada a cuestionarios.');
     await evaluate(`document.querySelector('a[href$="/panel-profesional/cuestionarios"]').click()`);
     await until(() => evaluate(`!!document.querySelector('a[href$="/cuestionarios/crear"]')`), 'El panel de cuestionarios no permitió acceder a la creación.');
@@ -152,7 +175,7 @@ try {
     await until(() => evaluate(`!!document.querySelector('a[href$="/editor"]')`), 'El cuestionario no condujo al editor visual.');
     await evaluate(`document.querySelector('a[href$="/editor"]').click()`);
     await until(() => evaluate('!!document.querySelector("#questionnaire-builder")'), 'No se abrió el editor visual.');
-    console.log(`Chrome 360 px: exploración pública, tema y movimiento reducido, mapa con 150 niveles, avance 1 → 2 → 3, avatar, aislamiento, retorno familiar, Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta generada y reinicio' : 'alternativa local'}), MFA profesional, acceso al perfil y creación y apertura del editor comprobados.`);
+    console.log(`Chrome 360 px: exploración pública, bandeja, retorno familiar/supervisado, mapa y niveles 1 → 2 → 3, avatar, Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}), MFA, plantillas y editor comprobados.`);
 } finally {
     socket?.close();
     browser.kill();

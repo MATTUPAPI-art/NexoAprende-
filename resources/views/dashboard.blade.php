@@ -386,6 +386,7 @@
 
 <main class="container">
     @include('partials.consent-guard')
+    <nav aria-label="Avisos del panel">@include('partials.inbox-link')</nav>
 
     @if (session('success'))
         <div class="alert-success" role="status">

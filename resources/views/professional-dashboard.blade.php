@@ -308,6 +308,13 @@
 
 <main class="container">
     @include('partials.consent-guard')
+    <nav aria-label="Recursos profesionales">
+        @include('partials.inbox-link')
+        @if ($professional->verified && \App\Models\ProfessionalTemplate::available())
+            <a class="nav-link" href="{{ route('professional.templates.index') }}">Plantillas</a>
+        @endif
+        <a class="nav-link" href="{{ route('foxy.show') }}">Ayuda de Foxy</a>
+    </nav>
 
     @if (session('success'))
         <div class="alert-success" role="status">{{ session('success') }}</div>

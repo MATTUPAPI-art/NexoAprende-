@@ -316,6 +316,7 @@
 </header>
 
 <main class="gp-main">
+    @if ($instructions && !$result)<p class="gp-result-hint">{{ $instructions }}</p>@endif
 
     @if ($result)
 
@@ -329,7 +330,7 @@
                     <h2>Puedes volver a intentarlo</h2>
                 @endif
                 <p class="gp-result-stats">{{ $result->correct_answers }} aciertos · {{ $result->errors }} errores · {{ $result->hints_used }} ayudas</p>
-                <p class="gp-result-hint">Para completar un nivel, acierta al menos tres de cada cuatro preguntas. Las pistas y el tiempo no limitan el avance.</p>
+                <p class="gp-result-hint">Para completar este nivel se requiere al menos {{ $passing }} % de respuestas correctas. Las pistas y el tiempo no limitan el avance.</p>
                 <div class="gp-result-actions">
                     @if ($nextLevel)
                         <form method="POST" action="{{ route('student.games.start', $profile) }}">
@@ -339,7 +340,7 @@
                             <button class="gp-btn gp-btn-primary">Jugar nivel {{ $nextLevel }}</button>
                         </form>
                     @endif
-                    @if ((!$run->activity_assignment_id && $freePlay) || ($run->activity_assignment_id && !$result->completed))
+                    @if ((!$run->activity_assignment_id && $freePlay) || $retryAssignment)
                         <form method="POST" action="{{ route('student.games.start', $profile) }}">
                             @csrf
                             <input type="hidden" name="game" value="{{ $run->game }}">

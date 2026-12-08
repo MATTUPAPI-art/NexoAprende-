@@ -7,6 +7,11 @@ use Illuminate\Support\Facades\Schema;
 
 class EducationalGameAttempt extends Model
 {
+    public function levelRevision(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(EducationalLevelRevision::class, 'educational_level_revision_id');
+    }
+
     protected $hidden = ['cards'];
 
     public static function available(): bool

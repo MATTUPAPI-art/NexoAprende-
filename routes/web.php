@@ -106,10 +106,26 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccountProtection::c
 */
 
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa::class, \App\Http\Middleware\PrivatePanel::class])->group(function () {
+    Route::prefix('notificaciones')->controller(\App\Http\Controllers\EducationalInboxController::class)->group(function (): void {
+        Route::get('/', 'index')->name('notifications.index');
+        Route::post('/leer-todas', 'markAll')->name('notifications.read-all');
+        Route::post('/{notification}', 'open')->whereNumber('notification')->name('notifications.open');
+    });
+    Route::prefix('panel-profesional/plantillas')->controller(\App\Http\Controllers\ProfessionalTemplateController::class)->group(function (): void {
+        Route::get('/', 'index')->name('professional.templates.index');
+        Route::get('/revisar/{questionnaire}', 'review')->whereNumber('questionnaire')->name('professional.templates.review');
+        Route::post('/revisar/{questionnaire}', 'publish')->whereNumber('questionnaire')->middleware('throttle:8,1,template-publish')->name('professional.templates.publish');
+        Route::get('/{template}', 'show')->whereNumber('template')->name('professional.templates.show');
+        Route::post('/{template}/copia', 'copy')->whereNumber('template')->middleware('throttle:10,1,template-copy')->name('professional.templates.copy');
+        Route::delete('/{template}', 'withdraw')->whereNumber('template')->name('professional.templates.withdraw');
+        Route::get('/{template}/medios/{asset}', 'media')->whereNumber('template')->where('asset','file-[0-9]+')->name('professional.templates.media');
+    });
     Route::prefix('administracion')->middleware(\App\Http\Middleware\Administrator::class)
         ->controller(\App\Http\Controllers\AdministrationController::class)->group(function (): void {
             Route::get('/', 'index')->name('admin.dashboard');
+            Route::get('/niveles', [\App\Http\Controllers\EducationalLevelAdminController::class, 'show'])->name('admin.levels');
             Route::middleware(['password.confirm', 'throttle:30,1,admin-operations'])->group(function (): void {
+                Route::post('/niveles', [\App\Http\Controllers\EducationalLevelAdminController::class, 'save'])->name('admin.levels.save');
                 Route::put('/cuentas/{user}', 'account')->whereNumber('user')->name('admin.account');
                 Route::put('/verificaciones/{professional}', 'verify')->whereNumber('professional')->name('admin.verify');
                 Route::post('/autonomia', 'offerAutonomy')->name('admin.autonomy.offer');
