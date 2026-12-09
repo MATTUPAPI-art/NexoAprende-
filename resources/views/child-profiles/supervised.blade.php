@@ -1043,6 +1043,116 @@
             .sp-card--account { grid-column: 1 / -1; }
         }
 
+        /* ── QUICK ACTIONS ─────────────────────── */
+        .sp-quick-bar {
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            padding: .6rem 1.25rem;
+            display: flex;
+            gap: .5rem;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .sp-quick-bar::-webkit-scrollbar { display: none; }
+        .sp-quick-action {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: .22rem;
+            padding: .45rem .7rem;
+            border-radius: .75rem;
+            text-decoration: none;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--ink);
+            border: 1.5px solid var(--border);
+            background: var(--cream);
+            white-space: nowrap;
+            transition: background .15s, border-color .15s, transform .12s;
+            flex-shrink: 0;
+        }
+        .sp-quick-action:hover, .sp-quick-action:focus-visible {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent-dark);
+            transform: translateY(-2px);
+            outline: none;
+        }
+        .sp-quick-action-icon {
+            font-size: 1.3rem; line-height: 1;
+        }
+        .sp-quick-action--badge { position: relative; }
+        .sp-quick-action--badge::after {
+            content: attr(data-badge);
+            position: absolute; top: .2rem; right: .2rem;
+            background: var(--amber); color: var(--forest);
+            font-size: .6rem; font-weight: 700; line-height: 1;
+            padding: .1rem .3rem; border-radius: 2rem;
+            min-width: .9rem; text-align: center;
+        }
+
+        /* ── HERO EDIT BUTTON ───────────────────── */
+        .sp-hero-edit {
+            display: inline-flex; align-items: center; gap: .3rem;
+            font-size: .8rem; font-weight: 600;
+            color: var(--accent); text-decoration: none;
+            padding: .2rem .7rem; border-radius: 2rem;
+            border: 1.5px solid currentColor;
+            transition: background .15s, color .15s;
+            margin-top: .4rem;
+        }
+        .sp-hero-edit:hover { background: var(--accent); color: #fff; }
+
+        /* ── GAMES 3-COL GRID ───────────────────── */
+        .sp-card--games .sp-activity-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        @media (max-width: 600px) {
+            .sp-card--games .sp-activity-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 360px) {
+            .sp-card--games .sp-activity-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ── ENTRANCE ANIMATIONS ────────────────── */
+        @keyframes sp-enter {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .sp-card {
+            animation: sp-enter .38s var(--ease) both;
+        }
+        .sp-main > .sp-card:nth-child(1) { animation-delay: .04s; }
+        .sp-main > .sp-card:nth-child(2) { animation-delay: .09s; }
+        .sp-main > .sp-card:nth-child(3) { animation-delay: .14s; }
+        .sp-main > .sp-card:nth-child(4) { animation-delay: .18s; }
+        .sp-main > .sp-card:nth-child(5) { animation-delay: .22s; }
+        .sp-main > .sp-card:nth-child(6) { animation-delay: .26s; }
+        .sp-main > .sp-card:nth-child(n+7) { animation-delay: .3s; }
+
+        /* ── MÁS OPCIONES ───────────────────────── */
+        .sp-mas-wrap {
+            grid-column: 1 / -1;
+            border: 1.5px dashed var(--border);
+            border-radius: var(--radius);
+        }
+        .sp-mas-wrap summary {
+            cursor: pointer; list-style: none;
+            font-family: inherit; font-size: .88rem; font-weight: 600;
+            color: var(--muted); padding: .9rem 1.25rem;
+            display: flex; align-items: center; gap: .4rem;
+            user-select: none; border-radius: var(--radius);
+        }
+        .sp-mas-wrap summary::-webkit-details-marker { display: none; }
+        .sp-mas-wrap summary::before { content: '▸'; font-size: .8em; }
+        .sp-mas-wrap[open] summary::before { content: '▾'; }
+        .sp-mas-wrap summary:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+        .sp-mas-inner {
+            display: grid; gap: 1.25rem;
+            padding: 0 1.25rem 1.25rem;
+        }
+
         /* ── CONTINUE CARD ──────────────────────── */
         .sp-continue-wrap {
             display: flex;
@@ -1073,6 +1183,7 @@
 
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
+            .sp-card { animation: none !important; }
         }
     </style>
 </head>
@@ -1186,6 +1297,35 @@
 
     @if ($profile)
 
+    <!-- QUICK ACTIONS BAR -->
+    <nav class="sp-quick-bar" aria-label="Accesos directos">
+        @if (\App\Models\EducationalGameAttempt::available())
+        <a class="sp-quick-action" href="{{ route('student.games.index', $profile) }}">
+            <span class="sp-quick-action-icon" aria-hidden="true">🗺</span>Juegos
+        </a>
+        @endif
+        @if ($activitiesAvailable)
+        <a class="sp-quick-action {{ $pendingActivities > 0 ? 'sp-quick-action--badge' : '' }}" href="{{ route('activity-assignments.index', $profile) }}"
+           @if($pendingActivities > 0) data-badge="{{ $pendingActivities }}" @endif>
+            <span class="sp-quick-action-icon" aria-hidden="true">📋</span>Tareas
+        </a>
+        @endif
+        @if ($questionnairesAvailable)
+        <a class="sp-quick-action {{ $pendingQuestionnaires > 0 ? 'sp-quick-action--badge' : '' }}" href="{{ route('assigned-questionnaires.index', $profile) }}"
+           @if($pendingQuestionnaires > 0) data-badge="{{ $pendingQuestionnaires }}" @endif>
+            <span class="sp-quick-action-icon" aria-hidden="true">📝</span>Cuestionarios
+        </a>
+        @endif
+        @if ($rewards)
+        <a class="sp-quick-action" href="#recompensas">
+            <span class="sp-quick-action-icon" aria-hidden="true">🎨</span>Personalización
+        </a>
+        @endif
+        <a class="sp-quick-action" href="{{ route('child-profiles.progress', $profile) }}">
+            <span class="sp-quick-action-icon" aria-hidden="true">📊</span>Mi progreso
+        </a>
+    </nav>
+
     <!-- HERO -->
     <section class="sp-hero">
         <div class="sp-avatar">
@@ -1195,6 +1335,9 @@
         <div class="sp-hero-info">
             <p class="sp-stage">{{ $stage[0] ?? 'Exploradores' }}</p>
             <h1>{{ $rewards['display_name'] ?? $profile->name }}</h1>
+            @if ($preferencesAvailable)
+            <a class="sp-hero-edit" href="#personalización">✎ Editar perfil</a>
+            @endif
             <p class="sp-stage-desc">{{ $stage[1] ?? '' }}</p>
             <p class="sp-hero-stats">
                 <span class="sp-hero-stat">{{ (int) $completed->total }} actividades</span>
@@ -1368,8 +1511,13 @@
             </div>
         </section>
 
+        <!-- MÁS OPCIONES (historial + cuenta) -->
+        <details class="sp-mas-wrap">
+            <summary>Más opciones</summary>
+            <div class="sp-mas-inner">
+
         <!-- HISTORY -->
-        <section class="sp-card sp-card--history">
+        <section class="sp-card sp-card--history" style="margin:0">
             <h2>Mi recorrido</h2>
             <p class="sp-progress-link"><a href="{{ route('child-profiles.progress', $profile) }}">Consultar seguimiento y filtros</a></p>
             <ul class="sp-history">
@@ -1389,7 +1537,7 @@
 
         <!-- PREFERENCES -->
         @if ($preferencesAvailable)
-        <section class="sp-card sp-card--preferences">
+        <section class="sp-card sp-card--preferences" id="personalización" style="margin:0">
             <h2>Personalización</h2>
             @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
             <form method="POST" action="{{ $supervised ? route('student.preferences') : route('student.own.preferences', $profile) }}">
@@ -1445,6 +1593,9 @@
             </form>
         </section>
         @endif
+
+            </div><!-- /sp-mas-inner -->
+        </details><!-- /sp-mas-wrap -->
 
         <!-- RECOMPENSAS (tienda / vestuarios) -->
         @if ($rewards)

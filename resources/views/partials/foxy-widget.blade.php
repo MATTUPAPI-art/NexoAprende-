@@ -130,15 +130,22 @@
                 .fw-info { flex: 1; min-width: 0; }
                 .fw-info strong { display: block; font-size: .93rem; font-weight: 800; line-height: 1.2; }
                 .fw-info small { font-size: .71rem; opacity: .75; }
-                .foxy-close-btn {
-                    margin-left: auto; background: rgba(255,255,255,.15); border: none; color: #fff;
-                    font-size: 1.1rem; line-height: 1; cursor: pointer;
+                .foxy-close-btn, .foxy-expand-btn {
+                    background: rgba(255,255,255,.15); border: none; color: #fff;
+                    font-size: 1rem; line-height: 1; cursor: pointer;
                     width: 1.75rem; height: 1.75rem; border-radius: 50%;
                     display: flex; align-items: center; justify-content: center;
                     padding: 0; flex-shrink: 0; transition: background .15s;
                 }
-                .foxy-close-btn:hover { background: rgba(255,255,255,.3); }
-                .foxy-close-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+                .foxy-close-btn { margin-left: auto; font-size: 1.1rem; }
+                .foxy-close-btn:hover, .foxy-expand-btn:hover { background: rgba(255,255,255,.3); }
+                .foxy-close-btn:focus-visible, .foxy-expand-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+
+                /* Expanded state */
+                .foxy-widget[data-fw-expanded] .foxy-panel {
+                    width: min(560px, calc(100vw - 2.5rem)) !important;
+                    max-height: 88vh !important;
+                }
 
                 /* ── CHAT AREA ── */
                 .fw-chat {
@@ -146,9 +153,9 @@
                     display: flex; flex-direction: column; gap: .45rem;
                     background: #f0ede5; scroll-behavior: smooth;
                 }
-                .fw-msg { display: flex; }
-                .fw-msg--bot { justify-content: flex-start; }
-                .fw-msg--user { justify-content: flex-end; }
+                .fw-msg { display: flex; flex-direction: column; gap: .05rem; }
+                .fw-msg--bot { align-items: flex-start; }
+                .fw-msg--user { align-items: flex-end; }
                 .fw-bubble {
                     max-width: 82%; padding: .5rem .78rem;
                     font-size: .875rem; line-height: 1.5; margin: 0;
@@ -165,18 +172,50 @@
                 }
                 .fw-msg[data-msg-status="error"] .fw-bubble { background: #fff3d9; color: #7a4a00; }
                 .fw-msg[data-msg-status="call"] .fw-bubble { background: #fff3d9; border: 1px solid #d99a45; color: #5a3800; }
-                .fw-msg[data-msg-status="thinking"] .fw-bubble {
-                    color: #53635b; font-style: italic;
-                    animation: fw-blink 1.4s ease-in-out infinite;
+
+                /* Typing dots (replaces blinking text) */
+                .fw-bubble--typing {
+                    display: flex; gap: .28rem; align-items: center;
+                    padding: .62rem .85rem; background: #fff;
+                    border-radius: 0 .85rem .85rem .85rem;
                 }
-                @keyframes fw-blink { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+                .fw-bubble--typing span {
+                    display: block; width: 7px; height: 7px; border-radius: 50%;
+                    background: #9bb5aa;
+                    animation: fw-dot 1.2s ease-in-out infinite;
+                }
+                .fw-bubble--typing span:nth-child(2) { animation-delay: .18s; }
+                .fw-bubble--typing span:nth-child(3) { animation-delay: .36s; }
+                @keyframes fw-dot {
+                    0%, 70%, 100% { transform: translateY(0); opacity: .35; }
+                    35% { transform: translateY(-5px); opacity: 1; }
+                }
+
+                /* Timestamps */
+                .fw-time {
+                    font-size: .63rem; color: #9eb8ae; display: block;
+                    padding: .04rem .35rem; max-width: 82%;
+                }
+                .fw-msg--user .fw-time { text-align: right; }
 
                 /* ── COMPOSE ── */
                 .fw-compose { flex-shrink: 0; border-top: 1px solid #e0ddd5; background: #fffdf5; }
 
+                .fw-quick-wrap { border: none; }
+                .fw-quick-toggle {
+                    list-style: none; cursor: pointer;
+                    font-family: inherit; font-size: .72rem; font-weight: 600;
+                    color: #7a9e8e; padding: .4rem .75rem .15rem;
+                    display: flex; align-items: center; gap: .3rem;
+                    user-select: none;
+                }
+                .fw-quick-toggle::-webkit-details-marker { display: none; }
+                .fw-quick-toggle::before { content: '▸ '; }
+                .fw-quick-wrap[open] .fw-quick-toggle::before { content: '▾ '; }
+
                 .fw-chips {
                     display: flex; flex-wrap: wrap; gap: .3rem;
-                    padding: .55rem .75rem .35rem;
+                    padding: .2rem .75rem .4rem;
                 }
                 .fw-chip {
                     font-family: inherit; font-size: .74rem; font-weight: 600;
@@ -335,6 +374,7 @@
                             <strong>Foxy</strong>
                             <small>Asistente Lúmina</small>
                         </div>
+                        <button class="foxy-expand-btn" type="button" data-fw-expand aria-label="Expandir panel" title="Expandir / Restaurar">⤢</button>
                         <button class="foxy-close-btn" type="button" aria-label="Minimizar Foxy">×</button>
                     </div>
 
@@ -354,11 +394,14 @@
                     {{-- Compose --}}
                     <div class="fw-compose">
                         @if ($foxyStudent)
-                            <div class="fw-chips" role="group" aria-label="Preguntas rápidas">
-                                @foreach (\App\Services\FoxyGuide::STUDENT_TOPICS as $key => $label)
-                                    <button class="fw-chip" type="button" data-fw-topic="{{ $key }}">{{ $label }}</button>
-                                @endforeach
-                            </div>
+                            <details class="fw-quick-wrap" open>
+                                <summary class="fw-quick-toggle">Ayuda rápida</summary>
+                                <div class="fw-chips" role="group" aria-label="Preguntas rápidas">
+                                    @foreach (\App\Services\FoxyGuide::STUDENT_TOPICS as $key => $label)
+                                        <button class="fw-chip" type="button" data-fw-topic="{{ $key }}">{{ $label }}</button>
+                                    @endforeach
+                                </div>
+                            </details>
                         @endif
 
                         <div class="fw-input-row">
@@ -430,15 +473,36 @@
                         setTimeout(() => { tipEl.textContent = next; tipEl.style.opacity = ''; }, 300);
                     }, 11000);
 
+                    // Auto-scroll history on load
+                    chatEl.scrollTop = chatEl.scrollHeight;
+
+                    function fwNow() {
+                        const d = new Date();
+                        return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+                    }
+
                     // Append a message bubble to the chat
                     function appendMsg(text, role, status) {
                         const row = document.createElement('div');
                         row.className = 'fw-msg fw-msg--' + role;
                         if (status) row.dataset.msgStatus = status;
-                        const p = document.createElement('p');
-                        p.className = 'fw-bubble';
-                        p.textContent = text;
-                        row.appendChild(p);
+                        if (status === 'thinking') {
+                            const dots = document.createElement('div');
+                            dots.className = 'fw-bubble fw-bubble--typing';
+                            dots.setAttribute('aria-label', 'Foxy está escribiendo');
+                            dots.innerHTML = '<span></span><span></span><span></span>';
+                            row.appendChild(dots);
+                        } else {
+                            const p = document.createElement('p');
+                            p.className = 'fw-bubble';
+                            p.textContent = text;
+                            row.appendChild(p);
+                            const t = document.createElement('time');
+                            t.className = 'fw-time';
+                            t.setAttribute('aria-hidden', 'true');
+                            t.textContent = fwNow();
+                            row.appendChild(t);
+                        }
                         chatEl.appendChild(row);
                         chatEl.scrollTop = chatEl.scrollHeight;
                         return row;
@@ -451,7 +515,7 @@
                         const topic = Array.from(widget.querySelectorAll('[data-fw-topic]'))
                             .find(chip => chip.dataset.fwTopic === detail.topic);
                         appendMsg(detail.question ?? topic?.textContent.trim() ?? '', 'user');
-                        thinkRow = appendMsg('Foxy est? pensando?', 'bot', 'thinking');
+                        thinkRow = appendMsg('', 'bot', 'thinking');
                         setState('thinking');
                     });
                     form?.addEventListener('foxy:settled', ({ detail: answer }) => {
@@ -480,6 +544,17 @@
                         appendMsg('📞 ' + replies[idx], 'bot', 'call');
                         if (form?.hasAttribute('aria-busy')) return;
                         setState(['surprised', 'playful', 'celebration', 'rest', 'sleepy'][idx]);
+                    });
+
+                    // ⤢ Expand / restore
+                    const expandBtn = widget.querySelector('[data-fw-expand]');
+                    expandBtn?.addEventListener('click', () => {
+                        const isExpanded = widget.hasAttribute('data-fw-expanded');
+                        widget.toggleAttribute('data-fw-expanded', !isExpanded);
+                        expandBtn.textContent = isExpanded ? '⤢' : '⤡';
+                        expandBtn.setAttribute('aria-label', isExpanded ? 'Expandir panel' : 'Restaurar tamaño');
+                        if (!isExpanded) { panel.style.width = ''; panel.style.maxHeight = ''; }
+                        chatEl.scrollTop = chatEl.scrollHeight;
                     });
 
                     // × Close button
@@ -514,10 +589,13 @@
                         widget.open = false;
                     }
 
-                    // Resize grip
+                    // Resize grip (bottom-left anchor; grip at top-right → drag up/right to expand)
                     const grip  = widget.querySelector('[data-fw-resize]');
                     const panel = widget.querySelector('.foxy-panel');
                     if (grip && panel) {
+                        const MIN_W = 260, MIN_H = 200;
+                        const maxW = () => window.innerWidth - 40;
+                        const maxH = () => Math.round(window.innerHeight * .9);
                         let sY, sX, sH, sW;
                         grip.addEventListener('pointerdown', e => {
                             e.preventDefault();
@@ -527,10 +605,19 @@
                         });
                         grip.addEventListener('pointermove', e => {
                             if (!grip.hasPointerCapture(e.pointerId)) return;
-                            panel.style.maxHeight = Math.max(200, sH - (e.clientY - sY)) + 'px';
-                            panel.style.width     = Math.max(260, Math.min(window.innerWidth - 40, sW + (e.clientX - sX))) + 'px';
+                            // dragging UP → clientY decreases → panel grows upward
+                            const newH = Math.max(MIN_H, Math.min(maxH(), sH - (e.clientY - sY)));
+                            // dragging RIGHT → clientX increases → panel grows rightward
+                            const newW = Math.max(MIN_W, Math.min(maxW(), sW + (e.clientX - sX)));
+                            panel.style.maxHeight = newH + 'px';
+                            panel.style.width     = newW + 'px';
                         });
                         grip.addEventListener('pointerup', e => grip.releasePointerCapture(e.pointerId));
+                        grip.addEventListener('dblclick', () => {
+                            panel.style.width = ''; panel.style.maxHeight = '';
+                            widget.removeAttribute('data-fw-expanded');
+                            if (expandBtn) { expandBtn.textContent = '⤢'; expandBtn.setAttribute('aria-label', 'Expandir panel'); }
+                        });
                     }
                 })();
             </script>
