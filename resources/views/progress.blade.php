@@ -3,10 +3,8 @@
 <head>
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>!function(){var m=localStorage.getItem('lumina.colorMode')||'system';if(m==='night')document.documentElement.dataset.colorMode='dark';else if(m==='day')document.documentElement.dataset.colorMode='light';}();</script>
 
     <title>
         Progreso de {{ $childProfile->name }} | Lúmina
@@ -26,9 +24,23 @@
             --success-soft: #effbf4;
             --warning: #6b541f;
             --warning-soft: #fff9e9;
-            --shadow:
-                0 8px 24px rgba(23, 37, 34, 0.06);
+            --shadow: 0 8px 24px rgba(23,37,34,.06);
         }
+        [data-color-mode=dark] {
+            color-scheme: dark;
+            --background: #111c19; --surface: #1a2b25; --text: #e8f0ec;
+            --muted: #9ab5aa; --border: #263d34; --primary: #2a9d84;
+            --primary-dark: #1e7a66; --primary-soft: #132d26;
+            --success-soft: #1a3028; --warning-soft: #2a2010;
+        }
+        [data-color-mode=dark] body { background: var(--background); color: var(--text); }
+        [data-color-mode=dark] .summary-card,
+        [data-color-mode=dark] .insight-card,
+        [data-color-mode=dark] .activity-summary-card,
+        [data-color-mode=dark] .history-card,
+        [data-color-mode=dark] .bar-chart-card { background: var(--surface); border-color: var(--border); }
+        [data-color-mode=dark] .insight-card--positive { background: #1a3028; border-color: #2e5c48; }
+        [data-color-mode=dark] .bar-chart-bar { box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); }
 
         * {
             box-sizing: border-box;
@@ -180,6 +192,71 @@
             color: var(--muted);
             line-height: 1.6;
         }
+
+        /* ─── BAR CHART ─── */
+        .bar-chart-card {
+            margin-bottom: 28px;
+            padding: 26px 28px 20px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+        .bar-chart-header {
+            display: flex; align-items: baseline; justify-content: space-between;
+            gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .bar-chart-header h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text); }
+        .bar-chart-header p { margin: 0; font-size: .84rem; color: var(--muted); }
+        .bar-chart {
+            display: flex; align-items: flex-end; gap: 10px; height: 160px;
+            padding: 0 0 8px; border-bottom: 2px solid var(--border);
+            margin-bottom: 12px;
+        }
+        .bar-chart-col {
+            flex: 1; min-width: 48px; display: flex;
+            flex-direction: column; align-items: center; gap: 5px;
+        }
+        .bar-chart-bar {
+            width: 100%; border-radius: 7px 7px 0 0;
+            background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+            min-height: 4px; transition: height .6s cubic-bezier(.25,.46,.45,.94);
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 2px 8px rgba(23,107,91,.2);
+            position: relative;
+        }
+        .bar-chart-bar::after {
+            content: attr(data-value);
+            position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+            font-size: .72rem; font-weight: 800; color: var(--primary-dark);
+            white-space: nowrap;
+        }
+        [data-color-mode=dark] .bar-chart-bar::after { color: #7ecbab; }
+        .bar-chart-col--errors .bar-chart-bar {
+            background: linear-gradient(180deg, #d97b2a 0%, #b05c18 100%);
+            box-shadow: inset 0 -3px 0 rgba(0,0,0,.12), 0 2px 8px rgba(217,123,42,.2);
+        }
+        [data-color-mode=dark] .bar-chart-col--errors .bar-chart-bar::after { color: #d4a860; }
+        .bar-chart-label {
+            font-size: .72rem; font-weight: 700; color: var(--muted);
+            text-align: center; line-height: 1.3;
+        }
+        .bar-chart-legend {
+            display: flex; gap: 16px; flex-wrap: wrap;
+        }
+        .bar-chart-legend-item {
+            display: flex; align-items: center; gap: 6px;
+            font-size: .78rem; color: var(--muted); font-weight: 600;
+        }
+        .bar-chart-legend-dot {
+            width: 10px; height: 10px; border-radius: 3px;
+        }
+        .bar-chart-explain {
+            margin-top: 12px; padding: 12px 14px; border-radius: 11px;
+            background: var(--primary-soft); color: var(--primary-dark);
+            font-size: .84rem; line-height: 1.55;
+            border-left: 3px solid var(--primary);
+        }
+        [data-color-mode=dark] .bar-chart-explain { color: #7ecbab; }
 
         .activity-summary-section {
             margin-bottom: 28px;
@@ -400,6 +477,38 @@
 
         @include('partials.educational-tracking')
         <p>El resumen usa hasta las 250 sesiones más recientes que coinciden con los filtros.</p>
+
+        @if (!empty($activitySummaries))
+        @php $maxSessions = max(1, ...array_column($activitySummaries, 'sessions')); @endphp
+        <div class="bar-chart-card">
+            <div class="bar-chart-header">
+                <h3>Sesiones por actividad</h3>
+                <p>Total acumulado por área educativa</p>
+            </div>
+            <div class="bar-chart" role="img" aria-label="Gráfico de barras: sesiones por actividad">
+                @foreach ($activitySummaries as $act)
+                    @php
+                        $pct     = $maxSessions > 0 ? round($act['sessions'] / $maxSessions * 100) : 0;
+                        $errPct  = $maxSessions > 0 ? round(($act['average_errors'] ?? 0) / max(1, $act['average_correct'] ?? 1 + ($act['average_errors'] ?? 0)) * 60) : 0;
+                    @endphp
+                    <div class="bar-chart-col">
+                        <div class="bar-chart-bar" style="height:{{ max(4, $pct * 1.4) }}px" data-value="{{ $act['sessions'] }}" title="{{ $act['name'] }}: {{ $act['sessions'] }} sesiones"></div>
+                        <span class="bar-chart-label">{{ Str::words($act['name'], 1, '') }}</span>
+                    </div>
+                @endforeach
+            </div>
+            <div class="bar-chart-legend">
+                <div class="bar-chart-legend-item">
+                    <span class="bar-chart-legend-dot" style="background:var(--primary)"></span>
+                    Sesiones completadas
+                </div>
+            </div>
+            <p class="bar-chart-explain">
+                El seguimiento muestra hechos observables: cantidad de sesiones, aciertos y tiempo empleado.
+                No constituye una evaluación clínica ni diagnóstico.
+            </p>
+        </div>
+        @endif
 
         <section
             class="summary-grid"

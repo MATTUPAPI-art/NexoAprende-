@@ -1040,3 +1040,151 @@ textarea:focus-visible {
         transition: none;
     }
 }
+
+/* ── Dark mode overrides ─────────────────────────────────────── */
+[data-color-mode=dark] body {
+    background: var(--background);
+    color: var(--text);
+}
+
+[data-color-mode=dark] :is(.builder-header, .builder-tabs) {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+[data-color-mode=dark] :is(.builder-card, .title-card) {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+[data-color-mode=dark] :is(.btn-secondary, .image-action) {
+    background: #1a2b25;
+    border-color: var(--border);
+    color: var(--text);
+}
+
+[data-color-mode=dark] .btn-secondary:hover,
+[data-color-mode=dark] .image-action:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+[data-color-mode=dark] .tab {
+    color: var(--muted);
+    background: transparent;
+}
+
+[data-color-mode=dark] .tab.active {
+    color: var(--primary);
+}
+
+[data-color-mode=dark] :is(
+    .questionnaire-title,
+    .questionnaire-description,
+    .question-text,
+    .builder-option-input
+) {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--border);
+}
+
+[data-color-mode=dark] .question-text {
+    background: rgba(255,255,255,.04);
+}
+
+[data-color-mode=dark] .question-text:not([readonly]):hover {
+    background: rgba(255,255,255,.07);
+}
+
+[data-color-mode=dark] .question-text:focus {
+    background: rgba(42,157,132,.08);
+    border-bottom-color: var(--primary);
+}
+
+[data-color-mode=dark] .builder-select {
+    background: #1a2b25;
+    color: var(--text);
+    border-color: var(--border);
+}
+
+[data-color-mode=dark] .floating-toolbar {
+    background: var(--surface);
+    border-color: var(--border);
+}
+
+[data-color-mode=dark] .structure-feedback {
+    background: rgba(255,255,255,.04);
+    border-left-color: var(--primary);
+}
+
+[data-color-mode=dark] .structure-feedback[data-error="true"] {
+    color: #f47067;
+    border-left-color: #f47067;
+}
+
+[data-color-mode=dark] .metadata-feedback {
+    background: rgba(180,35,24,.12);
+    border-color: rgba(180,35,24,.4);
+    color: #f47067;
+}
+
+[data-color-mode=dark] .builder-error {
+    background: rgba(180,35,24,.12);
+    color: #f47067;
+}
+
+[data-color-mode=dark] .option-remove:hover {
+    background: rgba(180,35,24,.18);
+    color: #f47067;
+}
+
+[data-color-mode=dark] .image-options .option-row {
+    border-color: var(--border);
+}
+
+[data-color-mode=dark] .required-switch input {
+    background: #3d5048;
+}
+
+[data-color-mode=dark] .required-switch input:checked {
+    background: var(--primary);
+}
+
+[data-color-mode=dark] .footer-divider {
+    background: var(--border);
+}
+
+[data-color-mode=dark] .question-card.is-selected {
+    box-shadow: 0 4px 20px rgba(42,157,132,.18);
+}
+
+[data-color-mode=dark] .add-question-button {
+    border-color: var(--primary-soft);
+    color: var(--primary);
+    background: transparent;
+}
+
+[data-color-mode=dark] .add-question-button:not(:disabled):hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+}
+
+[data-color-mode=dark] .retry-save-button {
+    background: #1a2b25;
+    border-color: var(--border);
+    color: var(--primary);
+}
+
+[data-color-mode=dark] .section-label {
+    color: var(--muted);
+}
+
+[data-color-mode=dark] .title-card {
+    border-top-color: var(--primary);
+}
+
+[data-color-mode=dark] .publication-summary p {
+    color: var(--muted);
+}

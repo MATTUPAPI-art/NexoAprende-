@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel profesional | Lúmina</title>
+    <script>!function(){var m=localStorage.getItem('lumina.colorMode')||'system';if(m==='night')document.documentElement.dataset.colorMode='dark';else if(m==='day')document.documentElement.dataset.colorMode='light';}();</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
@@ -336,6 +337,41 @@
         [data-color-mode=dark] .pending-note { background: #2a2010; }
         [data-color-mode=dark] .act-bar-track { background: #2e4740; }
         [data-color-mode=dark] .alert-success { background: #1a3028; border-color: #2e5c48; color: #7ecbab; }
+        [data-color-mode=dark] .verify-badge--ok { background: #1a3028; color: #7ecbab; }
+        [data-color-mode=dark] .verify-badge--pending { background: #2a2010; color: #d4a860; }
+        [data-color-mode=dark] .verify-badge--unverified { background: #263d34; color: #9ab5aa; }
+        [data-color-mode=dark] .btn-nav-icon { background: #1d3330; border-color: #2e4740; color: #9ab5aa; }
+        [data-color-mode=dark] .btn-nav-icon:hover { border-color: var(--pine); color: #2a9d84; background: #132d26; }
+
+        /* ─── NAV ICON BUTTONS ─── */
+        .btn-nav-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; border-radius: 9px;
+            border: 1px solid var(--border); background: white;
+            color: var(--muted); transition: all .18s var(--ease); flex-shrink: 0;
+        }
+        .btn-nav-icon:hover { border-color: var(--pine); color: var(--pine-dark); background: var(--pine-light); }
+
+        /* ─── PHOTO BADGE ─── */
+        .pro-photo {
+            width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+            border: 3px solid rgba(255,255,255,.3); flex-shrink: 0;
+        }
+        .welcome-banner-inner {
+            display: flex; align-items: center; gap: 20px;
+        }
+        .cp-actions {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;
+        }
+        .btn-msg {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 13px; border-radius: 9px; border: 1px solid #c5e4d8;
+            background: var(--pine-light); color: var(--pine-dark);
+            font-weight: 700; font-size: .82rem; transition: all .18s var(--ease);
+        }
+        .btn-msg:hover { background: var(--pine); color: white; border-color: var(--pine); }
+        [data-color-mode=dark] .btn-msg { background: #132d26; border-color: #1e4a38; color: #7ecbab; }
+        [data-color-mode=dark] .btn-msg:hover { background: var(--pine); color: white; }
     </style>
 </head>
 
@@ -363,7 +399,12 @@
         </div>
 
         <div class="nav-actions">
-            <button type="button" id="pd-theme-btn" class="btn-theme" aria-label="Cambiar tema de color">◑</button>
+            @if (\App\Http\Controllers\EducationalMessagingController::available())
+                <a class="btn-nav-icon" href="{{ route('educational-messages.index') }}" aria-label="Mensajes educativos" title="Mensajes educativos">
+                    <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><path d="M2 3.5h13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1 4.5l6.5 4.8a1.5 1.5 0 0 0 1.8 0L16 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                </a>
+            @endif
+            <button type="button" id="pd-theme-btn" class="btn-nav-icon" aria-label="Cambiar tema de color" title="Cambiar tema">◑</button>
             <button type="button" class="ham-btn" id="pd-ham-btn"
                     aria-expanded="false" aria-controls="pd-nav-mobile" aria-label="Menú">
                 <span></span><span></span><span></span>
@@ -406,9 +447,24 @@
 
     <!-- Welcome -->
     <section class="welcome-banner">
-        <p class="welcome-banner-eyebrow">Panel profesional</p>
-        <h1>Bienvenido, {{ auth()->user()->name }}</h1>
-        <p>Desde aquí acompañas a las familias que autorizan tu acceso y gestionas tus cuestionarios educativos.</p>
+        <div class="welcome-banner-inner">
+            <img class="pro-photo"
+                 src="{{ route('professional.profile.photo.show') }}"
+                 alt="{{ auth()->user()->name }}"
+                 onerror="this.style.display='none'">
+            <div>
+                <p class="welcome-banner-eyebrow">Panel profesional</p>
+                <h1>Bienvenido, {{ auth()->user()->name }}</h1>
+                @if ($professional->specialty)
+                    <p style="margin:0;opacity:.8;font-size:.95rem;">{{ $professional->specialty }}
+                        @if ($professional->years_experience) · {{ $professional->years_experience }} años de experiencia @endif
+                    </p>
+                @endif
+                @if ($professional->biography)
+                    <p style="margin:6px 0 0;opacity:.7;font-size:.88rem;line-height:1.5;">{{ Str::limit($professional->biography, 120) }}</p>
+                @endif
+            </div>
+        </div>
     </section>
 
     <!-- Questionnaire CTA -->
@@ -521,10 +577,18 @@
                         <strong class="cp-name">{{ $profile->name }}</strong>
                         <span class="cp-meta">{{ $profile->age }} años · Tutor: {{ $profile->user->name }}</span>
                     </div>
-                    <a class="btn-progress" href="{{ route('professional.child-profiles.progress', $profile) }}">
-                        Consultar progreso
-                        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                    </a>
+                    <div class="cp-actions">
+                        <a class="btn-progress" href="{{ route('professional.child-profiles.progress', $profile) }}">
+                            Consultar progreso
+                            <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        </a>
+                        @if (\App\Http\Controllers\EducationalMessagingController::available())
+                            <a class="btn-msg" href="{{ route('educational-messages.index') }}">
+                                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M1.5 2.5h10a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.3"/><path d="M1 3l5 3.5L11 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                                Mensajes
+                            </a>
+                        @endif
+                    </div>
                 </article>
             @empty
                 <div class="empty-state">

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel del tutor | Lúmina</title>
+    <script>!function(){var m=localStorage.getItem('lumina.colorMode')||'system';if(m==='night')document.documentElement.dataset.colorMode='dark';else if(m==='day')document.documentElement.dataset.colorMode='light';}();</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
@@ -32,6 +33,18 @@
         [data-color-mode=dark] .topbar { background: rgba(23,37,34,.96); border-color: #3d5c50; }
         [data-color-mode=dark] :is(.panel-card,.stat-card,.activity-item,.side-card) { background: #1d3330; border-color: #3d5c50; }
         [data-color-mode=dark] .btn-nav-out, [data-color-mode=dark] .btn-nav-logout { background: #1d3330; border-color: #3d5c50; color: var(--ink); }
+        [data-color-mode=dark] .stat-icon--profiles { background: #1a4a3a; }
+        [data-color-mode=dark] .stat-icon--acts { background: #3a2800; }
+        [data-color-mode=dark] .stat-icon--areas { background: #1e2a4a; }
+        [data-color-mode=dark] .stage-desc { background: rgba(255,255,255,.07); }
+        [data-color-mode=dark] .btn-secondary { background: #1d3330; border-color: #3d5c50; color: var(--ink); }
+        [data-color-mode=dark] .btn-secondary:hover { border-color: var(--pine); color: var(--pine-light); }
+        [data-color-mode=dark] .btn-add-profile { border-color: #3d5c50; color: var(--muted); }
+        [data-color-mode=dark] .btn-add-profile:hover { background: #1d3330; }
+        [data-color-mode=dark] .empty-state { border-color: #3d5c50; }
+        [data-color-mode=dark] .alert-success { background: #1a3028; border-color: #2e5c48; color: #7ecbab; }
+        [data-color-mode=dark] .game-card { background: #1d3330; border-color: #3d5c50; }
+        [data-color-mode=dark] .game-card:hover { border-color: var(--pine); }
         @media (prefers-color-scheme:dark) { [data-color-mode=light] { color-scheme: light; } }
 
         *, *::before, *::after { box-sizing: border-box; }
@@ -171,8 +184,7 @@
 
         /* ─── CONTENT GRID ─── */
         .content-grid {
-            display: grid; grid-template-columns: 1fr 320px; gap: 22px;
-            align-items: start;
+            display: grid; grid-template-columns: 1fr; gap: 22px;
         }
 
         /* ─── PANEL CARD ─── */
@@ -343,6 +355,40 @@
             background: var(--pine-light);
         }
 
+        /* ─── NAV ICON BUTTONS ─── */
+        .btn-nav-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px; border-radius: 9px;
+            border: 1px solid var(--border); background: white;
+            color: var(--muted); transition: all .18s var(--ease); flex-shrink: 0;
+            position: relative;
+        }
+        .btn-nav-icon:hover { border-color: var(--pine); color: var(--pine-dark); background: var(--pine-light); }
+        [data-color-mode=dark] .btn-nav-icon { background: #1d3330; border-color: #3d5c50; }
+
+        /* ─── GAMES SECTION ─── */
+        .games-section-title {
+            font-size: 1.15rem; font-weight: 800; margin: 0 0 5px; color: var(--ink);
+        }
+        .games-section-desc {
+            color: var(--muted); font-size: .88rem; margin: 0 0 20px; line-height: 1.6;
+        }
+        .games-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;
+        }
+        .game-card {
+            padding: 16px; border-radius: 14px; border: 1px solid var(--border-soft);
+            background: white; transition: all .2s var(--ease); text-decoration: none; color: inherit;
+        }
+        .game-card:hover { border-color: var(--pine); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+        .game-card-icon {
+            width: 40px; height: 40px; border-radius: 11px;
+            display: grid; place-items: center; font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+        .game-card-name { font-size: .9rem; font-weight: 800; display: block; margin-bottom: 3px; }
+        .game-card-meta { font-size: .78rem; color: var(--muted); }
+
         /* ─── FOCUS ─── */
         a:focus-visible, button:focus-visible {
             outline: 3px solid var(--pine); outline-offset: 3px; border-radius: 6px;
@@ -350,7 +396,6 @@
 
         /* ─── RESPONSIVE ─── */
         @media (max-width: 900px) {
-            .content-grid { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: 1fr 1fr; }
         }
         @media (max-width: 640px) {
@@ -392,8 +437,12 @@
         </div>
 
         <div class="nav-actions">
-            <button type="button" id="dash-theme-btn" aria-label="Cambiar tema"
-                style="background:none;border:1px solid var(--border);border-radius:9px;padding:7px 11px;cursor:pointer;font-size:.82rem;font-family:inherit;color:var(--muted);transition:all .15s">☀</button>
+            @if (\App\Http\Controllers\EducationalMessagingController::available())
+                <a class="btn-nav-icon" href="{{ route('educational-messages.index') }}" aria-label="Mensajes educativos" title="Mensajes educativos">
+                    <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><path d="M2 3.5h13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1 4.5l6.5 4.8a1.5 1.5 0 0 0 1.8 0L16 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                </a>
+            @endif
+            <button type="button" id="dash-theme-btn" class="btn-nav-icon" aria-label="Cambiar tema de color" title="Cambiar tema">◑</button>
             <a class="btn-nav-out" href="{{ route('inicio') }}">Ir al inicio</a>
             <form class="logout-form" method="POST" action="{{ route('logout') }}">
                 @csrf
@@ -576,71 +625,49 @@
             </div>
         </section>
 
-        <!-- ASIDE: Activities & Links -->
-        <aside>
-            <div class="panel-card">
-                <h2 class="panel-card-title">Actividades</h2>
-                <p class="panel-card-desc">
-                    Selecciona una actividad. Después elige el perfil desde la tarjeta correspondiente.
-                </p>
-
-                <div>
-                    <div class="activity-item">
-                        <div class="activity-info">
-                            <span class="act-icon act-icon--att" aria-hidden="true">🎯</span>
-                            <div>
-                                <p class="activity-name">Atención visual</p>
-                                <p class="activity-meta">50 niveles · 5–18 años</p>
-                            </div>
-                        </div>
-                        <a class="btn-action" href="#perfiles" aria-label="Ir a perfiles para elegir estudiante y hacer atención">Elegir perfil</a>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-info">
-                            <span class="act-icon act-icon--mem" aria-hidden="true">🧠</span>
-                            <div>
-                                <p class="activity-name">Memoria visual</p>
-                                <p class="activity-meta">50 niveles · 5–18 años</p>
-                            </div>
-                        </div>
-                        <a class="btn-action" href="#perfiles" aria-label="Ir a perfiles para elegir estudiante y hacer memoria">Elegir perfil</a>
-                    </div>
-
-                    <div class="activity-item">
-                        <div class="activity-info">
-                            <span class="act-icon act-icon--read" aria-hidden="true">📖</span>
-                            <div>
-                                <p class="activity-name">Comprensión lectora</p>
-                                <p class="activity-meta">50 niveles · 5–18 años</p>
-                            </div>
-                        </div>
-                        <a class="btn-action" href="#perfiles" aria-label="Ir a perfiles para elegir estudiante y hacer lectura">Elegir perfil</a>
-                    </div>
-                </div>
-
-                <div class="next-hint">
-                    Selecciona un perfil desde la lista para que el resultado
-                    quede guardado en su historial correspondiente.
-                </div>
-
-                <div style="margin-top:18px;display:grid;gap:8px;">
-                    <a href="{{ route('foxy.show') }}"
-                       style="display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:11px;border:1px solid var(--border);background:white;font-size:.87rem;font-weight:700;color:var(--ink);transition:all .18s var(--ease);"
-                       onmouseover="this.style.borderColor='var(--pine)';this.style.color='var(--pine-dark)'"
-                       onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--ink)'">
-                        <span aria-hidden="true">🦊</span> Ayuda de Foxy
-                    </a>
-                    <a href="{{ route('account.security') }}"
-                       style="display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:11px;border:1px solid var(--border);background:white;font-size:.87rem;font-weight:700;color:var(--ink);transition:all .18s var(--ease);"
-                       onmouseover="this.style.borderColor='var(--pine)';this.style.color='var(--pine-dark)'"
-                       onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--ink)'">
-                        <span aria-hidden="true">🔒</span> Seguridad de la cuenta
-                    </a>
-                </div>
-            </div>
-        </aside>
     </div>
+
+    @if (\App\Models\EducationalGameAttempt::available())
+    <div class="panel-card" style="margin-top:0">
+        <h2 class="games-section-title">Juegos educativos</h2>
+        <p class="games-section-desc">Accede al mapa de niveles desde la tarjeta de cada estudiante. Los seis juegos cubren atención, memoria y comprensión lectora.</p>
+        <div class="games-grid">
+            <div class="game-card">
+                <div class="game-card-icon act-icon--att">🎯</div>
+                <span class="game-card-name">Perros de atención</span>
+                <span class="game-card-meta">50 niveles · Atención</span>
+            </div>
+            <div class="game-card">
+                <div class="game-card-icon act-icon--att">🔍</div>
+                <span class="game-card-name">Diferencias</span>
+                <span class="game-card-meta">50 niveles · Atención</span>
+            </div>
+            <div class="game-card">
+                <div class="game-card-icon act-icon--mem">🧠</div>
+                <span class="game-card-name">Pares de memoria</span>
+                <span class="game-card-meta">50 niveles · Memoria</span>
+            </div>
+            <div class="game-card">
+                <div class="game-card-icon act-icon--read">📖</div>
+                <span class="game-card-name">Historia de lectura</span>
+                <span class="game-card-meta">50 niveles · Lectura</span>
+            </div>
+            <div class="game-card">
+                <div class="game-card-icon act-icon--read">🔤</div>
+                <span class="game-card-name">Sopa de letras</span>
+                <span class="game-card-meta">50 niveles · Lectura</span>
+            </div>
+            <div class="game-card">
+                <div class="game-card-icon act-icon--read">💬</div>
+                <span class="game-card-name">Adivina la palabra</span>
+                <span class="game-card-meta">50 niveles · Lectura</span>
+            </div>
+        </div>
+        <p class="next-hint" style="margin-top:16px;margin-bottom:0">
+            Ingresa a un perfil de estudiante y elige «Juegos educativos» para acceder al mapa de niveles y guardar los resultados.
+        </p>
+    </div>
+    @endif
 </main>
     @include('partials.foxy-widget')
 <script>

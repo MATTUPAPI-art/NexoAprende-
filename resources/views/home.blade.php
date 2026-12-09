@@ -993,65 +993,161 @@ $pgAssets = [
 ];
 $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $d['variant'])) ? asset($p) : null, $pgAssets);
 @endphp
-<!-- ══════════ PLAYGROUND ══════════ -->
-<section class="pg-section" data-playground aria-label="Patio de juego interactivo">
-    <div class="pg-header container reveal">
-        <p class="s-eyebrow" style="color:var(--amber)">Animales · Pelotas · Planetas</p>
-        <h2 class="s-title" style="color:#fff">Explora, arrastra y lanza</h2>
-        <p class="s-desc" style="color:rgba(255,255,255,.7)">Tres mundos con física real: los animales rebotan, las pelotas ruedan y los planetas se mueven lentos y pesados.</p>
+<!-- ══════════ UNIVERSO / PLAYGROUND ══════════ -->
+<section class="pg-section" data-playground aria-label="Universo interactivo de Lúmina">
+    <div class="pg-stars" aria-hidden="true"></div>
+    <div class="pg-header container">
+        <p class="s-eyebrow" style="color:var(--amber);margin-bottom:4px">Animales · Pelotas · Planetas</p>
+        <h2 class="s-title" style="color:#fff;margin-bottom:0">Explora, arrastra y lanza</h2>
     </div>
-    <div class="container" style="color:#fff">
-        <label for="pg-category">Mundo</label>
-        <select id="pg-category">
-            <option value="planets">Planetas</option><option value="animals">Animales</option><option value="balls">Pelotas deportivas</option>
-        </select>
-        <button type="button" class="button-outline" data-pg-pause aria-pressed="false">Pausar</button>
-        <button type="button" class="button-outline" data-pg-reset>Nueva ronda</button>
-        <label><input type="checkbox" data-pg-static> Jugar sin animación</label>
-        <p>Puntos recreativos <output data-pg-score>0</output> · Récord <output data-pg-record>0</output></p>
-        <p role="status" data-pg-status></p>
-        <div data-pg-alternative hidden>
-            <button type="button" data-pg-launch>Lanzar</button>
-            <button type="button" data-pg-catch disabled>Atrapar a Flojera</button>
+    <div class="pg-hud container">
+        <div class="pg-hud-left">
+            <label class="sr-only" for="pg-category">Categoría</label>
+            <select id="pg-category" class="pg-select">
+                <option value="planets">🪐 Planetas</option>
+                <option value="animals">🦊 Animales</option>
+                <option value="balls">⚽ Pelotas</option>
+            </select>
+            <button type="button" class="pg-btn" data-pg-pause aria-pressed="false">⏸ Pausar</button>
+            <button type="button" class="pg-btn" data-pg-reset>↺ Nueva ronda</button>
         </div>
-        <details data-pg-rules>
-            <summary>Reglas de la ronda</summary>
-            <p>El primer rebote de cada lanzamiento vale 1 punto. Al llegar a seis rebotes suma 2 más. Atrapar a Flojera vale 5. Si Flojera rebota seis veces, la ronda termina.</p>
-        </details>
+        <div class="pg-hud-right">
+            <div class="pg-score-pill">
+                <span class="pg-score-lbl">Puntos</span>
+                <output class="pg-score-val" data-pg-score>0</output>
+            </div>
+            <div class="pg-score-pill pg-score-pill--rec">
+                <span class="pg-score-lbl">Récord</span>
+                <output class="pg-score-val" data-pg-record>0</output>
+            </div>
+        </div>
     </div>
-    <script type="application/json" data-pg-assets>{!! json_encode(array_map(fn($d,$s) => array_merge($d,['src'=>$s]), $pgAssets, $pgSrcs), JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
-    <canvas id="lumina-playground" class="pg-canvas" role="img" aria-label="Personajes Lúmina animados interactivamente"></canvas>
-    <p class="pg-hint" aria-hidden="true">Arrastra · Lanza · Colisiones reales</p>
+    <div class="pg-canvas-wrap">
+        <p role="status" data-pg-status class="pg-status-card" aria-live="polite"></p>
+        <div data-pg-alternative hidden class="pg-alt-panel">
+            <button type="button" class="pg-btn pg-btn--launch" data-pg-launch>🚀 Lanzar</button>
+            <button type="button" class="pg-btn pg-btn--catch" data-pg-catch disabled>🌀 Atrapar a Flojera</button>
+        </div>
+        <script type="application/json" data-pg-assets>{!! json_encode(array_map(fn($d,$s) => array_merge($d,['src'=>$s]), $pgAssets, $pgSrcs), JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
+        <canvas id="lumina-playground" class="pg-canvas" role="img" aria-label="Personajes Lúmina animados interactivamente"></canvas>
+    </div>
+    <div class="pg-footer container">
+        <label class="pg-label-sm"><input type="checkbox" data-pg-static> Sin animación</label>
+        <details data-pg-rules class="pg-rules">
+            <summary>Reglas de la ronda</summary>
+            <p>El primer rebote vale 1 punto. Seis rebotes suma 2 más. Atrapar a Flojera vale 5. Si Flojera rebota seis veces, la ronda termina.</p>
+        </details>
+        <p class="pg-hint" aria-hidden="true">Arrastra · Lanza · Colisiones reales</p>
+    </div>
 </section>
 <style>
     .pg-section {
-        background: var(--forest);
-        padding: 60px 0 0;
+        background: radial-gradient(ellipse at 50% -10%, #0d3020 0%, #091a14 50%, #060e0b 100%);
+        padding: 52px 0 0;
         overflow: hidden;
         position: relative;
     }
-    .pg-header { text-align: center; margin-bottom: 32px; }
+    .pg-stars {
+        position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+        background-image:
+            radial-gradient(1px 1px at  8% 12%, rgba(255,255,255,.85) 0%, transparent 100%),
+            radial-gradient(1px 1px at 23% 45%, rgba(255,255,255,.6)  0%, transparent 100%),
+            radial-gradient(1px 1px at 38% 22%, rgba(255,255,255,.75) 0%, transparent 100%),
+            radial-gradient(1px 1px at 54% 68%, rgba(255,255,255,.5)  0%, transparent 100%),
+            radial-gradient(1px 1px at 67% 30%, rgba(255,255,255,.9)  0%, transparent 100%),
+            radial-gradient(1px 1px at 79% 55%, rgba(255,255,255,.65) 0%, transparent 100%),
+            radial-gradient(1px 1px at 91% 18%, rgba(255,255,255,.8)  0%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 15% 75%, rgba(255,220,120,.7) 0%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 48% 10%, rgba(180,220,255,.7) 0%, transparent 100%),
+            radial-gradient(1.5px 1.5px at 85% 80%, rgba(255,200,180,.6) 0%, transparent 100%),
+            radial-gradient(1px 1px at 31% 88%, rgba(255,255,255,.45) 0%, transparent 100%),
+            radial-gradient(1px 1px at 60% 42%, rgba(255,255,255,.55) 0%, transparent 100%),
+            radial-gradient(1px 1px at 73% 92%, rgba(255,255,255,.4)  0%, transparent 100%),
+            radial-gradient(1px 1px at  5% 60%, rgba(255,255,255,.7)  0%, transparent 100%),
+            radial-gradient(1px 1px at 95% 48%, rgba(255,255,255,.6)  0%, transparent 100%);
+    }
+    .pg-header { text-align: center; margin-bottom: 20px; position: relative; }
+    .pg-hud {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 0 0 14px; position: relative;
+    }
+    .pg-hud-left { display: flex; align-items: center; gap: 8px; flex: 1; flex-wrap: wrap; }
+    .pg-hud-right { display: flex; align-items: center; gap: 8px; }
+    .pg-select {
+        padding: 7px 32px 7px 12px; border-radius: 9px;
+        border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1);
+        color: white; font: inherit; font-size: .88rem; cursor: pointer;
+        appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='rgba(255,255,255,.6)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 10px center;
+    }
+    .pg-select option { background: #0d3020; color: white; }
+    .pg-btn {
+        padding: 7px 13px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18);
+        background: rgba(255,255,255,.1); color: white; font: inherit; font-size: .82rem;
+        cursor: pointer; transition: all .15s;
+    }
+    .pg-btn:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.35); }
+    .pg-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    .pg-score-pill {
+        padding: 5px 12px; border-radius: 999px;
+        background: rgba(217,154,69,.15); border: 1px solid rgba(217,154,69,.35);
+        display: flex; align-items: center; gap: 7px;
+    }
+    .pg-score-lbl { font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.55); text-transform: uppercase; letter-spacing: .06em; }
+    .pg-score-val { font-size: 1.05rem; font-weight: 800; color: var(--amber); min-width: 24px; }
+    .pg-score-pill--rec .pg-score-val { color: rgba(255,255,255,.8); }
+    .pg-canvas-wrap { position: relative; }
+    .pg-status-card {
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.92);
+        padding: 18px 26px; border-radius: 18px; z-index: 10;
+        background: rgba(10,22,18,.9); border: 1px solid rgba(217,154,69,.4);
+        color: white; font-size: .95rem; font-weight: 700; text-align: center;
+        max-width: 300px; width: max-content;
+        pointer-events: none; transition: opacity .25s, transform .25s;
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+        line-height: 1.5; margin: 0;
+    }
+    .pg-status-card:empty { opacity: 0; }
+    .pg-status-card:not(:empty) { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    .pg-alt-panel {
+        position: absolute; top: 12px; right: 12px; z-index: 10;
+        display: flex; gap: 8px;
+    }
+    .pg-btn--launch { background: rgba(217,154,69,.25); border-color: rgba(217,154,69,.4); }
+    .pg-btn--catch { background: rgba(23,107,91,.25); border-color: rgba(23,107,91,.4); }
     .pg-canvas {
-        display: block;
-        width: 100%;
-        height: 420px;
-        cursor: grab;
-        touch-action: none;
+        display: block; width: 100%; height: 420px;
+        cursor: grab; touch-action: none;
     }
     .pg-canvas:active { cursor: grabbing; }
     .pg-canvas[hidden] { display: none; }
-    .pg-hint {
-        text-align: center;
-        font-size: .78rem;
-        font-weight: 600;
-        color: rgba(255,255,255,.35);
-        letter-spacing: .1em;
-        text-transform: uppercase;
-        padding: .75rem 0 1.5rem;
-        margin: 0;
+    .pg-footer {
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        padding: 10px 0 16px; position: relative;
     }
-    @media (max-width: 600px) { .pg-canvas { height: 300px; } }
-    @media (prefers-reduced-motion: reduce) { .pg-canvas { display: none; } .pg-hint { padding-top: 1rem; color: rgba(255,255,255,.5); } }
+    .pg-label-sm {
+        font-size: .78rem; color: rgba(255,255,255,.45); cursor: pointer;
+        display: flex; align-items: center; gap: 5px;
+    }
+    .pg-rules { font-size: .78rem; color: rgba(255,255,255,.45); }
+    .pg-rules summary { cursor: pointer; list-style: none; }
+    .pg-rules summary::-webkit-details-marker { display: none; }
+    .pg-rules p { margin: 6px 0 0; line-height: 1.5; }
+    .pg-hint {
+        font-size: .72rem; font-weight: 600; color: rgba(255,255,255,.25);
+        letter-spacing: .1em; text-transform: uppercase; margin: 0; margin-left: auto;
+    }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    @media (max-width: 600px) {
+        .pg-canvas { height: 300px; }
+        .pg-hud-right { width: 100%; }
+        .pg-score-pill { flex: 1; justify-content: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .pg-canvas { display: none; }
+        .pg-status-card { transition: none; }
+        .pg-hint { padding-top: 1rem; color: rgba(255,255,255,.5); }
+    }
 </style>
 @vite('resources/js/lumina-playground.js')
 
