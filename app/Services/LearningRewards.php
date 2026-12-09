@@ -119,7 +119,7 @@ class LearningRewards
             ['theme' => $theme, 'equipped' => json_encode((object) $equipped, JSON_THROW_ON_ERROR)]);
     }
 
-    public static function customize(ChildProfile $profile, string $theme, ?string $reward): void
+    public static function customize(ChildProfile $profile, ?string $theme, ?string $reward): void
     {
         DB::transaction(function () use ($profile, $theme, $reward): void {
             ChildProfile::lockOwned($profile->id, $profile->user_id);
@@ -141,7 +141,7 @@ class LearningRewards
                     $equipped[$category] = $reward;
                 }
             }
-            self::savePreferences($profile->id, $theme, $equipped, $state['display_name']);
+            self::savePreferences($profile->id, $theme ?? $state['theme'], $equipped, $state['display_name']);
         });
     }
 }

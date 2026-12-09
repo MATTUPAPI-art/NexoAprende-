@@ -20,7 +20,8 @@ for (const form of document.querySelectorAll('[data-foxy-transport]')) {
         event.preventDefault();
         if (pending) return;
 
-        const body = new FormData(form);
+        const body = new FormData(form, event.submitter);
+        if (body.has('topic')) body.delete('question');
         const question = body.get('question')?.trim();
         const emit = (type, detail) => form.dispatchEvent(new CustomEvent('foxy:' + type, { detail }));
         pending = true;

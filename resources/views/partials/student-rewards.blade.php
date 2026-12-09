@@ -4,8 +4,9 @@
         #recompensas .sr-reward-option { background: #fafaf8; }
         #recompensas .sr-reward-option--equipped { background: var(--accent-soft); }
         #recompensas .sr-reward-status { color: var(--pine-dark); font-weight: 700; }
-        :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) #recompensas .sr-reward-option { background: #172522; }
-        :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) #recompensas .sr-reward-status { color: #9bd7c2; }
+        [data-color-mode="dark"] #recompensas .sr-reward-option { background: #172522; }
+        [data-color-mode="dark"] #recompensas .sr-reward-option--equipped { background: #304941; }
+        [data-color-mode="dark"] #recompensas .sr-reward-status { color: #9bd7c2; }
     </style>
     <h2 id="student-rewards-title">Puntos y recompensas</h2>
 
@@ -36,27 +37,19 @@
         @csrf
         @method('PUT')
         <div class="sp-field">
-            <label for="student-theme">Modo de color</label>
-            <select id="student-theme" name="theme">
-                @foreach (\App\Services\LearningRewards::THEMES as $key => $label)
-                    <option value="{{ $key }}" @selected($rewards['theme'] === $key)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="sp-field">
             <label>Recompensas disponibles</label>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.6rem;margin-top:.4rem">
                 <label style="cursor:pointer">
                     <input type="radio" name="reward" value="" checked style="position:absolute;opacity:0;width:0;height:0">
                     <div class="sr-reward-option" style="border:2px solid var(--border);border-radius:.75rem;padding:.5rem;text-align:center;font-size:.7rem;color:var(--muted)">
-                        <span style="font-size:1.5rem;display:block;margin-bottom:.25rem">×</span>Solo modo de color
+                        <span style="font-size:1.5rem;display:block;margin-bottom:.25rem">×</span>Conservar equipamiento
                     </div>
                 </label>
                 @if (isset($rewards['equipped']['foxy_outfit']))
                     <label style="cursor:pointer">
                         <input type="radio" name="reward" value="{{ \App\Services\LearningRewards::REMOVE_OUTFIT }}" style="position:absolute;opacity:0;width:0;height:0">
                         <div class="sr-reward-option" style="border:2px solid var(--border);border-radius:.75rem;padding:.5rem;text-align:center;font-size:.7rem;color:var(--muted)">
-                            Quitar vestuario de Foxy
+                            Quitar vestuario de Foxy ? volver al original
                         </div>
                     </label>
                 @endif

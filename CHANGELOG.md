@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## Panel estudiantil · Foxy y tema global
+
+- Foxy acepta texto por Enter o con el botón de envío en modo supervisado. Responde con ayudas preparadas para la etapa y conserva en sesión los últimos tres intercambios válidos del perfil.
+- La mascota flotante usa el recurso transparente del perfil. Al abrirla queda visible su retrato en la cabecera y el panel se expande hacia arriba y hacia la derecha dentro de la ventana.
+- El tema de la barra superior se aplica también al chat, los diálogos, el historial y la tienda. La tienda conserva la opción de quitar el vestuario y volver al Foxy original.
+
 ## V6.4.1 · Consolidación para entrega
 
 - Conserva la bienvenida ilustrada de cada etapa, las seis portadas y los modales del panel estudiantil de `f5e9264`.

@@ -4,7 +4,7 @@ import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
-import { checkDelivery } from './delivery.mjs';
+import { checkDelivery, checkSupervisedFoxy } from './delivery.mjs';
 
 const differencesPath = 'resources/lumina/differences';
 if (!['solutions.json', 'comparisons.json'].every(name => existsSync(join(differencesPath, name)))) {
@@ -28,6 +28,7 @@ const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
 const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
 const foxyOnly = process.env.LUMINA_QA_FOXY_ONLY === '1';
 const delivery = process.env.LUMINA_QA_DELIVERY === '1';
+const supervisedFoxy = process.env.LUMINA_QA_SUPERVISED_FOXY === '1';
 const output = process.env.LUMINA_QA_CAPTURE === '1'
     ? resolve('storage/app/qa', delivery ? 'lumina-v641' : 'lumina-v62', String(width), theme)
     : null;
@@ -63,6 +64,8 @@ ${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attenti
     'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
 App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 35);` : ''}
 ${delivery ? `App\\Services\\LearningRewards::earn($profile->id, 'qa:demo-entrega', 35);` : ''}
+${supervisedFoxy ? `App\\Services\\LearningRewards::earn($profile->id, 'qa:foxy-supervisado', 35);
+App\\Services\\LearningRewards::customize($profile, 'night', 'bosque');` : ''}
 ${foxyOnly ? `$adult = $tutor->childProfiles()->create(['name' => 'Perfil adulto ficticio', 'age' => 18]);
 $adult->forceFill(['autonomous_at' => now()])->save();
 App\\Services\\LearningRewards::earn($profile->id, 'qa:vestuario', 15);
@@ -224,7 +227,9 @@ try {
         await until(() => evaluate('document.querySelector(' + selector + ').paused'), 'El video siguió con movimiento reducido.');
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile: width < 900 });
-    if (delivery) {
+    if (supervisedFoxy) {
+        await checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width });
+    } else if (delivery) {
         await checkDelivery({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, capture,
             setMotion, url, width, theme, ollama: env.FOXY_OLLAMA_ENABLED === 'true' });
     } else if (foxyOnly) {
@@ -297,12 +302,12 @@ try {
         await startProfile(1, 'preadolescente');
         await until(() => evaluate(`document.querySelector('[data-foxy-widget] [data-foxy-outfit]')?.getAttribute('src').includes('/astronaut.png')`), 'El perfil supervisado no mostró su vestuario.');
         await openWidget();
-        await evaluate(`document.querySelector('[data-fw-topic="rest"]').click()`);
+        await evaluate(`document.querySelector('.fw-quick-wrap').open = true; document.querySelector('[data-fw-topic="rest"]').click()`);
         await until(() => evaluate(`!!document.querySelector('[data-fw-chat] [data-msg-status="guide"]')`), 'No llegó la ayuda controlada.');
         const protection = await evaluate(`(async () => {
             const form = document.querySelector('[data-fw-form]');
             const body = new FormData(form);
-            body.set('question', 'Texto libre');
+            body.set('question', 'Texto ficticio'); body.set('topic', 'rest');
             const options = { method: 'POST', headers: { Accept: 'application/json' }, body };
             const [student, adult, guide] = await Promise.all([
                 fetch(form.action, options),
@@ -311,7 +316,7 @@ try {
             ]);
             return [!!document.querySelector('[data-fw-input]'), student.status, adult.ok, guide.status];
         })()`);
-        if (JSON.stringify(protection) !== '[false,422,false,403]') throw new Error('Protecciones en supervisión: ' + protection);
+        if (JSON.stringify(protection) !== '[true,422,false,403]') throw new Error('Protecciones en supervisión: ' + protection);
         await leaveProfile();
         await startProfile(3, 'adolescente');
         if (await evaluate(`!!document.querySelector('[data-foxy-widget] [data-foxy-outfit]')`)) {
@@ -617,19 +622,12 @@ try {
     await until(() => evaluate('document.body.innerText.includes("Preferencias guardadas") && document.querySelector(\'input[name="student_avatar"]:checked\')?.value === "robot"'),
         'No se conservó el avatar seleccionado.');
     await until(() => evaluate('!!document.querySelector(\'input[name=reward][value=explorador]:not(:disabled)\')'), 'La recompensa asequible no se pudo seleccionar.');
-    await evaluate('const reward = document.querySelector(\'input[name=reward][value=explorador]\'); reward.checked = true; document.querySelector("#student-theme").value = "night"; reward.form.requestSubmit()');
-    await until(() => evaluate('document.body.dataset.studentTheme === "night" && document.querySelector(\'input[name=reward][value=explorador]\').closest("label").innerText.includes("Equipada")'),
-        'No se guardaron el canje y el modo nocturno.');
-    await evaluate('const theme = document.querySelector("#student-theme"); theme.value = "day"; theme.form.requestSubmit()');
-    await until(() => evaluate('document.body.dataset.studentTheme === "day" && document.querySelector(\'input[name=reward][value=explorador]\').closest("label").innerText.includes("Equipada")'),
-        'Guardar solo el modo de color quitó el premio equipado.');
+    await evaluate('const reward = document.querySelector(\'input[name=reward][value=explorador]\'); reward.checked = true; reward.form.requestSubmit()');
+    await until(() => evaluate('document.querySelector(\'input[name=reward][value=explorador]\').closest("label").innerText.includes("Equipada")'),
+        'No se guardó el canje.');
     if (visualOnly) {
         await evaluate(`const reward = document.querySelector('input[name=reward][value="foxy-outfit-astronaut"]'); reward.checked = true; reward.form.requestSubmit()`);
-        await until(() => evaluate(`!!document.querySelector('.sp-hero .foxy img[src$="astronaut.png"]')`), 'El canje no se reflejó en el Foxy del perfil.');
-    }
-    if (theme === 'dark') {
-        await evaluate('const theme = document.querySelector("#student-theme"); theme.value = "system"; theme.form.requestSubmit()');
-        await until(() => evaluate('document.body.dataset.studentTheme === "system"'), 'El perfil no volvió a seguir el tema global.');
+        await until(() => evaluate(`!!document.querySelector('.foxy-widget img[src$="astronaut.png"]')`), 'El canje no se reflejó en el Foxy del perfil.');
     }
     await capture('07-personalizacion', '#recompensas');
     await evaluate(`document.querySelector('.sp-hamburger').click(); document.querySelector('#sp-nav a[href$="/cuestionarios"]').click()`);

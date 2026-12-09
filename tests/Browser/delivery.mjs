@@ -191,3 +191,134 @@ export async function checkDelivery({ cdp, evaluate, until, loginTutor, startPro
     }
     console.log(`Entrega Chrome ${width}px al 100 %, tema ${theme}. Tres etapas, 6 juegos por etapa, modales, tienda, Foxy ${answerStatus}, universo y salida protegida.`);
 }
+
+export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width }) {
+    const select = selector => `document.querySelector(${JSON.stringify(selector)})`;
+    const click = selector => evaluate(select(selector) + '.click()');
+    const field = select('[data-fw-input]');
+    const chat = select('[data-fw-chat]');
+    const form = select('[data-fw-form]');
+    const closed = select('.foxy-widget:not([open]) .foxy-trigger-img');
+    const open = select('.foxy-widget[open] .fw-avatar');
+    const panel = select('.foxy-panel');
+    const ready = () => evaluate('document.readyState === "complete"');
+    const rewards = '[data-open-modal="sp-rewards-modal"]';
+    const closeRewards = '[data-close-modal="sp-rewards-modal"]';
+
+    async function clickAt(selector) {
+        const point = await evaluate(`(() => {
+            const node = ${select(selector)};
+            const rect = node.getBoundingClientRect();
+            const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+            if (!node.contains(document.elementFromPoint(x, y))) return null;
+            return { x, y };
+        })()`);
+        if (!point) throw new Error('Chrome no pudo alcanzar ' + selector);
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+    }
+
+    const outfit = (selector, file) => until(() => evaluate(`${selector}?.src.endsWith(${JSON.stringify(file)})`), 'No se mostró ' + file);
+    async function finishResponse() {
+        await until(() => evaluate('typeof qaFinishFoxy === "function"'), 'Laravel no respondió al chat.');
+        await evaluate('qaFinishFoxy(); delete window.qaFinishFoxy');
+    }
+    await setMotion('reduce');
+    await loginTutor();
+    await evaluate("luminaTheme.set('day')");
+    await startProfile(1, 'preadolescente');
+    await outfit(closed, 'foxy-book.png');
+    const base = await evaluate(`(() => {
+        const picture = ${closed};
+        return [picture.width >= 80, getComputedStyle(picture).backgroundColor === 'rgba(0, 0, 0, 0)',
+            getComputedStyle(document.body).backgroundColor === 'rgb(247, 246, 240)'];
+    })()`);
+    if (String(base) !== 'true,true,true') throw new Error('Mascota sin traje o tema inicial incorrectos: ' + base);
+
+    await clickAt('.foxy-widget > summary');
+    await outfit(open, 'foxy-book.png');
+    if (await evaluate(`getComputedStyle(${select('.foxy-widget > summary')}).display !== 'none'`)) {
+        throw new Error('Foxy aparece dos veces con el chat abierto.');
+    }
+    await evaluate(`(() => {
+        const send = window.fetch;
+        window.fetch = async (...args) => {
+            const response = await send(...args);
+            if (!String(args[0]).endsWith('/ayuda/estudiante')) return response;
+            return new Promise(resolve => { window.qaFinishFoxy = () => resolve(response); });
+        };
+    })()`);
+    await clickAt('[data-fw-input]');
+    await cdp('Input.insertText', { text: '¿Puedo descansar?' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await until(() => evaluate(`${form}.hasAttribute('aria-busy') && !!document.querySelector('[data-msg-status="thinking"]')
+        && ${field}.value === '¿Puedo descansar?' && typeof qaFinishFoxy === 'function'`),
+        'Enter no envió el texto o el campo se borró durante la solicitud.');
+    await finishResponse();
+    await until(() => evaluate(`${chat}.textContent.includes('retomar tu partida guardada') && !${field}.value
+        && !document.querySelector('[data-msg-status="thinking"], [data-fw-form][aria-busy]')`), 'No llegó la ayuda o quedó el indicador pendiente.');
+
+    await clickAt('[data-fw-input]');
+    await cdp('Input.insertText', { text: 'Hola, Foxy' });
+    await clickAt('[data-fw-form] [type=submit]');
+    await until(() => evaluate(`${form}.hasAttribute('aria-busy') && ${field}.value === 'Hola, Foxy'`), 'El botón no inició el envío.');
+    await finishResponse();
+    await until(() => evaluate(`${chat}.textContent.includes('¡Hola!')`), 'Foxy no respondió al saludo.');
+    await clickAt('.fw-quick-toggle');
+    await clickAt('[data-fw-topic="start"]');
+    await finishResponse();
+    await until(() => evaluate(`${chat}.textContent.includes('prueba el primer desafío')`), 'La ayuda rápida dejó de responder.');
+    await reloadPage();
+    await until(() => evaluate(`${chat}?.textContent.includes('retomar tu partida guardada') && ${chat}.textContent.includes('¡Hola!')`),
+        'El historial supervisado no persistió.');
+
+    await clickAt('#sp-theme-toggle');
+    const allDark = `document.documentElement.dataset.colorMode === 'dark' && getComputedStyle(document.body).colorScheme === 'dark'
+        && ['#sp-profile-modal','#sp-rewards-modal','#sp-history-modal','.foxy-panel'].every(selector =>
+            getComputedStyle(document.querySelector(selector)).backgroundColor === 'rgb(29, 51, 48)')
+        && getComputedStyle(document.querySelector('.sp-main')).backgroundColor === 'rgb(32, 56, 48)'`;
+    await until(() => evaluate(allDark), 'El tema oscuro no alcanzó el panel, la tienda, el historial y Foxy.');
+    await click(rewards);
+    if (await evaluate('!!document.querySelector("#sp-rewards-modal select[name=theme]")')) {
+        throw new Error('El selector de tema sigue en la tienda.');
+    }
+    async function saveReward(reward) {
+        await evaluate(`(() => {
+            const option = document.querySelector('input[name=reward][value="${reward}"]');
+            option.checked = true; option.form.requestSubmit();
+        })()`);
+        await until(() => evaluate('!!document.querySelector("#sp-rewards-modal[open] [role=status]")'), 'La tienda no confirmó el cambio.');
+        await click(closeRewards);
+    }
+    await saveReward('foxy-outfit-astronaut');
+    await outfit(closed, 'astronaut.png');
+    await clickAt('.foxy-widget > summary');
+    await outfit(open, 'astronaut.png');
+    const compact = await evaluate(panel + '.getBoundingClientRect().toJSON()');
+    await clickAt('[data-fw-expand]');
+    const expanded = await evaluate(panel + '.getBoundingClientRect().toJSON()');
+    if (expanded.height <= compact.height || expanded.top >= compact.top || expanded.left !== compact.left || expanded.right > width) {
+        throw new Error('La expansión no creció hacia arriba dentro del ancho disponible.');
+    }
+    await clickAt('.foxy-close-btn');
+    await reloadPage();
+    await until(() => evaluate(allDark), 'El tema global no persistió tras recargar.');
+    await outfit(closed, 'astronaut.png');
+    await leaveProfile();
+    await startProfile(3, 'adolescente');
+    await outfit(closed, 'foxy-book.png');
+    if (await evaluate(`${chat}.textContent.includes('retomar tu partida guardada')`)) throw new Error('El historial cruzó perfiles.');
+    await leaveProfile();
+    await startProfile(1, 'preadolescente');
+    await outfit(closed, 'astronaut.png');
+    await until(ready, 'El perfil no terminó de cargar.');
+    await click(rewards);
+    await saveReward('foxy-outfit-none');
+    await outfit(closed, 'foxy-book.png');
+    await reloadPage();
+    await outfit(closed, 'foxy-book.png');
+    await clickAt('.foxy-widget > summary');
+    await outfit(open, 'foxy-book.png');
+    console.log(`Chrome ${width}px /modo-supervisado: teclado y botón, envío real, historial, tema global, expansión, vestuario aislado y retirada persistente.`);
+}

@@ -137,9 +137,9 @@ class SupervisedStudentController extends Controller
     {
         $profile = $childProfile === null ? $request->attributes->get('supervised_profile') : $this->ownProfile($request, $childProfile);
         abort_unless($profile && LearningRewards::available(), 404);
-        $input = $request->validate(['theme' => ['required', Rule::in(array_keys(LearningRewards::THEMES))],
+        $input = $request->validate(['theme' => ['sometimes', 'required', Rule::in(array_keys(LearningRewards::THEMES))],
             'reward' => ['nullable', Rule::in([...array_keys(LearningRewards::REWARDS), LearningRewards::REMOVE_OUTFIT])]]);
-        LearningRewards::customize($profile, $input['theme'], $input['reward'] ?? null);
+        LearningRewards::customize($profile, $input['theme'] ?? null, $input['reward'] ?? null);
 
         return ($childProfile === null ? redirect()->route('student.supervised') : redirect()->route('student.own', $profile))
             ->with(['success' => 'Personalización guardada.', 'student_modal' => 'sp-rewards-modal']);

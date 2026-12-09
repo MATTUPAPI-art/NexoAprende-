@@ -35,10 +35,24 @@ class FoxyController extends Controller
     {
         $profile = $request->attributes->get('supervised_profile');
         abort_unless($profile, 403);
-        $data = $request->validate(['topic' => ['required', Rule::in(array_keys(FoxyGuide::STUDENT_TOPICS))],
-            'question' => ['prohibited'], 'student_profile' => ['prohibited']]);
+        $data = $request->validate([
+            'topic' => ['required_without:question', 'prohibits:question', 'string', Rule::in(array_keys(FoxyGuide::STUDENT_TOPICS))],
+            'question' => ['required_without:topic', 'nullable', 'string', 'min:3', 'max:400'],
+            'student_profile' => ['prohibited'],
+        ]);
+        $topic = $data['topic'] ?? FoxyGuide::studentTopic($data['question']);
+        if ($topic === null) {
+            return response()->json(['status' => 'restricted',
+                'text' => 'Puedo ayudarte a empezar, pedir una pista o tomar una pausa. Prueba una de las preguntas de Ayuda rápida.']);
+        }
 
-        return response()->json(['status' => 'guide', 'text' => FoxyGuide::studentTip($profile, $data['topic'])]);
+        $question = FoxyGuide::STUDENT_TOPICS[$topic] ?? 'Hola, Foxy';
+        $answer = ['status' => 'guide', 'text' => $topic === 'welcome'
+            ? '¡Hola! '.FoxyGuide::WELCOME[$profile->ageGroup()]
+            : FoxyGuide::studentTip($profile, $topic)];
+        FoxyTranscript::remember($request, $profile, FoxyTranscript::read($request, $profile), $question, $answer);
+
+        return response()->json($answer + ['question' => $question]);
     }
 
     public function chat(Request $request, FoxyConversation $conversation): View|RedirectResponse|JsonResponse

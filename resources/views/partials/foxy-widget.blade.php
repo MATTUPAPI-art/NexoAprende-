@@ -9,7 +9,7 @@
                 if ($foxyAdult && request()->routeIs('student.own', 'student.games.*') && request()->route('childProfile')) {
                     $studentContext = \App\Services\FoxyGuide::ownContext(auth()->user(), (int) request()->route('childProfile'));
                 }
-                $fwHistory = $foxyAdult ? \App\Services\FoxyTranscript::read(request(), $studentContext) : [];
+                $fwHistory = ($foxyAdult || $foxyStudent) ? \App\Services\FoxyTranscript::read(request(), $studentContext) : [];
                 $widgetOutfit  = $studentContext ? \App\Services\LearningRewards::foxyOutfit($studentContext->id) : null;
                 $chatScope     = $foxyAdult && $studentContext ? ['student_profile' => $studentContext->id] : [];
                 $triggerImgPath = $widgetOutfit
@@ -55,27 +55,14 @@
                     transition: transform .18s;
                 }
                 .foxy-trigger-img {
-                    width: 62px; height: 62px; border-radius: 50%;
-                    object-fit: contain; padding: 7px;
-                    background: #e6f4ef;
-                    border: 3px solid #fff;
-                    box-shadow: 0 4px 20px rgba(23,107,91,.32), 0 1px 4px rgba(23,37,34,.12);
+                    width: clamp(80px, 12vw, 112px); height: clamp(88px, 13vw, 124px);
+                    object-fit: contain; background: transparent;
+                    filter: drop-shadow(0 4px 8px rgba(0,0,0,.24));
                     display: block; transition: transform .18s;
                 }
                 .foxy-trigger:hover .foxy-trigger-img { transform: scale(1.06); }
-                .foxy-trigger-status {
-                    width: 11px; height: 11px; border-radius: 50%;
-                    background: #22c55e; border: 2.5px solid #fff;
-                    position: absolute; bottom: 24px; right: 0;
-                }
-                .foxy-trigger-label {
-                    font-size: .68rem; font-weight: 800; letter-spacing: .02em;
-                    color: #176b5b; background: #fff; padding: 2px 9px;
-                    border-radius: 999px; border: 1.5px solid #c8dbd4;
-                    box-shadow: 0 1px 4px rgba(23,37,34,.1);
-                }
-                /* hide trigger content when panel is open (use × button to close) */
-                .foxy-widget[open] > summary { visibility: hidden; height: 0; overflow: hidden; pointer-events: none; }
+                .foxy-widget[open] > summary,
+                .foxy-widget:not([open]) > .foxy-panel { display: none; }
 
                 @keyframes fw-float {
                     0%, 100% { transform: translateY(0) rotate(0deg); }
@@ -93,7 +80,8 @@
                     background: #fffdf5; border: 1px solid #c8dbd4;
                     border-radius: 1rem; overflow: hidden;
                     width: min(23rem, calc(100vw - 2.5rem));
-                    max-height: 72vh;
+                    height: min(23rem, 55dvh);
+                    max-height: calc(100dvh - 5rem);
                     box-shadow: 0 8px 32px rgba(23,37,34,.16), 0 0 0 1px rgba(23,107,91,.07);
                 }
 
@@ -144,12 +132,13 @@
                 /* Expanded state */
                 .foxy-widget[data-fw-expanded] .foxy-panel {
                     width: min(560px, calc(100vw - 2.5rem)) !important;
-                    max-height: 88vh !important;
+                    height: min(34rem, 70dvh);
+                    max-height: calc(100dvh - 5rem);
                 }
 
                 /* ── CHAT AREA ── */
                 .fw-chat {
-                    flex: 1; overflow-y: auto; padding: .75rem 1rem;
+                    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem;
                     display: flex; flex-direction: column; gap: .45rem;
                     background: #f0ede5; scroll-behavior: smooth;
                 }
@@ -199,7 +188,7 @@
                 .fw-msg--user .fw-time { text-align: right; }
 
                 /* ── COMPOSE ── */
-                .fw-compose { flex-shrink: 0; border-top: 1px solid #e0ddd5; background: #fffdf5; }
+                .fw-compose { display: flex; flex-direction: column; flex-shrink: 0; border-top: 1px solid #e0ddd5; background: #fffdf5; }
 
                 .fw-quick-wrap { border: none; }
                 .fw-quick-toggle {
@@ -234,7 +223,7 @@
                 .fw-input {
                     flex: 1; padding: .48rem .78rem;
                     border: 1.5px solid #d7ded4; border-radius: 2rem;
-                    font-family: inherit; font-size: .875rem; color: #25342f;
+                    font-family: inherit; font-size: 1rem; color: #25342f;
                     background: #fff; outline: none; transition: border-color .15s;
                     min-width: 0;
                 }
@@ -287,46 +276,38 @@
                 @media (max-width: 768px) {
                     .foxy-widget--game:not([open]) .foxy-trigger { animation: none !important; }
                     .foxy-widget--game:not([open]) .foxy-trigger-img { width: 50px; height: 50px; }
-                    .foxy-panel { max-height: 65vh; }
+                    .foxy-widget--game .foxy-panel { height: min(22rem, 55dvh); }
                 }
 
                 /* ── DARK MODE ── */
-                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-trigger-img {
-                    background: #1d3330; border-color: #2d4a3d;
-                }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-trigger-label {
-                    background: #1d3330; color: #7ecbab; border-color: #3d5c50;
-                }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-trigger-status {
-                    border-color: #172522;
-                }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-panel {
+                [data-color-mode=dark] .foxy-panel {
                     background: #1d3330; border-color: #3d5c50;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-chat {
+                [data-color-mode=dark] .fw-chat {
                     background: #172522;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-msg--bot .fw-bubble {
+                [data-color-mode=dark] .fw-msg--bot .fw-bubble {
                     background: #243a33; color: #e8f4ef;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-msg--user .fw-bubble {
+                [data-color-mode=dark] .fw-msg--user .fw-bubble {
                     background: #1a4035; color: #c8f0de;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-compose {
+                [data-color-mode=dark] .fw-compose {
                     background: #1d3330; border-color: #3d5c50;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-chip {
+                [data-color-mode=dark] .fw-chip {
                     background: #243a33; border-color: #3d5c50; color: #7ecbab;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-chip:hover {
+                [data-color-mode=dark] .fw-chip:hover {
                     background: #176b5b; color: #fff; border-color: #176b5b;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-input {
+                [data-color-mode=dark] .fw-input {
                     background: #243a33; border-color: #3d5c50; color: #e8f4ef;
                 }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-input::placeholder { color: #53635b; }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-hist-link { color: #7ecbab; }
-                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-dismiss-btn { color: #53635b; }
+                [data-color-mode=dark] .fw-input::placeholder { color: #a1b6ad; }
+                [data-color-mode=dark] .fw-input:focus { border-color: #7ecbab; }
+                [data-color-mode=dark] .fw-hist-link { color: #7ecbab; }
+                [data-color-mode=dark] :is(.fw-dismiss-btn, .fw-quick-toggle) { color: #a1b6ad; }
 
                 /* ── REDUCED MOTION ── */
                 @media (prefers-reduced-motion: reduce) {
@@ -335,18 +316,16 @@
                 }
             </style>
 
-            <details @class(['foxy-widget', 'foxy-widget--game' => request()->routeIs('student.games.show')]) data-foxy-widget data-foxy-state="welcome">
+            <details @class(['foxy-widget', 'foxy-widget--game' => request()->routeIs('student.games.show')]) data-foxy-widget data-foxy-state="welcome" @if($foxyStudent) data-foxy-supervised @endif>
 
-                {{-- TRIGGER: single circular Foxy --}}
-                <summary>
-                    <span class="foxy-trigger" aria-label="Abrir chat con Foxy">
+                {{-- Mascota flotante --}}
+                <summary aria-label="Abrir chat con Foxy">
+                    <span class="foxy-trigger">
                         @if ($triggerImgPath)
-                            <img class="foxy-trigger-img" src="{{ asset($triggerImgPath) }}" alt="" width="62" height="62">
+                            <img class="foxy-trigger-img" src="{{ asset($triggerImgPath) }}" alt="" width="112" height="124" @if($widgetOutfit) data-foxy-outfit @endif>
                         @else
-                            <x-student-avatar type="fox" size="62" class="foxy-trigger-img" />
+                            <x-student-avatar type="fox" size="112" class="foxy-trigger-img" />
                         @endif
-                        <span class="foxy-trigger-status" aria-hidden="true"></span>
-                        <span class="foxy-trigger-label" aria-hidden="true">Foxy</span>
                     </span>
                 </summary>
 
@@ -393,26 +372,12 @@
 
                     {{-- Compose --}}
                     <div class="fw-compose">
-                        @if ($foxyStudent)
-                            <details class="fw-quick-wrap" open>
-                                <summary class="fw-quick-toggle">Ayuda rápida</summary>
-                                <div class="fw-chips" role="group" aria-label="Preguntas rápidas">
-                                    @foreach (\App\Services\FoxyGuide::STUDENT_TOPICS as $key => $label)
-                                        <button class="fw-chip" type="button" data-fw-topic="{{ $key }}">{{ $label }}</button>
-                                    @endforeach
-                                </div>
-                            </details>
-                        @endif
-
                         <div class="fw-input-row">
                             @if ($foxyAdult || $foxyStudent)
-                                <form method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}" data-fw-form data-foxy-transport>
+                                <form id="foxy-widget-form" method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}" data-fw-form data-foxy-transport>
                                     @csrf
-                                    @if ($foxyStudent)
-                                        <input type="hidden" name="topic" data-fw-topic-input value="{{ array_key_first(\App\Services\FoxyGuide::STUDENT_TOPICS) }}">
-                                    @else
-                                        <input class="fw-input" type="text" name="question" placeholder="Escríbele a Foxy…" minlength="3" maxlength="400" required autocomplete="off" data-fw-input>
-                                    @endif
+                                    <input class="fw-input" type="text" name="question" aria-label="Mensaje para Foxy"
+                                        placeholder="Escr?bele a Foxy?" minlength="3" maxlength="400" required autocomplete="off" data-fw-input>
                                     <button class="fw-send-btn" type="submit" aria-label="Enviar mensaje">
                                         <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
                                             <path d="M13 7.5 2 2l2.5 5.5L2 13 13 7.5Z" fill="currentColor"/>
@@ -421,6 +386,17 @@
                                 </form>
                             @endif
                         </div>
+
+                        @if ($foxyStudent)
+                            <details class="fw-quick-wrap">
+                                <summary class="fw-quick-toggle">Ayuda rápida</summary>
+                                <div class="fw-chips" role="group" aria-label="Preguntas rápidas">
+                                    @foreach (\App\Services\FoxyGuide::STUDENT_TOPICS as $key => $label)
+                                        <button class="fw-chip" type="submit" form="foxy-widget-form" name="topic" value="{{ $key }}" formnovalidate data-fw-topic="{{ $key }}">{{ $label }}</button>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endif
 
                         <div class="fw-footer">
                             <button class="fw-call-btn" type="button" data-fw-call aria-label="Simular llamada de Foxy" title="Simular llamada">📞</button>
@@ -451,6 +427,8 @@
                         if (!widget.open) { setState('rest'); return; }
                         if (['welcome', 'rest', 'sleepy'].includes(widget.dataset.foxyState)) setState('conversation');
                         chatEl.scrollTop = chatEl.scrollHeight;
+                        const focusTarget = matchMedia('(pointer: fine)').matches ? '[data-fw-input]' : '.foxy-close-btn';
+                        widget.querySelector(focusTarget)?.focus({ preventScroll: true });
                     });
 
                     // Rotate tip text in the welcome bubble
@@ -509,30 +487,18 @@
                     }
 
                     const form = widget.querySelector('[data-fw-form]');
-                    const topicInput = form?.querySelector('[data-fw-topic-input]');
                     let thinkRow;
                     form?.addEventListener('foxy:pending', ({ detail }) => {
-                        const topic = Array.from(widget.querySelectorAll('[data-fw-topic]'))
-                            .find(chip => chip.dataset.fwTopic === detail.topic);
-                        appendMsg(detail.question ?? topic?.textContent.trim() ?? '', 'user');
+                        if (!widget.hasAttribute('data-foxy-supervised')) appendMsg(detail.question, 'user');
                         thinkRow = appendMsg('', 'bot', 'thinking');
                         setState('thinking');
                     });
                     form?.addEventListener('foxy:settled', ({ detail: answer }) => {
                         thinkRow?.remove();
+                        if (answer.question) appendMsg(answer.question, 'user');
                         appendMsg(answer.text, 'bot', answer.status);
                         setState(answer.status === 'offline' ? 'sleepy'
                             : ['error', 'privacy', 'restricted'].includes(answer.status) ? 'rest' : 'conversation');
-                    });
-
-                    widget.querySelectorAll('[data-fw-topic]').forEach(chip => {
-                        chip.addEventListener('click', () => {
-                            if (form.hasAttribute('aria-busy')) return;
-                            widget.querySelectorAll('[data-fw-topic]').forEach(c => c.setAttribute('aria-pressed', 'false'));
-                            chip.setAttribute('aria-pressed', 'true');
-                            topicInput.value = chip.dataset.fwTopic;
-                            form.requestSubmit();
-                        });
                     });
 
                     // Phone / simulated call
@@ -553,7 +519,7 @@
                         widget.toggleAttribute('data-fw-expanded', !isExpanded);
                         expandBtn.textContent = isExpanded ? '⤢' : '⤡';
                         expandBtn.setAttribute('aria-label', isExpanded ? 'Expandir panel' : 'Restaurar tamaño');
-                        if (!isExpanded) { panel.style.width = ''; panel.style.height = ''; panel.style.maxHeight = ''; }
+                        if (isExpanded) { panel.style.width = ''; panel.style.height = ''; panel.style.maxHeight = ''; }
                         chatEl.scrollTop = chatEl.scrollHeight;
                     });
 
@@ -579,7 +545,7 @@
                     restore.addEventListener('click', () => {
                         hideWidget(false);
                         widget.open = true;
-                        widget.querySelector('summary')?.focus();
+                        widget.querySelector('[data-fw-input]')?.focus();
                         try { sessionStorage.removeItem('lumina.foxyHidden'); } catch {}
                     });
                     try { hideWidget(sessionStorage.getItem('lumina.foxyHidden') === '1'); } catch {}
@@ -610,7 +576,7 @@
                             const newW = Math.max(MIN_W, sW + (e.clientX - sX));
                             widget.removeAttribute('data-fw-expanded');
                             if (expandBtn) { expandBtn.textContent = '⤢'; expandBtn.setAttribute('aria-label', 'Expandir panel'); }
-                            panel.style.maxHeight = '90vh';
+                            panel.style.maxHeight = 'calc(100dvh - 5rem)';
                             panel.style.height = newH + 'px';
                             panel.style.width = 'min(' + newW + 'px, calc(100vw - 2.5rem))';
                         });

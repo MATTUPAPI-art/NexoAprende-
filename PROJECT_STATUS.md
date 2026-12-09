@@ -1,5 +1,12 @@
 # Estado de Lúmina — 09/12/2026
 
+## Corrección incremental · Foxy supervisado y tema del panel
+
+- Base `fd5cc93` en `feat/lumina-frontend`. El widget de `/modo-supervisado` ya ofrece un campo escrito con envío asíncrono por Enter, botón y ayuda rápida. Foxy devuelve orientación según la etapa y conserva hasta tres intercambios canónicos en la sesión cifrada del perfil.
+- Foxy flotante amplía el recurso transparente existente. Al abrir el chat, su retrato usa la misma imagen equipada. La tienda conserva canje, equipamiento y retirada. El tema de la barra superior controla el panel, los modales, el historial y el widget. Las preferencias de color antiguas se conservan en la base.
+- Regresión con 295 pruebas PHP y 39 JavaScript. Vite compila 79 módulos. Chrome verificó con perfiles ficticios a 360 y 1440 px el envío, la espera, el historial, el tema, la expansión y la retirada persistente del vestuario. Desarrollo conserva 32 migraciones aplicadas.
+- Para repetir el recorrido, compila Vite y ejecuta `node tests/Browser/student-demo.mjs` con `LUMINA_QA_SUPERVISED_FOXY=1`. El checkpoint queda local.
+
 ## V6.4.1 · Consolidación para entrega
 
 - Continúa desde `f5e9264`. Se conservan las bienvenidas ilustradas de las tres etapas, los seis juegos y los modales de Claude. Se corrigieron el arrastre diagonal de Foxy, la confirmación del canje, el desborde de la barra supervisada a 360 px y la legibilidad del enlace a niveles en oscuro.

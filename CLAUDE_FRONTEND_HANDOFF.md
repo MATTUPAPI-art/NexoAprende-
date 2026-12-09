@@ -10,7 +10,7 @@ El tirador `[data-fw-resize]` conserva el anclaje inferior izquierdo y captura e
 
 `resources/js/foxy-chat.js` enlaza ambos formularios con `[data-foxy-transport]`. Conserva `@csrf`, `question` para adultos, `topic` para ayudas supervisadas y `bonus_profile` en el chat completo. `foxy:pending` inicia el indicador y `foxy:settled` aporta el estado y texto JSON para retirarlo. En `/ayuda`, `[data-foxy-progress][hidden]` debe permanecer invisible. `[data-foxy-generated]` identifica respuestas de Ollama y `[data-foxy-outfit]` identifica el recurso cosmético del perfil activo.
 
-El historial proviene de la sesión cifrada del servidor. Conserva el parámetro `student_profile` en el enlace y formulario del contexto autónomo. El widget supervisado ofrece únicamente las ayudas autorizadas para la etapa mediante `POST /ayuda/estudiante`.
+El historial proviene de la sesión cifrada del servidor. Conserva el parámetro `student_profile` en el enlace y formulario del contexto autónomo. En supervisión, `POST /ayuda/estudiante` recibe `question` desde el cuadro de texto o `topic` desde una ayuda rápida. El servidor reconoce preguntas del catálogo por etapa y conserva solo el texto canónico de los intercambios válidos.
 
 ## Validación V6.2
 
@@ -26,7 +26,7 @@ En Diferencias conserva `object-fit: contain`, `touch-action: pan-y pinch-zoom` 
 
 ## Tema y navegación V5.9.1
 
-`partials/color-mode` restaura `lumina.colorMode` al cargar y al volver a una página. Los valores persistentes son `system`, `day` y `night`. `data-color-mode` contiene `light` o `dark` en el documento. `luminaTheme.bindToggle(id)` conecta los controles superiores existentes. El tema explícito del perfil estudiantil prevalece en su panel y el modo automático sigue la preferencia global.
+`partials/color-mode` restaura `lumina.colorMode` al cargar y al volver a una página. Los valores persistentes son `system`, `day` y `night`. `data-color-mode` contiene `light` o `dark` en el documento. `luminaTheme.bindToggle(id)` conecta los controles superiores existentes. El panel estudiantil, los modales y Foxy usan el tema global de la barra superior. La tienda solo conserva la personalización de recompensas y vestuario.
 
 ## Contratos de V5.9
 

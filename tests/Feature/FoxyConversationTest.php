@@ -32,14 +32,19 @@ class FoxyConversationTest extends TestCase
         $this->get(route('foxy.show'))->assertOk()->assertDontSee('foxy/outfits/astronaut.png');
         $this->postJson(route('foxy.student'), ['topic' => 'rest'])->assertForbidden();
         $this->post(route('student.start', $child))->assertRedirect();
-        $this->get(route('student.supervised'))->assertOk()->assertSee('data-foxy-outfit', false)->assertDontSee('id="widget-foxy-question"', false);
+        $this->get(route('student.supervised'))->assertOk()->assertSee('data-foxy-outfit', false)->assertSee('name="question"', false);
         $this->postJson(route('foxy.student'), ['topic' => 'rest'])->assertOk()->assertJsonFragment(['text' => 'Sí. Suelta la pantalla, descansa y vuelve cuando estés listo.']);
         $this->postJson(route('foxy.student'), ['topic' => 'rest', 'question' => 'Texto libre'])->assertUnprocessable();
+        $this->postJson(route('foxy.student'), ['question' => '¿Puedo descansar?'])->assertOk()
+            ->assertJsonPath('status', 'guide')->assertJsonPath('question', '¿Puedo tomar una pausa?');
+        $this->postJson(route('foxy.student'), ['question' => 'Texto ajeno al catálogo'])->assertOk()->assertJsonPath('status', 'restricted');
+        $this->get(route('student.supervised'))->assertSee('¿Puedo tomar una pausa?')->assertDontSee('Texto ajeno al catálogo');
         $this->postJson(route('foxy.student'), ['topic' => 'start', 'student_profile' => $sibling->id])->assertUnprocessable();
         $this->postJson(route('foxy.chat'), ['question' => 'Sugiere una lectura'])->assertForbidden();
         $this->post(route('student.leave'), ['password' => 'password'])->assertRedirect();
         $this->post(route('student.start', $sibling))->assertRedirect();
-        $this->get(route('student.supervised'))->assertOk()->assertDontSee('data-foxy-outfit', false);
+        $this->get(route('student.supervised'))->assertOk()->assertDontSee('data-foxy-outfit', false)
+            ->assertDontSee('Suelta la pantalla, descansa y vuelve cuando estés listo.');
         $this->postJson(route('foxy.student'), ['topic' => 'rest'])->assertJsonFragment(['text' => 'Haz una pausa y retoma el objetivo cuando te sea útil. El tiempo no define tu avance.']);
         Http::assertNothingSent();
     }

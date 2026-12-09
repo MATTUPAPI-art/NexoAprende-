@@ -25,7 +25,7 @@
 <head>
     <meta charset="UTF-8">
     @include('partials.color-mode')
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>{{ $stage[0] ?? 'Panel del estudiante' }} | Lúmina</title>
     @vite(['resources/css/auth-controls.css'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -868,59 +868,59 @@
     </style>
 </head>
 <body data-stage="{{ $ageGroup }}" data-display="{{ $display }}"
-      data-student-theme="{{ $rewards['theme'] ?? 'system' }}"
       data-student-palette="{{ $rewards['equipped']['palette'] ?? '' }}"
       data-student-frame="{{ $rewards['equipped']['frame'] ?? '' }}">
 <style>
     /* ── DARK MODE ── */
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) {
+    [data-color-mode="dark"] body {
         color-scheme: dark;
         --cream: #172522; --white: #1d3330; --ink: #f7f6f0; --muted: #c0cfc6; --border: #3d5c50;
+        --history-complete-bg: #304941; --history-complete-ink: #b6e7d6; --history-pending-bg: #243a33;
     }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-section,
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-continue-card,
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-task-link {
+    [data-color-mode="dark"] .sp-section,
+    [data-color-mode="dark"] .sp-continue-card,
+    [data-color-mode="dark"] .sp-task-link {
         background: #243a33; border-color: #3d5c50; color: #f7f6f0;
     }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-game-card {
+    [data-color-mode="dark"] .sp-game-card {
         background: #243a33; border-color: #3d5c50;
     }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-stats-strip {
+    [data-color-mode="dark"] .sp-stats-strip {
         background: #1d3330; border-color: #3d5c50;
     }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-stat-card {
+    [data-color-mode="dark"] .sp-stat-card {
         background: #172522; border-color: #3d5c50;
     }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-game-name { color: #d0e8df; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) a.sp-see-all { color: #9bd7c2; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) a.sp-see-all:hover {
+    [data-color-mode="dark"] .sp-game-name { color: #d0e8df; }
+    [data-color-mode="dark"] a.sp-see-all { color: #9bd7c2; }
+    [data-color-mode="dark"] a.sp-see-all:hover {
         background: #304941; border-color: #7ecbab;
     }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-continue-name { color: #f7f6f0; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-zone-info { background: #243a33; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-modal { background: #1d3330; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-modal-header { border-color: #3d5c50; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-modal-header h2 { color: #f7f6f0; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-modal-close { background: #243a33; color: #c0cfc6; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-exit-dialog { background: #1d3330; color: #f7f6f0; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-exit-dialog-head h2 { color: #f7f6f0; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field select,
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field input { background: #1d3330; color: #f7f6f0; border-color: #3d5c50; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-avatar-card label { background: #1d3330; border-color: #3d5c50; color: #c0cfc6; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-classic { border-color: #3d5c50; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-classic-list a { background: rgba(23,107,91,.2); border-color: rgba(23,107,91,.4); color: #7ecbab; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-account-links a { color: #7ecbab; border-color: #3d5c50; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-progress-stat { background: #172522; border-color: #3d5c50; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-routine-dot { background: #3d5c50; border-color: #3d5c50; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-hero-xp { background: rgba(0,0,0,.55); }
+    [data-color-mode="dark"] .sp-continue-name { color: #f7f6f0; }
+    [data-color-mode="dark"] .sp-zone-info { background: #243a33; }
+    [data-color-mode="dark"] .sp-modal { background: #1d3330; }
+    [data-color-mode="dark"] .sp-modal-header { border-color: #3d5c50; }
+    [data-color-mode="dark"] .sp-modal-header h2 { color: #f7f6f0; }
+    [data-color-mode="dark"] .sp-modal-close { background: #243a33; color: #c0cfc6; }
+    [data-color-mode="dark"] .sp-exit-dialog { background: #1d3330; color: #f7f6f0; }
+    [data-color-mode="dark"] .sp-exit-dialog-head h2 { color: #f7f6f0; }
+    [data-color-mode="dark"] .sp-field select,
+    [data-color-mode="dark"] .sp-field input { background: #1d3330; color: #f7f6f0; border-color: #3d5c50; }
+    [data-color-mode="dark"] .sp-avatar-card label { background: #1d3330; border-color: #3d5c50; color: #c0cfc6; }
+    [data-color-mode="dark"] .sp-classic { border-color: #3d5c50; }
+    [data-color-mode="dark"] .sp-classic-list a { background: rgba(23,107,91,.2); border-color: rgba(23,107,91,.4); color: #7ecbab; }
+    [data-color-mode="dark"] .sp-account-links a { color: #7ecbab; border-color: #3d5c50; }
+    [data-color-mode="dark"] .sp-progress-stat { background: #172522; border-color: #3d5c50; }
+    [data-color-mode="dark"] .sp-routine-dot { background: #3d5c50; border-color: #3d5c50; }
+    [data-color-mode="dark"] .sp-hero-xp { background: rgba(0,0,0,.55); }
     /* Rewards partial dark */
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) #recompensas .sr-reward-option { background: #172522; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) #recompensas .sr-reward-status { color: #9bd7c2; }
-    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sr-stat { background: #172522; }
+    [data-color-mode="dark"] .sr-stat { background: #172522; }
 
     /* Palette overrides */
     [data-student-palette="bosque"] .sp-main { background: #dcefe4; border-radius: 1rem; }
     [data-student-palette="cielo"]  .sp-main { background: #def0ff; border-radius: 1rem; }
+    [data-color-mode="dark"] [data-student-palette="bosque"] .sp-main { background: #203830; }
+    [data-color-mode="dark"] [data-student-palette="cielo"] .sp-main { background: #23364a; }
     [data-student-frame="marco-dorado"] .sp-hero-avatar-ring {
         border-color: #d99a45; box-shadow: 0 0 0 6px rgba(217,154,69,.25), 0 8px 32px rgba(0,0,0,.2);
     }
@@ -1479,7 +1479,7 @@
             <li style="display:grid;grid-template-columns:4.5rem 1fr auto;gap:.5rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--border);font-size:.85rem">
                 <span style="color:var(--muted);font-size:.78rem">{{ $result->created_at?->format('d/m/Y') }}</span>
                 <span style="font-weight:600;color:var(--ink)">{{ $catalog[$result->activity_code]['name'] ?? $result->activity_code }}</span>
-                <span style="font-size:.75rem;font-weight:600;padding:.12rem .5rem;border-radius:2rem;background:{{ $result->completed ? 'var(--pine-light)' : '#f0f0f0' }};color:{{ $result->completed ? 'var(--pine-dark)' : 'var(--muted)' }};white-space:nowrap">
+                <span style="font-size:.75rem;font-weight:600;padding:.12rem .5rem;border-radius:2rem;background:{{ $result->completed ? 'var(--history-complete-bg, var(--pine-light))' : 'var(--history-pending-bg, #f0f0f0)' }};color:{{ $result->completed ? 'var(--history-complete-ink, var(--pine-dark))' : 'var(--muted)' }};white-space:nowrap">
                     {{ $result->completed ? 'Completada' : 'Intento' }}
                 </span>
             </li>
@@ -1503,11 +1503,6 @@
 <dialog class="sp-exit-dialog" id="sp-exit-dialog" aria-labelledby="sp-exit-dialog-title">
     <div class="sp-exit-dialog-inner">
         <div class="sp-exit-dialog-head">
-            @php $foxyExitImg = \App\Services\LuminaAssets::path('foxy', 'book'); @endphp
-            @if ($foxyExitImg)
-                <img src="{{ asset($foxyExitImg) }}" alt="" width="40" height="40"
-                     style="object-fit:contain;border-radius:50%;background:var(--amber-soft);flex-shrink:0">
-            @endif
             <h2 id="sp-exit-dialog-title">Salir del modo supervisado</h2>
         </div>
         <p class="sp-exit-dialog-desc">Introduce la contraseña del tutor para volver al panel familiar.</p>

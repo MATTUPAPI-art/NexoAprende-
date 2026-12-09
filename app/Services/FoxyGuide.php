@@ -6,6 +6,7 @@ use App\Models\ChildProfile;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class FoxyGuide
 {
@@ -20,6 +21,19 @@ class FoxyGuide
     public static function studentTip(ChildProfile $profile, string $topic): string
     {
         return self::STUDENT_TIPS[$profile->ageGroup()][$topic];
+    }
+
+    public static function studentTopic(string $question): ?string
+    {
+        $normalized = trim(preg_replace('/[^a-z0-9]+/', ' ', Str::ascii(Str::lower($question))));
+
+        return match ($normalized) {
+            'hola', 'hola foxy', 'buenos dias', 'buenas tardes' => 'welcome',
+            'como empiezo', 'por donde empiezo', 'como jugar', 'que juegos hay' => 'start',
+            'ayuda', 'necesito ayuda', 'dame una pista', 'que hago si me cuesta', 'no entiendo' => 'stuck',
+            'pausa', 'quiero descansar', 'puedo descansar', 'puedo tomar una pausa' => 'rest',
+            default => null,
+        };
     }
 
     public static function ownContext(User $user, int $profile): ?ChildProfile
