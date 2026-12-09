@@ -7,6 +7,7 @@ use App\Http\Controllers\QuestionnaireResponseController;
 use App\Http\Controllers\ActivityAssignmentController;
 use App\Http\Controllers\ActivityResultController;
 use App\Http\Controllers\ProfessionalAccessController;
+use App\Http\Controllers\ProfessionalPhotoController;
 use App\Http\Controllers\ProfessionalProfileController;
 use App\Http\Controllers\QuestionnaireController;
 use App\Http\Controllers\QuestionnaireImageController;
@@ -19,11 +20,13 @@ use App\Models\QuestionnaireVersion;
 use App\Models\User;
 use App\Services\QuestionnairePublishing;
 use App\Services\QuestionnaireAnswers;
+use App\Services\QuestionnaireImageService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -424,6 +427,13 @@ try {
 
     $childGate = fn () => $child->newQuery()->lock('for no key update')->findOrFail($child->id);
     migrateLab(['database/migrations/2026_12_02_100001_add_scoped_professional_consents.php']);
+    // Availability checks the suspension column and the professional's private photo before acquiring the profile lock.
+    migrateLab(['database/migrations/2026_12_07_140004_add_administration_controls.php']);
+    $photo = Request::create('/', 'POST', [], [], [
+        'image' => UploadedFile::fake()->image('perfil-ficticio.jpg', 40, 40),
+    ]);
+    $photo->setUserResolver(fn () => $owner);
+    app(ProfessionalPhotoController::class)->store($photo, app(QuestionnaireImageService::class));
     $authorize = commandFor('authorize', $child->user, $draft, [
         'child_profile_id' => $child->id, 'public_id' => $professional->public_id, 'consent' => 1, 'allow_progress' => 1,
     ]);

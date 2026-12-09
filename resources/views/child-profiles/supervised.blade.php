@@ -849,7 +849,9 @@
     ══════════════════════════════════════════════════ */
     @media (max-width: 480px) {
         .sp-topbar { gap: .5rem; padding-inline: .75rem; }
-        .sp-topbar-end { gap: .4rem; }
+        .sp-topbar-end { gap: .4rem; min-width: 0; flex-shrink: 1; }
+        .sp-supervised-badge { line-height: 1.2; }
+        .sp-exit-link, .sp-back-link { flex-shrink: 0; }
         .sp-hero-name { font-size: 1.6rem; }
         [data-stage="infantil"] .sp-hero-name { font-size: 2rem; }
         .sp-hero-avatar-ring { width: 90px; height: 90px; }
@@ -890,6 +892,10 @@
         background: #172522; border-color: #3d5c50;
     }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-game-name { color: #d0e8df; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) a.sp-see-all { color: #9bd7c2; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) a.sp-see-all:hover {
+        background: #304941; border-color: #7ecbab;
+    }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-continue-name { color: #f7f6f0; }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-zone-info { background: #243a33; }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-modal { background: #1d3330; }
@@ -1382,7 +1388,7 @@
         <button type="button" class="sp-modal-close" data-close-modal="sp-profile-modal" aria-label="Cerrar">×</button>
     </div>
     <div class="sp-modal-body">
-        @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
+        @if (session('student_modal') === 'sp-profile-modal') <p role="status">{{ session('success') }}</p> @endif
         <form method="POST" action="{{ $supervised ? route('student.preferences') : route('student.own.preferences', $profile) }}">
             @csrf
             @method('PUT')
@@ -1450,6 +1456,7 @@
         <button type="button" class="sp-modal-close" data-close-modal="sp-rewards-modal" aria-label="Cerrar">×</button>
     </div>
     <div class="sp-modal-body">
+        @if (session('student_modal') === 'sp-rewards-modal') <p role="status">{{ session('success') }}</p> @endif
         @include('partials.student-rewards')
     </div>
 </dialog>
@@ -1599,9 +1606,8 @@
     openModal('sp-rewards-modal');
     @endif
 
-    /* ── SESSION SUCCESS: open profile modal briefly ── */
-    @if (session('success'))
-    openModal('sp-profile-modal');
+    @if (session('student_modal'))
+    openModal({!! \Illuminate\Support\Js::from(session('student_modal')) !!});
     @endif
 })();
 </script>

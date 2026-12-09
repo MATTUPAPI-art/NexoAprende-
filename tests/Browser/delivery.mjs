@@ -1,0 +1,193 @@
+export async function checkDelivery({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage,
+    capture, setMotion, url, width, theme, ollama }) {
+    const ready = () => evaluate('document.readyState === "complete"');
+    const onPage = (path) => cdp('Page.navigate', { url: url + path });
+    const click = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+    const matchTheme = () => evaluate(`document.documentElement.dataset.colorMode === ${JSON.stringify(theme)}`);
+    const balance = 'Number(document.querySelector("#recompensas .sr-stat-value")?.textContent)';
+    const panel = 'document.querySelector(".foxy-panel").getBoundingClientRect()';
+
+    await cdp('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+    await setMotion('reduce');
+    await onPage('/');
+    await until(() => evaluate('document.querySelector("[data-pg-static]:checked")?.disabled'), 'El universo no activó el modo accesible.');
+    await evaluate(`(() => {
+        const picker = document.querySelector('#lumina-color-mode');
+        picker.value = ${JSON.stringify(theme)};
+        picker.dispatchEvent(new Event('change'));
+        document.querySelector('[data-playground]').scrollIntoView({ block: 'center', behavior: 'instant' });
+        window.qaAwards = [];
+        document.addEventListener('lumina:playground-score', ({detail}) => qaAwards.push(detail));
+    })()`);
+    await until(matchTheme, 'No se aplicó el tema solicitado.');
+    await click('[data-pg-launch]');
+    await until(() => evaluate('qaAwards.some(({value,delta}) => value === 1 && delta === 1)'), 'No se registró el punto del primer rebote.');
+    await until(() => evaluate('!document.querySelector("[data-pg-catch]").disabled'), 'Flojera no apareció.');
+    await evaluate(`document.querySelector('[data-pg-catch]').click(); document.querySelector('[data-pg-catch]').click()`);
+    const scores = await evaluate(`({
+        catchCount: qaAwards.filter(({kind,value,delta}) => kind === 'catch' && value === 5 && delta === 5).length,
+        score: +document.querySelector('[data-pg-score]').value,
+        deltas: qaAwards.reduce((total, award) => total + award.delta, 0),
+        record: +localStorage.getItem('lumina.playground.record')
+    })`);
+    if (scores.catchCount !== 1 || scores.score !== scores.deltas || scores.record !== scores.score) {
+        throw new Error('Puntuación recreativa incoherente: ' + JSON.stringify(scores));
+    }
+    await capture('universo', '[data-playground]');
+    await reloadPage();
+    await until(() => evaluate(`+document.querySelector('[data-pg-record]').value === ${scores.record}`), 'El récord no persistió.');
+    await until(matchTheme, 'El tema no persistió tras recargar.');
+    if (width === 1440 && theme === 'light') {
+        await setMotion('no-preference');
+        await until(() => evaluate('!document.querySelector("#lumina-playground").hidden'), 'No se abrió el universo animado.');
+        const start = await evaluate(`(async () => {
+            const canvas = document.querySelector('#lumina-playground');
+            canvas.scrollIntoView({ block: 'center', behavior: 'instant' });
+            document.querySelector('[data-pg-reset]').click();
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            const box = canvas.getBoundingClientRect();
+            return { x: box.left + box.width * .75, y: box.top + box.height / 2 };
+        })()`);
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...start, button: 'left', buttons: 1, clickCount: 1 });
+        const end = { x: start.x + 120, y: start.y };
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...end, buttons: 1 });
+        await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...end, button: 'left', clickCount: 1 });
+        await until(() => evaluate('+document.querySelector("[data-pg-score]").value >= 1'), 'El lanzamiento animado no registró el rebote.');
+        await capture('universo-animado', '#lumina-playground');
+        await setMotion('reduce');
+    }
+
+    await loginTutor();
+    await until(ready, 'El panel familiar no terminó de cargar.');
+    await click('[data-foxy-widget] summary');
+
+    async function drag(dx, dy) {
+        const point = await evaluate(`(() => {
+            const handle = document.querySelector('[data-fw-resize]').getBoundingClientRect();
+            const x = handle.x + handle.width / 2;
+            const y = handle.y + handle.height / 2;
+            return { x, y, hit: !!document.elementFromPoint(x, y)?.closest('[data-fw-resize]') };
+        })()`);
+        if (!point.hit) throw new Error('Chrome no puede alcanzar el tirador de Foxy: ' + JSON.stringify(point));
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1 });
+        const end = { x: point.x + dx, y: point.y + dy };
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...end, button: 'left', buttons: 1 });
+        await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...end, button: 'left', clickCount: 1 });
+    }
+
+    if (width === 360) await drag(-42, 20);
+    const before = await evaluate(panel + '.toJSON()');
+    await drag(38, -48);
+    const after = await evaluate(panel + '.toJSON()');
+    console.log('Foxy ' + width + ' px antes -> después: ' + [before.width, before.height, after.width, after.height].join(', '));
+    if (after.width < before.width + 10 || after.height < before.height + 10 || after.right > width || after.top < 0
+        || Math.abs(after.bottom - before.bottom) > 2 || Math.abs(after.left - before.left) > 2) {
+        throw new Error('Foxy no amplió su área hacia arriba y a la derecha.');
+    }
+    await evaluate(`(() => {
+        const field = document.querySelector('[data-fw-input]');
+        field.value = 'Propón dos pasos para practicar la fluidez lectora con un texto breve.';
+        field.form.requestSubmit();
+    })()`);
+    const answerStatus = ollama ? 'generated' : 'offline';
+    await until(() => evaluate(`!!document.querySelector('[data-msg-status="${answerStatus}"]') && !document.querySelector('[data-foxy-transport][aria-busy]')`),
+        'No llegó la respuesta esperada de Foxy (' + answerStatus + ').', 285);
+    await capture('foxy');
+    await click('.foxy-close-btn');
+
+    for (const [id, stage, name] of [[1, 'preadolescente', 'Aventureros'], [2, 'infantil', 'Exploradores'], [3, 'adolescente', 'Desafíos']]) {
+        await startProfile(id, stage);
+        await until(matchTheme, 'El perfil no conservó el tema.');
+        const size = await evaluate(`({
+            viewport: innerWidth, scale: visualViewport.scale, content: document.documentElement.scrollWidth,
+            overflow: [...document.querySelectorAll('body *')].filter(el => el.getBoundingClientRect().right > ${width} + 1)
+                .slice(0, 8).map(el => el.id || el.className)
+        })`);
+        if (size.viewport !== width || size.scale !== 1 || size.content > width + 1) {
+            throw new Error('El perfil desborda el ancho al 100 %: ' + JSON.stringify(size));
+        }
+        if (theme === 'dark') {
+            const contrast = await evaluate(`(() => {
+                const section = document.querySelector('.sp-games-grid').closest('.sp-section');
+                const link = section.querySelector('a.sp-see-all');
+                const luminance = rgb => rgb.match(/\\d+/g).slice(0, 3).map(Number)
+                    .map(value => value / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+                    .reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
+                const colors = [getComputedStyle(link).color, getComputedStyle(section).backgroundColor].map(luminance);
+                return (Math.max(...colors) + .05) / (Math.min(...colors) + .05);
+            })()`);
+            if (!(contrast >= 4.5)) throw new Error('Ver por niveles tiene contraste insuficiente: ' + contrast);
+        }
+        await until(() => evaluate(`(async () => {
+            const tiles = [...document.querySelectorAll('.sp-game-card')];
+            const layers = [...document.querySelectorAll('.sp-hero-layer')];
+            if (tiles.length !== 6 || layers.length !== 3 || document.querySelector('.sp-stage-pill')?.textContent.trim() !== ${JSON.stringify(name)}) return false;
+            const sources = [...tiles.map(tile => tile.querySelector('img')?.src),
+                ...layers.map(layer => getComputedStyle(layer).backgroundImage.slice(5, -2))];
+            await Promise.all(sources.map(async src => { const image = new Image(); image.src = src; await image.decode(); }));
+            return new Set(tiles.map(tile => tile.hash)).size === 6;
+        })()`), 'Fallaron las ilustraciones o los seis juegos de ' + stage);
+        await capture('perfil-' + stage);
+        await click('[data-open-modal="sp-profile-modal"]');
+        await until(() => evaluate('!!document.querySelector("#sp-profile-modal[open]")'), 'No abrió Editar perfil.');
+        await capture('edicion-' + stage);
+        if (id === 1) {
+            await evaluate(`(() => {
+                const form = document.querySelector('#sp-profile-modal form');
+                form.elements.student_display_name.value = 'Apodo ficticio QA';
+                form.querySelector('input[name=student_avatar]:not(:checked)').checked = true;
+                form.elements.student_display.value = 'large';
+                form.requestSubmit();
+            })()`);
+            await until(() => evaluate(`document.querySelector('.sp-hero-name')?.textContent.includes('Apodo ficticio QA') && document.body.dataset.display === 'large'`),
+                'El modal no guardó el apodo, avatar y presentación.');
+            if (!await evaluate(`document.querySelector('input[name=student_avatar]:checked')?.value !== 'fox'`)) throw new Error('No persistió el avatar.');
+            await until(() => evaluate('!!document.querySelector("#sp-profile-modal[open] [role=status]")'), 'El editor no mostró confirmación.');
+        }
+        await click('[data-close-modal="sp-profile-modal"]');
+        await click('[data-open-modal="sp-rewards-modal"]');
+        await until(() => evaluate('!!document.querySelector("#sp-rewards-modal[open] form")'), 'No abrió la tienda.');
+        if (id === 1) {
+            if (await evaluate(balance) !== 35) throw new Error('El universo alteró los puntos educativos.');
+            await evaluate(`(() => {
+                const reward = document.querySelector('input[value="foxy-outfit-astronaut"]');
+                reward.checked = true;
+                reward.form.requestSubmit();
+            })()`);
+            await until(() => evaluate(`${balance} === 20 && !!document.querySelector('[data-foxy-widget] img[data-foxy-outfit][src$="astronaut.png"]')`),
+                'No se equipó el vestuario o no se descontaron exactamente 15 puntos.');
+            await until(() => evaluate('!!document.querySelector("#sp-rewards-modal[open] [role=status]") && !document.querySelector("#sp-profile-modal[open]")'),
+                'La tienda no mostró la confirmación del canje en su propio modal.');
+            await capture('tienda');
+            await reloadPage();
+            await until(() => evaluate(`${balance} === 20 && !!document.querySelector('[data-foxy-widget] img[data-foxy-outfit][src$="astronaut.png"]')`),
+                'El canje no persistió al recargar.');
+            await click('.sp-game-card');
+            await until(() => evaluate('location.pathname.endsWith("/juegos") && location.hash === "#attention-dogs"'), 'La portada no condujo al mapa del juego.');
+            await onPage('/modo-supervisado');
+            await until(() => evaluate('document.body.dataset.stage === "preadolescente"'), 'No se recuperó el panel supervisado.');
+        } else {
+            if (await evaluate(balance) !== 0 || await evaluate(`!!document.querySelector('[data-foxy-widget] [data-foxy-outfit], input[value="foxy-outfit-none"]')`)) {
+                throw new Error('El perfil hermano recibió puntos o vestuario ajenos.');
+            }
+            await click('[data-close-modal="sp-rewards-modal"]');
+        }
+        if (id === 1) {
+            const blocked = await evaluate(`fetch('/ayuda', { headers: { Accept: 'application/json' } }).then(response => response.status)`);
+            if (blocked !== 403) throw new Error('La supervisión permitió acceder al chat adulto.');
+            await click('[data-exit-modal]');
+            await evaluate(`(() => {
+                const field = document.querySelector('dialog[open] input[name=password]');
+                field.value = 'contraseña-ficticia-incorrecta';
+                field.form.requestSubmit();
+            })()`);
+            await until(() => evaluate(`!!document.querySelector('dialog[open] input[name=password]') && location.pathname !== '/panel' && !!document.querySelector('.sp-error')`),
+                'El intento de salida con contraseña incorrecta no quedó protegido.');
+            await click('[data-close-modal="sp-exit-dialog"]');
+        }
+        await leaveProfile();
+    }
+    console.log(`Entrega Chrome ${width}px al 100 %, tema ${theme}. Tres etapas, 6 juegos por etapa, modales, tienda, Foxy ${answerStatus}, universo y salida protegida.`);
+}

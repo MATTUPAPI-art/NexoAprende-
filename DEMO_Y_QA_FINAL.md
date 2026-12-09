@@ -1,5 +1,26 @@
 # Demo universitaria y comprobación integral
 
+## Entrega V6.4.1 · Panel estudiantil y Foxy
+
+Ejecuta este recorrido desde PowerShell. Usa Chrome al 100 % con una base SQLite temporal y perfiles ficticios de 7, 9 y 16 años. Para las respuestas generadas, comprueba primero que Ollama esté activo y que `ollama list` incluya `llama3.2:3b`.
+
+```powershell
+npm.cmd run build
+$env:LUMINA_QA_DELIVERY = '1'
+$env:LUMINA_QA_CAPTURE = '1'
+foreach ($qaTheme in 'light','dark') {
+    $env:LUMINA_QA_THEME = $qaTheme
+    $env:LUMINA_CHROME_OLLAMA = if ($qaTheme -eq 'light') { '1' } else { '0' }
+    foreach ($qaWidth in '360','768','1440') {
+        $env:LUMINA_QA_WIDTH = $qaWidth
+        node tests/Browser/student-demo.mjs
+        if ($LASTEXITCODE -ne 0) { throw "Falló Chrome $qaWidth $qaTheme" }
+    }
+}
+```
+
+Las capturas quedan en `storage/app/qa/lumina-v641/<ancho>/<tema>`. Para presentar, inicia sesión con el tutor ficticio, entra al perfil, abre **Editar perfil** y luego **Personalización** para canjear un vestuario. Vuelve con **Salir** y la contraseña del tutor. En el panel familiar, abre Foxy y arrastra su tirador superior derecho hacia arriba y hacia la derecha. Haz una pregunta educativa general para mostrar Ollama y una pregunta sobre Lúmina para mostrar la guía local.
+
 ## Entrega V6.2 · Recorrido reproducible en Chrome
 
 Ejecuta `npm run build` antes de abrir Chrome. Cada ejecución visual crea un SQLite temporal con 32 migraciones, tres perfiles ficticios de 7, 9 y 16 años y cuentas de tutor, profesional y administración. El perfil de 9 años tiene saldo educativo ficticio, un vínculo autorizado para mensajería y un cuestionario publicado y asignado. Las capturas y el inventario `routes.json` van a `storage/app/qa/lumina-v62/<ancho>/<tema>`.

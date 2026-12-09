@@ -100,7 +100,7 @@
                 /* ── RESIZE GRIP ── */
                 .foxy-resize-grip {
                     position: absolute; top: 0; right: 0; z-index: 2;
-                    width: 28px; height: 28px; cursor: nwse-resize;
+                    width: 28px; height: 28px; cursor: nesw-resize; touch-action: none;
                     display: grid; place-items: center; border-radius: 0 1rem 0 0;
                     color: rgba(255,255,255,.75); opacity: .6;
                 }
@@ -553,7 +553,7 @@
                         widget.toggleAttribute('data-fw-expanded', !isExpanded);
                         expandBtn.textContent = isExpanded ? '⤢' : '⤡';
                         expandBtn.setAttribute('aria-label', isExpanded ? 'Expandir panel' : 'Restaurar tamaño');
-                        if (!isExpanded) { panel.style.width = ''; panel.style.maxHeight = ''; }
+                        if (!isExpanded) { panel.style.width = ''; panel.style.height = ''; panel.style.maxHeight = ''; }
                         chatEl.scrollTop = chatEl.scrollHeight;
                     });
 
@@ -594,10 +594,9 @@
                     const panel = widget.querySelector('.foxy-panel');
                     if (grip && panel) {
                         const MIN_W = 260, MIN_H = 200;
-                        const maxW = () => window.innerWidth - 40;
-                        const maxH = () => Math.round(window.innerHeight * .9);
                         let sY, sX, sH, sW;
                         grip.addEventListener('pointerdown', e => {
+                            if (!e.isPrimary || e.button !== 0) return;
                             e.preventDefault();
                             sY = e.clientY; sX = e.clientX;
                             sH = panel.offsetHeight; sW = panel.offsetWidth;
@@ -606,15 +605,17 @@
                         grip.addEventListener('pointermove', e => {
                             if (!grip.hasPointerCapture(e.pointerId)) return;
                             // dragging UP → clientY decreases → panel grows upward
-                            const newH = Math.max(MIN_H, Math.min(maxH(), sH - (e.clientY - sY)));
+                            const newH = Math.max(MIN_H, sH - (e.clientY - sY));
                             // dragging RIGHT → clientX increases → panel grows rightward
-                            const newW = Math.max(MIN_W, Math.min(maxW(), sW + (e.clientX - sX)));
-                            panel.style.maxHeight = newH + 'px';
-                            panel.style.width     = newW + 'px';
+                            const newW = Math.max(MIN_W, sW + (e.clientX - sX));
+                            widget.removeAttribute('data-fw-expanded');
+                            if (expandBtn) { expandBtn.textContent = '⤢'; expandBtn.setAttribute('aria-label', 'Expandir panel'); }
+                            panel.style.maxHeight = '90vh';
+                            panel.style.height = newH + 'px';
+                            panel.style.width = 'min(' + newW + 'px, calc(100vw - 2.5rem))';
                         });
-                        grip.addEventListener('pointerup', e => grip.releasePointerCapture(e.pointerId));
                         grip.addEventListener('dblclick', () => {
-                            panel.style.width = ''; panel.style.maxHeight = '';
+                            panel.style.width = ''; panel.style.height = ''; panel.style.maxHeight = '';
                             widget.removeAttribute('data-fw-expanded');
                             if (expandBtn) { expandBtn.textContent = '⤢'; expandBtn.setAttribute('aria-label', 'Expandir panel'); }
                         });

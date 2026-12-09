@@ -1,5 +1,12 @@
 # Historial técnico de Lúmina
 
+## V6.4.1 · Consolidación para entrega
+
+- Conserva la bienvenida ilustrada de cada etapa, las seis portadas y los modales del panel estudiantil de `f5e9264`.
+- El tirador superior derecho de Foxy cambia el ancho y el alto desde su anclaje inferior izquierdo y respeta los límites de la ventana.
+- El canje vuelve a la tienda y muestra la confirmación en el modal correspondiente. La edición del perfil confirma el guardado dentro de su propio modal.
+- A 360 px, la barra supervisada mantiene accesible el botón Salir. Los enlaces a los mapas recuperan contraste en el tema oscuro.
+
 ## V6.4 · Corrección funcional de Foxy
 
 - El widget serializa el formulario con el texto y el token CSRF antes de actualizar el campo. El chat completo comparte el envío asíncrono, las respuestas JSON y los avisos de sesión, validación, límite de tasa y conexión.

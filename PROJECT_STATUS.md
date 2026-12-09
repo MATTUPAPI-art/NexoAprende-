@@ -1,5 +1,13 @@
 # Estado de Lúmina — 09/12/2026
 
+## V6.4.1 · Consolidación para entrega
+
+- Continúa desde `f5e9264`. Se conservan las bienvenidas ilustradas de las tres etapas, los seis juegos y los modales de Claude. Se corrigieron el arrastre diagonal de Foxy, la confirmación del canje, el desborde de la barra supervisada a 360 px y la legibilidad del enlace a niveles en oscuro.
+- Chrome al 100 % recorrió 360, 768 y 1440 px en claro y oscuro. Se comprobó la edición del apodo, avatar y presentación, el canje con descuento único, el vestuario aislado entre perfiles y el rechazo de una contraseña incorrecta al salir. El universo registró el primer rebote, la captura de Flojera, el récord y un lanzamiento animado.
+- El widget obtuvo respuestas reales de Ollama `llama3.2:3b` en los tres anchos en claro. En oscuro se comprobó la alternativa local. Los recorridos usaron SQLite temporal y perfiles ficticios. Capturas y comandos en [Demo y QA](DEMO_Y_QA_FINAL.md).
+- Pasaron 295 pruebas PHP, 39 JavaScript y la compilación Vite de 79 módulos. El ensayo PostgreSQL aislado comprobó 22 carreras con la fotografía profesional ficticia y el esquema requeridos por la política vigente. Desarrollo conserva 32 migraciones aplicadas y cero pendientes.
+- Checkpoint de entrega en `feat/lumina-frontend`. Antes de presentar, ejecuta el recorrido de la demo con Ollama activo. Las comprobaciones en pantallas táctiles físicas y la revisión pedagógica conservan su estado pendiente.
+
 ## V6.4 · Corrección funcional de Foxy
 
 - Continúa desde `586b0b9` y conserva el widget de Claude. Chrome reprodujo el 422 con token CSRF válido y un campo `question` de longitud cero. El widget borraba la pregunta antes de serializarla. En `/ayuda`, el estilo de la burbuja podía mostrar el indicador aun con el atributo `hidden`.

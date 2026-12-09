@@ -1,5 +1,11 @@
 # Traspaso de frontend para Lúmina
 
+## Panel estudiantil V6.4.1
+
+El panel conserva tres tratamientos de bienvenida y seis portadas enlazadas a sus mapas. Los diálogos `sp-profile-modal` y `sp-rewards-modal` usan los formularios de preferencias y recompensas. El servidor devuelve `student_modal` para mostrar la confirmación en el diálogo que originó la solicitud. El botón Salir permanece visible a 360 px y su diálogo valida la contraseña del tutor.
+
+El tirador `[data-fw-resize]` conserva el anclaje inferior izquierdo y captura el puntero al arrastrar. El crecimiento hacia arriba cambia la altura efectiva del panel y el crecimiento hacia la derecha queda acotado a la ventana. Conserva `touch-action: none` en el tirador.
+
 ## Contrato del chat Foxy V6.4
 
 `resources/js/foxy-chat.js` enlaza ambos formularios con `[data-foxy-transport]`. Conserva `@csrf`, `question` para adultos, `topic` para ayudas supervisadas y `bonus_profile` en el chat completo. `foxy:pending` inicia el indicador y `foxy:settled` aporta el estado y texto JSON para retirarlo. En `/ayuda`, `[data-foxy-progress][hidden]` debe permanecer invisible. `[data-foxy-generated]` identifica respuestas de Ollama y `[data-foxy-outfit]` identifica el recurso cosmético del perfil activo.

@@ -113,7 +113,7 @@ class SupervisedStudentController extends Controller
         });
 
         return ($childProfile === null ? redirect()->route('student.supervised') : redirect()->route('student.own', $profile))
-            ->with('success', 'Preferencias guardadas.');
+            ->with(['success' => 'Preferencias guardadas.', 'student_modal' => 'sp-profile-modal']);
     }
 
     public function exitForm(Request $request): View
@@ -142,6 +142,6 @@ class SupervisedStudentController extends Controller
         LearningRewards::customize($profile, $input['theme'], $input['reward'] ?? null);
 
         return ($childProfile === null ? redirect()->route('student.supervised') : redirect()->route('student.own', $profile))
-            ->with('success', 'Personalización guardada.');
+            ->with(['success' => 'Personalización guardada.', 'student_modal' => 'sp-rewards-modal']);
     }
 }

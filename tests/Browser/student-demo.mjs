@@ -4,6 +4,7 @@ import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
+import { checkDelivery } from './delivery.mjs';
 
 const differencesPath = 'resources/lumina/differences';
 if (!['solutions.json', 'comparisons.json'].every(name => existsSync(join(differencesPath, name)))) {
@@ -26,7 +27,10 @@ if (!['light', 'dark'].includes(theme)) throw new Error('Tema de QA no admitido.
 const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
 const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
 const foxyOnly = process.env.LUMINA_QA_FOXY_ONLY === '1';
-const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v62', String(width), theme) : null;
+const delivery = process.env.LUMINA_QA_DELIVERY === '1';
+const output = process.env.LUMINA_QA_CAPTURE === '1'
+    ? resolve('storage/app/qa', delivery ? 'lumina-v641' : 'lumina-v62', String(width), theme)
+    : null;
 const pages = [];
 const contrastReports = [];
 const axeSource = process.env.LUMINA_QA_AXE ? readFileSync(process.env.LUMINA_QA_AXE, 'utf8') : null;
@@ -58,6 +62,7 @@ $tutor->childProfiles()->create(['name' => 'Desafío ficticio', 'age' => 16]);
 ${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attention-dogs', 'correct_answers' => 4, 'errors' => 1,
     'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
 App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 35);` : ''}
+${delivery ? `App\\Services\\LearningRewards::earn($profile->id, 'qa:demo-entrega', 35);` : ''}
 ${foxyOnly ? `$adult = $tutor->childProfiles()->create(['name' => 'Perfil adulto ficticio', 'age' => 18]);
 $adult->forceFill(['autonomous_at' => now()])->save();
 App\\Services\\LearningRewards::earn($profile->id, 'qa:vestuario', 15);
@@ -219,7 +224,10 @@ try {
         await until(() => evaluate('document.querySelector(' + selector + ').paused'), 'El video siguió con movimiento reducido.');
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile: width < 900 });
-    if (foxyOnly) {
+    if (delivery) {
+        await checkDelivery({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, capture,
+            setMotion, url, width, theme, ollama: env.FOXY_OLLAMA_ENABLED === 'true' });
+    } else if (foxyOnly) {
         await checkFoxy();
     } else {
         await runDemo();
