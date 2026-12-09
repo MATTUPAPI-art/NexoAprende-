@@ -11,7 +11,7 @@
     .gi-differences-gallery figcaption { text-align: center; margin-top: .25rem; }
     .gi-differences-canvas { position: relative; aspect-ratio: 8 / 5; background: var(--forest); border-radius: .75rem; overflow: hidden; }
     .gi-differences-canvas img, .gi-differences-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .gi-differences-canvas img { object-fit: contain; cursor: crosshair; touch-action: manipulation; }
+    .gi-differences-canvas img { object-fit: contain; cursor: crosshair; touch-action: pan-y pinch-zoom; }
     .gi-differences-canvas svg { pointer-events: none; }
     .gi-differences-canvas circle { fill: none; stroke: white; stroke-width: 4; paint-order: stroke; filter: drop-shadow(0 0 4px #172522); }
     .gi-differences-comparison { padding: .65rem; border: 1px solid var(--border); border-radius: .6rem; }

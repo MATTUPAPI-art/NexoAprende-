@@ -4,7 +4,12 @@
             @php
                 $foxyStudent = request()->attributes->get('supervised_profile');
                 $foxyAdult = !session()->has('student.supervision');
-                $foxyChatImg = \App\Services\LuminaAssets::path('foxy', 'chat');
+                $foxyVariants = ['welcome' => 'chat', 'conversation' => 'happy', 'thinking' => 'thinking',
+                    'surprised' => 'surprised', 'playful' => 'playful', 'celebration' => 'motivated', 'rest' => 'calm', 'sleepy' => 'sleepy'];
+                $foxyFaces = array_map(function ($variant) {
+                    $path = \App\Services\LuminaAssets::path('foxy', $variant);
+                    return $path ? asset($path) : null;
+                }, $foxyVariants);
                 $foxyTip = match (true) {
                     request()->routeIs('student.games.*', 'child-profiles.activities.*') => 'Observa antes de responder. Puedes usar una pista.',
                     request()->routeIs('assigned-questionnaires.*', 'professional.questionnaires.*') => 'Lee cada pregunta con calma. Puedes pedir ayuda si la necesitas.',
@@ -16,16 +21,16 @@
                     ? [
                         'Estoy trabajando, pero puedes escribirme por aquí.',
                         'Estoy ayudando a otros. ¿Me dejas un mensaje?',
-                        '¡Estoy ocupado! Hablemos por escrito.',
-                        '¡Oye, ya te dije que estoy ocupado! 😅 Escríbeme mejor.',
-                        'Mira, si sigues llamando voy a pensar que es urgente de verdad… ¿lo es? Escríbeme.',
+                        '¡Se me ocurrió algo! Podemos preparar una práctica por escrito.',
+                        'Puedes dejarme un mensaje cuando quieras.',
+                        'Tomemos un descanso. Aquí estaré cuando te venga bien volver.',
                     ]
                     : [
                         'Estoy explorando. Te dejé unas ideas aquí arriba.',
-                        'Ahora no puedo atender. ¿Probamos otra misión?',
-                        '¡Estoy en medio de una aventura! Volvamos juntos.',
-                        'Jeje, ya van varias llamadas. ¡Propón un desafío mejor!',
-                        '¡Aquí estoy! Usa una pista del juego o pide ayuda a tu tutor.',
+                        '¡Mi cola se enredó con el mapa! ¿Probamos otra misión?',
+                        '¡Cada intento cuenta! Puedes usar una pista.',
+                        'Hagamos una pausa. La aventura puede esperar.',
+                        'Me acurruco un rato. Puedes volver cuando te apetezca.',
                     ];
             @endphp
             <style>
@@ -84,7 +89,6 @@
                 .foxy-widget[open] summary { animation: none; }
                 .foxy-widget[data-foxy-state="thinking"] summary { animation: foxy-think 1.2s ease-in-out infinite; }
                 .foxy-widget[data-foxy-state="playful"] summary { animation: foxy-pulse 1.6s ease-in-out infinite; }
-                .foxy-widget[data-foxy-state="annoyed"] summary { animation: none; }
                 .foxy-widget[open][data-foxy-state="thinking"] summary { animation: none; }
                 .foxy-widget summary::-webkit-details-marker { display: none; }
 
@@ -262,11 +266,7 @@
                 <summary><x-foxy-image size="88" variant="book" /><span>Foxy</span></summary>
                 <div class="foxy-widget-panel">
                     <div class="foxy-panel-header">
-                        @if ($foxyChatImg)
-                            <img src="{{ asset($foxyChatImg) }}" alt="" width="40" height="40" style="border-radius:50%;object-fit:cover;flex-shrink:0;">
-                        @else
-                            <x-foxy-image size="28" variant="book" />
-                        @endif
+                        <x-foxy-image size="40" variant="chat" data-foxy-expression style="border-radius:50%;flex-shrink:0" />
                         <strong>Foxy</strong>
                         <small>Asistente Lúmina</small>
                         <button class="foxy-close-btn" type="button" aria-label="Minimizar Foxy">×</button>
@@ -301,6 +301,16 @@
                 (() => {
                     const widget = document.querySelector('[data-foxy-widget]');
                     const tip = widget.querySelector('[data-foxy-tip]');
+                    const faces = {{ \Illuminate\Support\Js::from($foxyFaces) }};
+                    const portrait = widget.querySelector('[data-foxy-expression]');
+                    function setState(state) {
+                        widget.dataset.foxyState = state;
+                        if (portrait && (faces[state] || faces.welcome)) portrait.src = faces[state] || faces.welcome;
+                    }
+                    widget.addEventListener('toggle', () => {
+                        if (!widget.open) setState('rest');
+                        else if (['welcome', 'rest', 'sleepy'].includes(widget.dataset.foxyState)) setState('conversation');
+                    });
                     const tips = [
                         tip.textContent,
                         'Cada práctica cuenta. Puedes avanzar a tu ritmo.',
@@ -329,8 +339,7 @@
                         const replies = {{ \Illuminate\Support\Js::from($foxyCallReplies) }};
                         const idx = Math.min(calls++, replies.length - 1);
                         widget.querySelector('[data-foxy-call-status]').textContent = replies[idx];
-                        widget.dataset.foxyState = calls >= 4 ? 'annoyed' : 'playful';
-                        if (calls >= 4) callBtn.textContent = '(Foxy ocupado…)';
+                        setState(['surprised', 'playful', 'celebration', 'rest', 'sleepy'][idx]);
                     });
                     // Close button → collapse panel back to icon
                     const closeBtn = widget.querySelector('.foxy-close-btn');
@@ -351,11 +360,12 @@
                         form.addEventListener('submit', () => {
                             form.querySelector('button').disabled = true;
                             form.querySelector('[data-widget-thinking]').hidden = false;
-                            widget.dataset.foxyState = 'thinking';
+                            setState('thinking');
                         });
                         window.addEventListener('pageshow', () => {
                             form.querySelector('button').disabled = false;
                             form.querySelector('[data-widget-thinking]').hidden = true;
+                            setState(widget.open ? 'conversation' : 'welcome');
                         });
                     }
                 })();

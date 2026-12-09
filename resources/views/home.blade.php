@@ -991,11 +991,13 @@ $pgAssets = [
     ['id'=>'planet-green', 'variant'=>'full', 'color'=>'#176B5B', 'r'=>54, 'g'=>0.40, 'b'=>0.40, 'f'=>0.984],
     ['id'=>'planet-purple','variant'=>'full', 'color'=>'#6B46A8', 'r'=>52, 'g'=>0.38, 'b'=>0.42, 'f'=>0.983],
     ['id'=>'planet-orange','variant'=>'full', 'color'=>'#D97B2A', 'r'=>56, 'g'=>0.42, 'b'=>0.38, 'f'=>0.982],
+    ['id'=>'flojera', 'variant'=>'full'],
 ];
 $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $d['variant'])) ? asset($p) : null, $pgAssets);
+$pgSpace = \App\Services\LuminaAssets::path('space');
 @endphp
 <!-- ══════════ UNIVERSO / PLAYGROUND ══════════ -->
-<section class="pg-section" data-playground aria-label="Universo interactivo de Lúmina">
+<section class="pg-section" data-playground aria-label="Universo interactivo de Lúmina" @if ($pgSpace) style="--pg-space: url('{{ asset($pgSpace) }}')" @endif>
     <div class="pg-stars" aria-hidden="true"></div>
     <div class="pg-header container">
         <p class="s-eyebrow" style="color:var(--amber);margin-bottom:4px">Animales · Pelotas · Planetas</p>
@@ -1043,7 +1045,7 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
 </section>
 <style>
     .pg-section {
-        background: radial-gradient(ellipse at 50% -10%, #0d3020 0%, #091a14 50%, #060e0b 100%);
+        background: radial-gradient(ellipse at 50% -10%, #0d3020c9 0%, #091a14bd 50%, #060e0be0 100%), var(--pg-space, none) center / cover #060e0b;
         padding: 52px 0 0;
         overflow: hidden;
         position: relative;

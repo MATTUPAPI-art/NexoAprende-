@@ -1,10 +1,38 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { scenePoint } from '../../resources/js/interactive-games.js';
+import { bindSceneTap, scenePoint } from '../../resources/js/interactive-games.js';
 
 test('maps a responsive 8:5 image using its whole normalized canvas', () => {
     const bounds = { left: 20, top: 30, width: 240, height: 150 };
     assert.deepEqual(scenePoint(80, 90, bounds, 1200, 750), { x: .25, y: .4 });
+});
+
+test('captures a tap once and cancels drags or interrupted pointers', () => {
+    const image = new EventTarget();
+    const captured = [];
+    const selected = [];
+    image.setPointerCapture = id => captured.push(id);
+    bindSceneTap(image, (...point) => selected.push(point));
+    const send = (type, options = {}) => image.dispatchEvent(Object.assign(new Event(type), {
+        pointerId: 1, isPrimary: true, button: 0, clientX: 50, clientY: 100, ...options,
+    }));
+
+    send('pointerdown');
+    send('pointerup', { pointerId: 2 });
+    send('pointerup', { clientX: 54 });
+    send('pointerup');
+    send('pointerdown');
+    send('pointermove', { clientY: 132 });
+    send('pointerup');
+    send('pointerdown');
+    send('pointercancel');
+    send('pointerup');
+    send('pointerdown');
+    send('lostpointercapture');
+    send('pointerup');
+
+    assert.deepEqual(captured, [1, 1, 1, 1]);
+    assert.deepEqual(selected, [[54, 100]]);
 });
 
 test('ignores outer letterboxing and pillarboxing without cropping embedded image bands', () => {

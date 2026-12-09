@@ -1,4 +1,12 @@
-# Estado de Lúmina — 08/12/2026
+# Estado de Lúmina — 09/12/2026
+
+## V6.1 · Integración funcional Vol. 4
+
+- Base de trabajo `a5eb393` (V6.0). El manifiesto conserva sus 47 entradas anteriores y registra los 23 recursos de Vol. 4, con dimensiones comprobadas. El universo carga el fondo espacial y el sprite de Flojera mediante el manifiesto. Se conservan la física, el récord local y las reglas de puntuación.
+- Foxy usa expresiones asociadas a la conversación, al envío del chat, a la sorpresa, a la celebración y a la pausa. Las llamadas ficticias de la sesión supervisada muestran ayudas predefinidas con humor amable. El catálogo conserva la variante `grumpy` disponible para usos futuros. El logo y las seis portadas están registrados para el traspaso visual.
+- Los seis vestuarios cuestan 15 puntos educativos cada uno. Solo se cobra el primer canje y el perfil conserva el vestuario equipado. Repetir la misma solicitud mantiene el vestuario. Quitarlo o volver a equiparlo no gasta puntos. El distintivo mantiene su propia categoría. Se conserva el esquema de 32 migraciones.
+- Diferencias sigue el puntero desde el inicio hasta la liberación y descarta arrastres y cancelaciones. El navegador conserva el desplazamiento vertical y el zoom con gesto de pinza. El servidor sigue validando las coordenadas y guardando los hallazgos.
+- Comprobaciones esenciales con datos ficticios: 37 pruebas PHP con 1 629 aserciones, 37 pruebas JS y Vite con 78 módulos. Chrome confirmó a 360, 768 y 1440 px que el desplazamiento no selecciona, el toque siguiente marca una diferencia y el hallazgo persiste tras recargar. También comprobó la comparación por teclado, la carga de Flojera, las expresiones de Foxy y el canje del vestuario. Queda pendiente repetir el toque en un dispositivo físico y revisar los bordes de los recortes en ambos temas.
 
 ## V5.9.1 · Estabilización
 

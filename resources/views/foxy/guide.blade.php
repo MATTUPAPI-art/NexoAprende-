@@ -423,7 +423,7 @@
     <header class="fc-topbar">
         <a class="fc-brand" href="{{ route('inicio') }}">Lúmina</a>
         <span class="fc-title">
-            <span class="fc-title-avatar">🦊</span>
+            <span class="fc-title-avatar"><x-foxy-image size="28" variant="happy" /></span>
             Foxy · Ayuda educativa
         </span>
         <a class="fc-back" href="{{ route('dashboard') }}">← Panel</a>
@@ -440,7 +440,7 @@
 
             {{-- Welcome bubble --}}
             <div class="fc-bubble fc-bubble--bot">
-                <div class="fc-avatar">🦊</div>
+                <div class="fc-avatar"><x-foxy-image size="30" variant="happy" /></div>
                 <div>
                     <span class="fc-bubble-label">Foxy</span>
                     <div class="fc-bubble-body">¡Hola! Pregúntame por Lúmina o por algo que quieras aprender.</div>
@@ -450,7 +450,7 @@
             {{-- Bonus notification --}}
             @if (session('foxy_bonus'))
                 <div class="fc-bubble fc-bubble--bot" role="status">
-                    <div class="fc-avatar">⭐</div>
+                    <div class="fc-avatar"><x-foxy-image size="30" variant="motivated" /></div>
                     <div>
                         <span class="fc-bubble-label">Lúmina</span>
                         <div class="fc-bubble-body">{{ session('foxy_bonus') }}</div>
@@ -468,7 +468,7 @@
                         </div>
                     </div>
                     <div class="fc-bubble fc-bubble--bot">
-                        <div class="fc-avatar">🦊</div>
+                        <div class="fc-avatar"><x-foxy-image size="30" variant="happy" /></div>
                         <div>
                             <span class="fc-bubble-label">Foxy</span>
                             <div class="fc-bubble-body">{{ $turn['answer'] }}</div>
@@ -484,7 +484,7 @@
 
             {{-- Thinking indicator (shown on submit via JS) --}}
             <div class="fc-bubble fc-bubble--bot" id="foxy-thinking" data-foxy-progress hidden aria-label="Foxy está pensando">
-                <div class="fc-avatar">🦊</div>
+                <div class="fc-avatar"><x-foxy-image size="30" variant="thinking" /></div>
                 <div>
                     <span class="fc-bubble-label">Foxy</span>
                     <div class="fc-bubble-body">

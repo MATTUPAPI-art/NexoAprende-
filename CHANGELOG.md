@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## V6.1 · Integración funcional Vol. 4
+
+- Registro aditivo de 23 recursos, con el fondo espacial y el sprite de Flojera conectados al universo.
+- Expresiones de Foxy por estado y seis vestuarios canjeables, persistidos por perfil con cobro único y equipamiento repetible.
+- Selección táctil de Diferencias con captura de puntero y cancelación del gesto de arrastre. Se mantiene la comparación accesible por texto.
+
 ## V5.9.1 · Estabilización
 
 - La búsqueda por identificador y las solicitudes nuevas comparten la comprobación de disponibilidad y fotografía. Se mantienen las vinculaciones y la mensajería autorizadas.

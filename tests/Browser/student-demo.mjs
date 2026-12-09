@@ -49,7 +49,7 @@ $tutor = App\\Models\\User::factory()->create(['name' => 'Tutor ficticio de QA',
 $profile = $tutor->childProfiles()->create(['name' => 'Perfil Chrome Ficticio', 'age' => 9]);
 ${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attention-dogs', 'correct_answers' => 4, 'errors' => 1,
     'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
-App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 20);` : ''}
+App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 35);` : ''}
 $professional = App\\Models\\User::factory()->professional()->create(['name' => 'Profesional ficticio de QA', 'email' => 'professional-browser@lumina.example', 'password' => getenv('LUMINA_SMOKE_PASSWORD')]);
 $professional->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now(),
     'two_factor_recovery_codes' => encrypt(json_encode([getenv('LUMINA_SMOKE_RECOVERY')]))])->save();
@@ -154,6 +154,11 @@ try {
     await setMotion('reduce');
     await cdp('Page.navigate', { url: `${url}/` });
     await until(() => evaluate('document.querySelector("[data-pg-static]:checked")?.disabled && document.querySelector("#lumina-playground").hidden && !document.querySelector("[data-pg-alternative]").hidden'), 'La exploración pública no respetó el movimiento reducido.');
+    await until(() => evaluate(`(async () => {
+        const sprite = JSON.parse(document.querySelector('[data-pg-assets]').textContent).find(asset => asset.id === 'flojera');
+        const image = new Image(); image.src = sprite.src;
+        await image.decode(); return image.naturalWidth === 256;
+    })()`), 'No cargó el recurso ilustrado de Flojera.');
     await evaluate(`const picker = document.querySelector('#lumina-color-mode'); picker.value = ${JSON.stringify(theme)}; picker.dispatchEvent(new Event('change'));`);
     await reloadPage();
     await until(() => evaluate(`document.querySelector('#lumina-color-mode')?.value === ${JSON.stringify(theme)} && document.querySelector('[data-pg-static]:checked')?.disabled`), 'El tema elegido o el universo no se restauraron al recargar.');
@@ -223,8 +228,10 @@ try {
     await evaluate('document.querySelector("form[action$=modo-supervisado]").requestSubmit()');
     await until(() => evaluate('document.readyState === "complete" && !!document.querySelector("[data-stage=preadolescente]")'), 'No se abrió el panel supervisado.');
     await evaluate('document.querySelector("[data-foxy-widget] summary").click(); document.querySelector("[data-foxy-call]").click()');
-    await until(() => evaluate('!!document.querySelector("[data-foxy-call-status]").textContent && !document.querySelector("#widget-foxy-question")'),
+    await until(() => evaluate('!!document.querySelector("[data-foxy-call-status]").textContent && document.querySelector("[data-foxy-expression]").src.endsWith("surprised.png") && !document.querySelector("#widget-foxy-question")'),
         'Foxy debe mostrar ayuda controlada durante la supervisión.');
+    await evaluate('for (let call = 0; call < 4; call++) document.querySelector("[data-foxy-call]").click()');
+    await until(() => evaluate('document.querySelector("[data-foxy-expression]").src.endsWith("sleepy.png") && document.querySelector("[data-foxy-call-status]").textContent.includes("cuando te apetezca")'), 'Foxy no mostró el estado de descanso.');
     const studentScreen = await evaluate(`JSON.stringify({ width: screen.width, stage: document.querySelector('.sp-stage')?.textContent.trim(), foxy: !!document.querySelector('[data-foxy-state=welcome]') })`);
     const student = JSON.parse(studentScreen);
     if (student.width !== width || student.stage !== 'Aventureros' || !student.foxy) {
@@ -245,11 +252,7 @@ try {
         await evaluate('document.querySelector(".gp-back").click()');
         await until(() => evaluate('document.querySelectorAll("[data-level]").length === 300'), 'No se volvi? al mapa.');
     }
-    if (visualOnly) {
-        await startRound('spot-differences', '[data-differences-scene]');
-        await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
-        await capture('06-diferencias', '.gi-differences-gallery');
-    } else {
+    if (!visualOnly) {
         await startRound('attention-dogs', '.gi-field');
         for (let level = 1; level <= 4; level++) {
             for (let step = 0; step < 4; step++) {
@@ -311,9 +314,11 @@ try {
         await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El arrastre táctil no marcó la palabra.');
         await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
         await returnToMap();
-        await startRound('spot-differences', '[data-differences-scene]');
-        await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
-        await capture('06-diferencias', '.gi-differences-gallery');
+    }
+    await startRound('spot-differences', '[data-differences-scene]');
+    await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
+    await capture('06-diferencias', '.gi-differences-gallery');
+    if (!visualOnly || touchDifferences) {
         const laboratory = configuredPairs.find(pair => pair.stage === 'preadolescente');
         const [mouseTarget, keyboardTarget, touchTarget] = laboratory.changes;
         async function picturePosition(scene, region) {
@@ -330,11 +335,25 @@ try {
         await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 2'), 'El ratón debe marcar ambas imágenes.');
         await reloadPage();
         await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 2'), 'La marca de la diferencia no persistió.');
+        if (touchDifferences) {
+            await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+            const { x, y } = await picturePosition('a', touchTarget);
+            await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+            await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 35 }] });
+            await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 70 }] });
+            await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+            if (!await evaluate('document.querySelectorAll("[data-differences-marker]").length === 2 && !document.querySelector("[data-game-board]").hasAttribute("aria-busy")')) {
+                throw new Error('Desplazar la escena no debe enviar una selección.');
+            }
+            await until(() => evaluate(`new Promise(resolve => {
+                const offset = scrollY;
+                setTimeout(() => resolve(Math.abs(scrollY - offset) < 1), 200);
+            })`), 'El desplazamiento táctil no se estabilizó.');
+        }
         const touchHit = await picturePosition('a', touchTarget);
         if (!touchHit?.hit) throw new Error('La escena A quedó cubierta en la ubicación de prueba.');
         delete touchHit.hit;
         if (touchDifferences) {
-            await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
             await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchHit] });
             await pause(100);
             await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -343,7 +362,11 @@ try {
             await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...touchHit });
         }
         await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 4'), 'La selección debe marcar la segunda diferencia.');
-        if (touchDifferences) await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+        if (touchDifferences) {
+            await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+            await reloadPage();
+            await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 4'), 'El hallazgo táctil no persistió al recargar.');
+        }
         async function activateFocused() {
             await cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
             await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
@@ -368,6 +391,8 @@ try {
         await evaluate('document.querySelector("[data-game-pause]").click()');
         await until(() => evaluate('document.querySelector("[data-game-board]").hidden && !document.querySelector("[data-game-stopwatch]").open'), 'La pausa no ocult? el desaf?o.');
         await returnToMap();
+    }
+    if (!visualOnly) {
         await startRound('word-guess', '.gi-keys button');
         await evaluate('document.querySelector(\'[data-game-key="key-Q"]\').click()');
         await until(() => evaluate('document.querySelector(\'[data-game-key="key-Q"]\')?.disabled'), 'No se persistió la letra probada.');
@@ -388,6 +413,10 @@ try {
     await evaluate('const theme = document.querySelector("#student-theme"); theme.value = "day"; theme.form.requestSubmit()');
     await until(() => evaluate('document.body.dataset.studentTheme === "day" && document.querySelector(\'input[name=reward][value=explorador]\').closest("label").innerText.includes("Equipada")'),
         'Guardar solo el modo de color quitó el premio equipado.');
+    if (visualOnly) {
+        await evaluate(`const reward = document.querySelector('input[name=reward][value="foxy-outfit-astronaut"]'); reward.checked = true; reward.form.requestSubmit()`);
+        await until(() => evaluate(`!!document.querySelector('.sp-hero .foxy img[src$="astronaut.png"]')`), 'El canje no se reflejó en el Foxy del perfil.');
+    }
     if (theme === 'dark') {
         await evaluate('const theme = document.querySelector("#student-theme"); theme.value = "system"; theme.form.requestSubmit()');
         await until(() => evaluate('document.body.dataset.studentTheme === "system"'), 'El perfil no volvió a seguir el tema global.');

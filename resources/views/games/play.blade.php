@@ -397,6 +397,7 @@
                 @if ($result->completed)
                     <div class="gp-result-icon">🏆</div>
                     <h2>Nivel completado</h2>
+                    <x-foxy-image size="42" variant="motivated" />
                 @else
                     <div class="gp-result-icon">💪</div>
                     <h2>Puedes volver a intentarlo</h2>

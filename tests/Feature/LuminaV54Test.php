@@ -79,6 +79,37 @@ class LuminaV54Test extends TestCase
         $this->get(route('student.supervised'))->assertOk()->assertSee('5 puntos')->assertSee('Foxy')->assertDontSee('Escríbele a Foxy');
     }
 
+    public function test_foxy_outfits_charge_once_and_remain_equipped_for_only_the_active_profile(): void
+    {
+        $tutor = User::factory()->tutor()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 9]);
+        $other = $tutor->childProfiles()->create(['name' => 'Otro perfil ficticio', 'age' => 11]);
+        LearningRewards::earn($profile->id, 'outfit-test', 50);
+        $outfits = array_filter(LearningRewards::REWARDS, fn ($reward) => $reward[0] === 'foxy_outfit');
+        $this->assertCount(6, $outfits);
+        foreach (array_keys($outfits) as $key) {
+            $this->assertNotNull(\App\Services\LuminaAssets::path($key));
+        }
+        $route = route('student.rewards');
+        $this->actingAs($tutor)->post(route('student.start', $profile))->assertRedirect();
+        $this->put($route, ['theme' => 'night', 'reward' => 'distintivo'])->assertRedirect();
+        $first = ['theme' => 'day', 'reward' => 'foxy-outfit-astronaut'];
+        $second = ['theme' => 'day', 'reward' => 'foxy-outfit-scholar'];
+        $this->put($route, $first)->assertRedirect();
+        $this->put($route, $first)->assertRedirect();
+        $this->assertSame(15, LearningRewards::summary($profile->id)['balance']);
+        $this->put($route, $second)->assertRedirect();
+        $this->put($route, ['theme' => 'day', 'reward' => 'foxy-outfit-wizard', 'balance' => 999])->assertSessionHasErrors('reward');
+        $this->assertSame(['foxy' => 'distintivo', 'foxy_outfit' => 'foxy-outfit-scholar'], LearningRewards::summary($profile->id)['equipped']);
+        $this->get(route('student.supervised'))->assertOk()->assertSee('foxy/outfits/scholar.png');
+        $this->put($route, ['theme' => 'day', 'reward' => LearningRewards::REMOVE_OUTFIT])->assertRedirect();
+        $this->assertSame(['foxy' => 'distintivo'], LearningRewards::summary($profile->id)['equipped']);
+        $this->put($route, $first)->assertRedirect();
+        $this->assertSame(0, LearningRewards::summary($profile->id)['balance']);
+        $this->assertSame([], LearningRewards::summary($other->id)['equipped']);
+        $this->assertDatabaseCount('learning_point_events', 4);
+    }
+
     public function test_platform_help_works_offline_and_recognizes_only_a_first_educational_goal(): void
     {
         \Illuminate\Support\Facades\Http::preventStrayRequests();

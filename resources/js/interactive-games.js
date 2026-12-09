@@ -23,6 +23,30 @@ export function scenePoint(clientX, clientY, bounds, width, height) {
     return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
 }
 
+export function bindSceneTap(image, select) {
+    let press = null;
+    const moved = event => Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10;
+    const cancel = event => {
+        if (press?.id === event.pointerId) press = null;
+    };
+    image.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        image.setPointerCapture(event.pointerId);
+    });
+    image.addEventListener('pointermove', event => {
+        if (press?.id === event.pointerId && moved(event)) press = null;
+    });
+    image.addEventListener('pointercancel', cancel);
+    image.addEventListener('lostpointercapture', cancel);
+    image.addEventListener('pointerup', event => {
+        if (press?.id !== event.pointerId) return;
+        const isTap = !moved(event);
+        press = null;
+        if (isTap) select(event.clientX, event.clientY);
+    });
+}
+
 function element(tag, text, classes) {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -291,17 +315,8 @@ function setup(root) {
             image.draggable = false;
             image.dataset.differencesScene = scene;
             if (!round.done) {
-                let pressed = null;
-                image.addEventListener('pointerdown', event => {
-                    if (event.isPrimary && event.button === 0) pressed = event;
-                });
-                image.addEventListener('pointercancel', () => { pressed = null; });
-                image.addEventListener('pointerup', event => {
-                    const start = pressed;
-                    pressed = null;
-                    if (!start || start.pointerId !== event.pointerId
-                        || Math.hypot(start.clientX - event.clientX, start.clientY - event.clientY) > 10) return;
-                    const point = scenePoint(event.clientX, event.clientY, image.getBoundingClientRect(), round.width, round.height);
+                bindSceneTap(image, (x, y) => {
+                    const point = scenePoint(x, y, image.getBoundingClientRect(), round.width, round.height);
                     if (point) move('locate', { scene, ...point });
                 });
             }

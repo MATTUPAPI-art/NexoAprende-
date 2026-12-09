@@ -190,6 +190,11 @@ function setup(root) {
             ctx.restore();
         }
         if (alien) {
+            const sprite = sprites.get('flojera');
+            if (sprite?.naturalWidth) {
+                ctx.drawImage(sprite, alien.x - alien.r, alien.y - alien.r, alien.r * 2, alien.r * 2);
+                return;
+            }
             ctx.fillStyle = '#94e69a';
             ctx.beginPath(); ctx.ellipse(alien.x, alien.y, alien.r, 12, 0, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#172522';

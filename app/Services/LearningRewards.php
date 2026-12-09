@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 class LearningRewards
 {
     public const THEMES = ['system' => 'Del dispositivo', 'day' => 'Día', 'night' => 'Noche'];
+    public const REMOVE_OUTFIT = 'foxy-outfit-none';
 
     public const REWARDS = [
         'explorador' => ['badge', 'Insignia de exploración', 10],
@@ -17,6 +18,12 @@ class LearningRewards
         'distintivo' => ['foxy', 'Distintivo de Foxy', 20],
         'ilustracion-lunar' => ['avatar', 'Retrato lunar', 25],
         'marco-dorado' => ['frame', 'Marco dorado', 15],
+        'foxy-outfit-scholar' => ['foxy_outfit', 'Foxy estudioso', 15],
+        'foxy-outfit-astronaut' => ['foxy_outfit', 'Foxy astronauta', 15],
+        'foxy-outfit-athlete' => ['foxy_outfit', 'Foxy deportista', 15],
+        'foxy-outfit-artist' => ['foxy_outfit', 'Foxy artista', 15],
+        'foxy-outfit-detective' => ['foxy_outfit', 'Foxy detective', 15],
+        'foxy-outfit-wizard' => ['foxy_outfit', 'Foxy mago', 15],
     ];
 
     public static function available(): bool
@@ -83,7 +90,9 @@ class LearningRewards
             ChildProfile::lockOwned($profile->id, $profile->user_id);
             $state = self::summary($profile->id);
             $equipped = $state['equipped'];
-            if ($reward) {
+            if ($reward === self::REMOVE_OUTFIT) {
+                unset($equipped['foxy_outfit']);
+            } elseif ($reward) {
                 [$category, , $cost] = self::REWARDS[$reward];
                 if (!in_array($reward, $state['unlocks'], true)) {
                     if ($state['balance'] < $cost) {
@@ -91,7 +100,7 @@ class LearningRewards
                     }
                     self::earn($profile->id, 'reward:'.$reward, -$cost, false);
                 }
-                if (($equipped[$category] ?? null) === $reward) {
+                if ($category !== 'foxy_outfit' && ($equipped[$category] ?? null) === $reward) {
                     unset($equipped[$category]);
                 } else {
                     $equipped[$category] = $reward;

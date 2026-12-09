@@ -1120,7 +1120,7 @@
             @endif
         </div>
 
-        <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" :accessory="$rewards['equipped']['foxy'] ?? null" />
+        <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" :accessory="$rewards['equipped']['foxy'] ?? null" :outfit="$rewards['equipped']['foxy_outfit'] ?? null" />
         @if ($supervised)
             @foreach ($linkedProfessionals as $linkedProfessional)
                 <p><a href="{{ route('child-profiles.professionals.presentation', [$profile, $linkedProfessional]) }}">{{ $linkedProfessional->user->name }} · Profesional vinculado</a></p>

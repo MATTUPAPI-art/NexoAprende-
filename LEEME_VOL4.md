@@ -1,0 +1,4 @@
+# Lúmina Assets Vol. 4
+Extraer en la raíz del proyecto, combinar public sin borrar archivos. Fusionar LUMINA_ASSETS_VOL4_ENTRIES.json con public/assets/lumina/manifest.json por id + variant. No sustituir manifest ni variantes book/chat.
+23 imágenes, tamaños normalizados. Las expresiones y trajes proceden de láminas recortadas y reescaladas; revisar bordes en ambos temas. Las portadas incluyen texto y colores propios, son propuestas; la de ahorcado se recortó para evitar el dibujo de la horca. Mantener el título accesible en HTML. Las rutas e IDs nuevos son propuestas, no contratos verificados en el código local.
+Codex: conectar estados permitidos de Foxy, vestuarios cosméticos con puntos y permisos existentes, fondo y alien; validar tacto y no revelar soluciones. Claude: integrar logo, portadas, fondo espacial y personaje; conservar marca, menú permanente, tres etapas, contraste, pausa y movimiento reducido. No cambiar permisos ni migraciones sin autorización.
