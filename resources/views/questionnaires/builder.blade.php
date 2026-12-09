@@ -31,7 +31,7 @@
         }
         .btn-theme-builder:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
     </style>
-    <script>(function(){var m=localStorage.getItem('lumina.colorMode')||'system';document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';})();</script>
+    @include('partials.color-mode')
 </head>
 
 <body>
@@ -598,13 +598,7 @@ data-options="{{ json_encode(
 
     </main>
     <script>
-        (function(){
-            var KEY='lumina.colorMode',M=['system','day','night'],L={system:'◑ Auto',day:'☀ Claro',night:'☾ Oscuro'};
-            function ap(m){document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-            var s=localStorage.getItem(KEY)||'system';
-            var b=document.getElementById('builder-theme-btn');
-            if(b){b.textContent=L[s];b.addEventListener('click',function(){var i=(M.indexOf(s)+1)%M.length;s=M[i];localStorage.setItem(KEY,s);ap(s);b.textContent=L[s];});}
-        })();
+        luminaTheme.bindToggle('builder-theme-btn');
     </script>
 </body>
 </html>

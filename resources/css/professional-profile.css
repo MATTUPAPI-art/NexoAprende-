@@ -1,4 +1,5 @@
 .professional-profile .card { margin-block: 1rem 1.5rem; }
+.professional-profile input[type=file] { max-inline-size: 100%; min-inline-size: 0; }
 .profile-fields, .public-id-row { display: grid; gap: .75rem; }
 .public-id-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .public-id-row button[hidden] { display: none; }

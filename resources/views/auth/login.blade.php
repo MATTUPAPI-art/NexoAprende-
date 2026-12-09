@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    @include('partials.color-mode')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciar sesión | Lúmina</title>
     @vite(['resources/css/auth-controls.css', 'resources/js/password-visibility.js'])

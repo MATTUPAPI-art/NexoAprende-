@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    @include('partials.color-mode')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
         name="description"
@@ -41,6 +42,14 @@
         a {
             font: inherit;
         }
+
+        [data-color-mode=dark] {
+            color-scheme: dark;
+            --background: #172522; --surface: #203830; --text: #e8f0ec;
+            --muted: #c0cfc6; --border: #486057; --primary-soft: #243e36;
+        }
+        [data-color-mode=dark] :is(.topbar, .stat, .memory-card .back, .button-secondary) { background: var(--surface); }
+        [data-color-mode=dark] .button-secondary { color: var(--text); }
 
         .topbar {
             border-bottom: 1px solid var(--border);

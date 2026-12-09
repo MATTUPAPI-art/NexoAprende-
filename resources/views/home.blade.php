@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    @include('partials.color-mode')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Lúmina: plataforma de apoyo educativo para niños, acompañada por sus familias y profesionales. Atención, memoria y lectura en un entorno seguro.">
     <title>Lúmina | Apoyo educativo con amor</title>
@@ -497,7 +498,7 @@
             width: 30px; height: 30px; border-radius: 9px;
             background: var(--pine); display: grid; place-items: center; color: white; font-size: .75rem;
         }
-        .footer-links { display: flex; gap: 20px; }
+        .footer-links { display: flex; flex-wrap: wrap; gap: 12px 20px; }
         .footer-links a { color: var(--muted); font-size: .88rem; transition: color .15s; }
         .footer-links a:hover { color: var(--pine-dark); }
         .footer-copy { color: var(--muted-light); font-size: .83rem; }
@@ -1113,6 +1114,10 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
         position: absolute; top: 12px; right: 12px; z-index: 10;
         display: flex; gap: 8px;
     }
+    .pg-alt-panel[hidden] { display: none; }
+    .pg-canvas-wrap:has(.pg-canvas[hidden]) .pg-alt-panel { position: static; flex-wrap: wrap; justify-content: center; padding: .5rem; }
+    .pg-canvas-wrap:has(.pg-canvas[hidden]) .pg-status-card { position: static; width: auto; margin-inline: auto; transform: none; }
+    .pg-canvas-wrap:has(.pg-canvas[hidden]) .pg-status-card:empty { display: none; }
     .pg-btn--launch { background: rgba(217,154,69,.25); border-color: rgba(217,154,69,.4); }
     .pg-btn--catch { background: rgba(23,107,91,.25); border-color: rgba(23,107,91,.4); }
     .pg-canvas {
@@ -1126,10 +1131,10 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
         padding: 10px 0 16px; position: relative;
     }
     .pg-label-sm {
-        font-size: .78rem; color: rgba(255,255,255,.45); cursor: pointer;
+        font-size: .78rem; color: #c0cfc6; cursor: pointer;
         display: flex; align-items: center; gap: 5px;
     }
-    .pg-rules { font-size: .78rem; color: rgba(255,255,255,.45); }
+    .pg-rules { font-size: .78rem; color: #c0cfc6; }
     .pg-rules summary { cursor: pointer; list-style: none; }
     .pg-rules summary::-webkit-details-marker { display: none; }
     .pg-rules p { margin: 6px 0 0; line-height: 1.5; }
@@ -1274,32 +1279,7 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
     }
 
     // ── THEME BUTTON (syncs with footer select) ──────
-    var themeBtn = document.getElementById('home-theme-btn');
-    if (themeBtn) {
-        var modes = ['system', 'light', 'dark'];
-        var icons = { system: '⬤', light: '🌙', dark: '☀' };
-        var labels = { system: 'Tema automático', light: 'Cambiar a oscuro', dark: 'Cambiar a claro' };
-        function syncBtn() {
-            var picker = document.getElementById('lumina-color-mode');
-            var cur = picker ? picker.value : (localStorage.getItem('lumina.colorMode') || 'system');
-            if (!modes.includes(cur)) cur = 'system';
-            themeBtn.textContent = icons[cur];
-            themeBtn.setAttribute('title', labels[cur]);
-            themeBtn.setAttribute('aria-label', labels[cur]);
-        }
-        themeBtn.addEventListener('click', function () {
-            var picker = document.getElementById('lumina-color-mode');
-            var cur = picker ? picker.value : (localStorage.getItem('lumina.colorMode') || 'system');
-            if (!modes.includes(cur)) cur = 'system';
-            var next = modes[(modes.indexOf(cur) + 1) % modes.length];
-            if (picker) {
-                picker.value = next;
-                picker.dispatchEvent(new Event('change'));
-            }
-            syncBtn();
-        });
-        syncBtn();
-    }
+    luminaTheme.bindToggle('home-theme-btn');
 
 })();
 </script>

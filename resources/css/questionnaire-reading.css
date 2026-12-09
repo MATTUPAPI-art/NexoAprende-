@@ -43,3 +43,16 @@ main.questionnaire-reading { width: min(calc(100% - 2rem), 46rem); padding-block
 .questionnaire-reading :focus-visible { outline: 3px solid #176b5b; outline-offset: 3px; }
 .reading-question [role="alert"] { color: #a1261c; margin-block-start: .55rem; }
 @media (max-width: 420px) { .reading-actions > * { flex: 1 1 auto; } }
+
+[data-color-mode=dark] .questionnaire-reading {
+    --reading-ink: #e8f0ec;
+    --reading-accent: #9bd7c2;
+    --reading-border: #486057;
+    color-scheme: dark;
+}
+[data-color-mode=dark] :is(.reading-intro, .reading-question, .reading-progress) { background: #1a2b25; }
+[data-color-mode=dark] :is(.reading-instructions, .reading-choice:has(input:checked)) { background: #203830; }
+[data-color-mode=dark] .reading-question :is(input:not([type=radio], [type=checkbox]), textarea, select) { background: #111c19; }
+[data-color-mode=dark] .reading-question small { color: #c0cfc6; }
+[data-color-mode=dark] .reading-question [role=alert] { color: #ffb7ae; }
+[data-color-mode=dark] .questionnaire-reading :focus-visible { outline-color: var(--reading-accent); }

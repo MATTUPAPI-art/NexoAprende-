@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\ProfessionalProfile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfessionalAccessTest extends TestCase
@@ -26,6 +28,7 @@ class ProfessionalAccessTest extends TestCase
             'Profesional disponible',
             'MAT-001'
         );
+        $this->uploadProfessionalPhoto($professional);
 
         $this->actingAs($tutor)
             ->get(route(
@@ -53,6 +56,7 @@ class ProfessionalAccessTest extends TestCase
             'Profesional autorizado',
             'MAT-002'
         );
+        $this->uploadProfessionalPhoto($professional);
 
         $this->actingAs($tutor)
             ->post(
@@ -297,6 +301,14 @@ class ProfessionalAccessTest extends TestCase
      *
      * @return array{0: User, 1: ProfessionalProfile}
      */
+    private function uploadProfessionalPhoto(User $professional): void
+    {
+        Storage::fake('local');
+        $this->actingAs($professional)->post(route('professional.profile.photo.store'), [
+            'image' => UploadedFile::fake()->image('perfil-ficticio.jpg', 40, 40),
+        ])->assertRedirect(route('professional.profile.edit'));
+    }
+
     private function createProfessional(
         string $name,
         string $licenseNumber

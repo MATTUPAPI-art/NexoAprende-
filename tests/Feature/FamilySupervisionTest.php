@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\ProfessionalConsent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
@@ -77,9 +79,13 @@ class FamilySupervisionTest extends TestCase
 
     public function test_scope_is_explicit_and_can_only_be_accepted_by_the_invited_professional(): void
     {
+        Storage::fake('local');
         $tutor = User::factory()->tutor()->create();
         $professional = User::factory()->professional()->create();
         $profile = $professional->professionalProfile()->create(['specialty' => 'Apoyo', 'license_number' => 'CONSENT-FIX']);
+        $this->actingAs($professional)->post(route('professional.profile.photo.store'), [
+            'image' => UploadedFile::fake()->image('perfil-ficticio.jpg', 40, 40),
+        ])->assertRedirect(route('professional.profile.edit'));
         $other = User::factory()->professional()->create();
         $other->professionalProfile()->create(['specialty' => 'Apoyo', 'license_number' => 'CONSENT-OTHER']);
         $child = $tutor->childProfiles()->create(['name' => 'Perfil confidencial ficticio', 'age' => 8]);

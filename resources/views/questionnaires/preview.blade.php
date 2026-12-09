@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
+    @include('partials.color-mode')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Vista previa | Lúmina</title>
     @vite(['resources/css/questionnaire-builder.css', 'resources/js/questionnaire-preview.js'])

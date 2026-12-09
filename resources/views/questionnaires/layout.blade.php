@@ -411,7 +411,7 @@
 
         @stack('styles')
     </style>
-    <script>(function(){var m=localStorage.getItem('lumina.colorMode')||'system';document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';})();</script>
+    @include('partials.color-mode')
 </head>
 
 <body>
@@ -445,13 +445,7 @@
     </main>
     @include('partials.foxy-widget')
     <script>
-        (function(){
-            var KEY='lumina.colorMode',M=['system','day','night'],L={system:'◑ Auto',day:'☀ Claro',night:'☾ Oscuro'};
-            function ap(m){document.documentElement.dataset.colorMode=m==='night'?'dark':m==='day'?'light':window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-            var s=localStorage.getItem(KEY)||'system';
-            var b=document.getElementById('q-theme-btn');
-            if(b){b.textContent=L[s];b.addEventListener('click',function(){var i=(M.indexOf(s)+1)%M.length;s=M[i];localStorage.setItem(KEY,s);ap(s);b.textContent=L[s];});}
-        })();
+        luminaTheme.bindToggle('q-theme-btn');
     </script>
 </body>
 </html>

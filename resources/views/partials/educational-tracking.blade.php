@@ -1,5 +1,10 @@
 <style>
     .et-section { --et-pine:#176B5B; --et-amber:#D99A45; --et-ink:#25342F; --et-muted:#53635b; --et-cream:#F7F6F0; --et-border:#D7DED4; }
+    [data-color-mode=dark] .et-section { --et-ink:#e8f0ec; --et-muted:#c0cfc6; --et-border:#486057; --et-cream:#203830; color:var(--et-ink); color-scheme:dark; }
+    [data-color-mode=dark] .et-section :is(.et-filters, .et-level-details summary, .et-level-item, .et-chart-wrap, .et-session-item, .et-period-item) { background:var(--et-cream); border-color:var(--et-border); }
+    [data-color-mode=dark] .et-filters :is(input[type=number], input[type=date], select) { background:#172522; color:var(--et-ink); }
+    [data-color-mode=dark] .et-level-details summary { color:#9bd7c2; }
+    [data-color-mode=dark] .et-chart-svg polyline:first-of-type { stroke:#9bd7c2; }
     .et-filters {
         display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end;
         padding: 14px 16px; border-radius: 13px;

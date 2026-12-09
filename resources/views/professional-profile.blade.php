@@ -7,7 +7,7 @@
     <a class="button button-secondary" href="{{ route('professional.dashboard') }}">Panel profesional</a>
     <h1>Perfil profesional</h1>
     <section class="card">
-        <h2>Fotografía opcional</h2>
+        <h2>Fotografía profesional</h2>
         @if (session('success')) <p role="status">{{ session('success') }}</p> @endif
         @if ($hasPhoto)
             <img src="{{ route('professional.profile.photo.show') }}" width="112" height="112" alt="Tu fotografía profesional" style="object-fit:cover;border-radius:50%">

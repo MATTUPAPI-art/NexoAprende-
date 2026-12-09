@@ -42,12 +42,7 @@ class ProfessionalAccessController extends Controller
         if ($identityAvailable) {
             $validated = $request->validate(['public_id' => ['nullable', 'string', 'regex:/^[a-fA-F0-9]{24}$/D']]);
             $publicId = isset($validated['public_id']) ? strtolower($validated['public_id']) : null;
-            $match = $publicId ? ProfessionalProfile::query()->with('user:id,name')->where('public_id', $publicId)
-                ->whereHas('user', fn ($user) => $user->whereNull('suspended_at')->whereNotNull('email_verified_at')->where('role', 'professional'))
-                ->first() : null;
-            if ($match && !ProfessionalPhotoController::hasPhoto($match)) {
-                $match = null;
-            }
+            $match = $publicId ? $this->availableProfessional($publicId) : null;
             $professionals = $match && !in_array($match->id, $authorizedIds, true) ? $linked->concat([$match]) : $linked;
         } else {
             $professionals = $linked;
@@ -94,7 +89,9 @@ class ProfessionalAccessController extends Controller
             'allow_questionnaires' => (bool) ($validated['allow_questionnaires'] ?? false),
         ];
         if (!in_array(true, $scopes, true)) throw ValidationException::withMessages(['consent' => 'Selecciona al menos un permiso.']);
-        $id = ProfessionalProfile::query()->where('public_id', strtolower($validated['public_id']))->firstOrFail()->id;
+        $professional = $this->availableProfessional(strtolower($validated['public_id']));
+        abort_unless($professional, 404);
+        $id = $professional->id;
 
         DB::transaction(function () use ($profile, $id, $scopes): void {
             $locked = $this->lockConsentProfile($profile->id);
@@ -117,6 +114,15 @@ class ProfessionalAccessController extends Controller
                 'success',
                 'Solicitud enviada. El acceso comienza cuando el profesional acepte.'
             );
+    }
+
+    private function availableProfessional(string $publicId): ?ProfessionalProfile
+    {
+        $profile = ProfessionalProfile::query()->with('user:id,name')->where('public_id', $publicId)
+            ->whereHas('user', fn ($user) => $user->whereNull('suspended_at')->whereNotNull('email_verified_at')->where('role', 'professional'))
+            ->first();
+
+        return $profile && ProfessionalPhotoController::hasPhoto($profile) ? $profile : null;
     }
 
     /**

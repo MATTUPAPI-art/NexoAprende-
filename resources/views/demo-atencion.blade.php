@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    @include('partials.color-mode')
 
     <meta
         name="viewport"
@@ -39,6 +40,14 @@
                 Inter, system-ui, -apple-system, BlinkMacSystemFont,
                 "Segoe UI", sans-serif;
         }
+
+        [data-color-mode=dark] {
+            color-scheme: dark;
+            --background: #131723; --surface: #202637; --text: #edf0fa;
+            --muted: #c1c9dd; --border: #515b76; --primary-light: #303053;
+        }
+        [data-color-mode=dark] :is(.secondary-button, .stat, .animal-card) { background: var(--surface); }
+        [data-color-mode=dark] .secondary-button { color: var(--text); }
 
         button {
             font: inherit;

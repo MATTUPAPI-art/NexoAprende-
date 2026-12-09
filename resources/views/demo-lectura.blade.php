@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    @include('partials.color-mode')
 
     <meta
         name="viewport"
@@ -56,6 +57,14 @@
         a {
             font: inherit;
         }
+
+        [data-color-mode=dark] {
+            color-scheme: dark;
+            --background: #172522; --surface: #203830; --text: #e8f0ec;
+            --muted: #c0cfc6; --border: #486057; --primary-soft: #243e36;
+        }
+        [data-color-mode=dark] body { background: var(--background); }
+        [data-color-mode=dark] :is(.topbar, .sentence, .feedback:not(.correct, .wrong)) { background: var(--surface); }
 
         .topbar {
             border-bottom: 1px solid var(--border);

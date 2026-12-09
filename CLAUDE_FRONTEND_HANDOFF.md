@@ -1,5 +1,9 @@
 # Traspaso de frontend para Lúmina
 
+## Tema y navegación V5.9.1
+
+`partials/color-mode` restaura `lumina.colorMode` al cargar y al volver a una página. Los valores persistentes son `system`, `day` y `night`. `data-color-mode` contiene `light` o `dark` en el documento. `luminaTheme.bindToggle(id)` conecta los controles superiores existentes. El tema explícito del perfil estudiantil prevalece en su panel y el modo automático sigue la preferencia global.
+
 ## Contratos de V5.9
 
 - El universo se monta en `[data-playground]` en `home.blade.php`. Conserva el Canvas, los controles `data-pg-*`, el área de estado accesible y la modalidad por turnos para movimiento reducido. El récord `lumina.playground.record` vive en el navegador y solo mide el juego recreativo.

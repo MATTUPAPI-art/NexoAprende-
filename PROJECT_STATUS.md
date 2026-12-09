@@ -1,5 +1,15 @@
 # Estado de Lúmina — 08/12/2026
 
+## V5.9.1 · Estabilización
+
+- `402a8b5` y `eed891d` son ancestros consecutivos de la rama `feat/lumina-frontend`. La estabilización conserva el trabajo visual de Claude.
+- La suite inicial tenía 290 pruebas, con 287 aprobadas y tres fallos de disponibilidad. Las tres solicitaban encontrar profesionales de prueba sin fotografía. Ahora usan fotografías ficticias subidas por el flujo normal y se comprueba también que se rechaza la solicitud directa si falta la foto.
+- El acceso a respuestas publicadas y a fotos compartidas depende de la vinculación y los permisos vigentes. El seguimiento usa los resultados persistidos, incluidos sus filtros y comparaciones equivalentes.
+- Suite completa en SQLite aislado con 290 pruebas PHP y 3 665 aserciones aprobadas. Pasaron las 36 pruebas JavaScript y Vite compiló 78 módulos. Se verificaron la puntuación por turnos, el récord tras recarga, el cierre por seis rebotes de Flojera y un lanzamiento animado con ratón en Chrome.
+- El recorrido ficticio de los cuatro roles produjo 102 capturas principales verificadas a 360, 768 y 1440 px, en claro y oscuro. Se corrigieron los desbordamientos principales de navegación en Inicio, el panel profesional, el modo supervisado y el editor. Las capturas permanecen fuera de Git.
+- `migrate:status` confirmó 32 aplicadas y cero pendientes. Se conserva el catálogo de seis juegos, 300 niveles y 900 configuraciones. No se requieren migraciones nuevas.
+- Siguiente comprobación manual en un dispositivo táctil físico: lanzamiento del universo y selección en Diferencias. El toque emulado en Diferencias fue intermitente durante la regresión extensa. La matriz visual pasó con selección por ratón y las comprobaciones de teclado y ajuste de coordenadas se mantienen en la regresión. El [recorrido de QA](DEMO_Y_QA_FINAL.md) reproduce los seis escenarios con una base ficticia aislada.
+
 ## V5.9 · Universo, profesionales, cuestionarios y seguimiento
 
 - `home.blade.php` y `lumina-playground.js` reúnen la flotación y el lanzamiento en tres categorías. Flojera, la pausa, las reglas de cierre y la modalidad por turnos funcionan sin iniciar sesión. El récord usa el almacenamiento del navegador, separado de los puntos educativos.

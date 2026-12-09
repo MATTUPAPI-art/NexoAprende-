@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -38,9 +39,13 @@ class ProfessionalPanelWorkflowTest extends TestCase
 
     public function test_consent_connects_publishing_responses_and_activity_tracking_and_can_be_revoked(): void
     {
+        Storage::fake('local');
         $tutor = User::factory()->tutor()->create();
         $professional = User::factory()->professional()->create();
         $profile = $professional->professionalProfile()->create(['specialty' => 'Apoyo ficticio', 'license_number' => 'PANEL-FICTICIO']);
+        $this->actingAs($professional)->post(route('professional.profile.photo.store'), [
+            'image' => UploadedFile::fake()->image('perfil-ficticio.jpg', 40, 40),
+        ])->assertRedirect(route('professional.profile.edit'));
         $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio integrado', 'age' => 10]);
         $consent = route('child-profiles.professionals.store', $child);
         $progress = route('professional.child-profiles.progress', $child);

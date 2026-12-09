@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script>!function(){var m=localStorage.getItem('lumina.colorMode')||'system';if(m==='night')document.documentElement.dataset.colorMode='dark';else if(m==='day')document.documentElement.dataset.colorMode='light';}();</script>
+    @include('partials.color-mode')
 
     <title>
         Progreso de {{ $childProfile->name }} | Lúmina
@@ -489,7 +489,6 @@
                 @foreach ($activitySummaries as $act)
                     @php
                         $pct     = $maxSessions > 0 ? round($act['sessions'] / $maxSessions * 100) : 0;
-                        $errPct  = $maxSessions > 0 ? round(($act['average_errors'] ?? 0) / max(1, $act['average_correct'] ?? 1 + ($act['average_errors'] ?? 0)) * 60) : 0;
                     @endphp
                     <div class="bar-chart-col">
                         <div class="bar-chart-bar" style="height:{{ max(4, $pct * 1.4) }}px" data-value="{{ $act['sessions'] }}" title="{{ $act['name'] }}: {{ $act['sessions'] }} sesiones"></div>
@@ -500,7 +499,7 @@
             <div class="bar-chart-legend">
                 <div class="bar-chart-legend-item">
                     <span class="bar-chart-legend-dot" style="background:var(--primary)"></span>
-                    Sesiones completadas
+                    Sesiones registradas
                 </div>
             </div>
             <p class="bar-chart-explain">

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel profesional | Lúmina</title>
-    <script>!function(){var m=localStorage.getItem('lumina.colorMode')||'system';if(m==='night')document.documentElement.dataset.colorMode='dark';else if(m==='day')document.documentElement.dataset.colorMode='light';}();</script>
+    @include('partials.color-mode')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
@@ -266,10 +266,16 @@
             .q-cta { flex-direction: column; align-items: stretch; }
             .btn-q { width: 100%; justify-content: center; }
         }
-        @media (max-width: 640px) {
+        @media (max-width: 900px) {
             .nav-links { display: none; }
-            .ham-btn { display: flex; }
+            .nav .ham-btn { display: flex; }
+        }
+        @media (max-width: 640px) {
             .welcome-banner { padding: 24px; }
+        }
+        @media (max-width: 480px) {
+            .nav { gap: 10px; padding-block: 8px; }
+            .nav-actions { flex-wrap: wrap; justify-content: flex-end; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
@@ -330,6 +336,7 @@
             background: linear-gradient(135deg, #0f1d1a 0%, #172522 100%);
         }
         [data-color-mode=dark] .nav-mobile { background: #1d3330; border-color: #2e4740; }
+        [data-color-mode=dark] :is(.nav-link--active, .nav-link:hover, .btn-nav-out:hover) { color: #a1dec9; background: #203830; }
         [data-color-mode=dark] .btn-nav-out { background: #1d3330; border-color: #2e4740; }
         [data-color-mode=dark] .privacy-note { background: #1a3028; }
         [data-color-mode=dark] .info-dl div { border-color: #2e4740; }
@@ -610,27 +617,7 @@
     @include('partials.foxy-widget')
 <script>
 (function () {
-    var MODES = ['system', 'day', 'night'];
-    var ICONS = { system: '◑', day: '☀', night: '☾' };
-    var KEY = 'lumina.colorMode';
-    var themeBtn = document.getElementById('pd-theme-btn');
-    var htmlEl = document.documentElement;
-    function applyMode(mode) {
-        if (mode === 'day') htmlEl.dataset.colorMode = 'light';
-        else if (mode === 'night') htmlEl.dataset.colorMode = 'dark';
-        else delete htmlEl.dataset.colorMode;
-        if (themeBtn) themeBtn.textContent = ICONS[mode] || '◑';
-        localStorage.setItem(KEY, mode);
-    }
-    var saved = localStorage.getItem(KEY) || 'system';
-    applyMode(saved);
-    if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-            var current = localStorage.getItem(KEY) || 'system';
-            var next = MODES[(MODES.indexOf(current) + 1) % MODES.length];
-            applyMode(next);
-        });
-    }
+    luminaTheme.bindToggle('pd-theme-btn');
     var hamBtn = document.getElementById('pd-ham-btn');
     var mobileNav = document.getElementById('pd-nav-mobile');
     if (hamBtn && mobileNav) {

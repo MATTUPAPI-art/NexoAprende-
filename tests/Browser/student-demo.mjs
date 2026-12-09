@@ -15,19 +15,27 @@ const db = join(root, 'smoke.sqlite');
 closeSync(openSync(db, 'wx'));
 const web = randomInt(48000, 51000);
 const chromeProfile = join(root, 'chrome');
+const viewCache = join(root, 'views');
+mkdirSync(viewCache);
 const url = `http://127.0.0.1:${web}`;
 const width = Number(process.env.LUMINA_QA_WIDTH ?? 360);
 if (![360, 768, 1440].includes(width)) throw new Error('Ancho de QA no admitido.');
 const height = width === 360 ? 800 : 1000;
-const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v57', String(width)) : null;
+const theme = process.env.LUMINA_QA_THEME ?? 'light';
+if (!['light', 'dark'].includes(theme)) throw new Error('Tema de QA no admitido.');
+const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
+const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
+const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v591', String(width), theme) : null;
+const pages = [];
 if (output) mkdirSync(output, { recursive: true });
 const password = randomBytes(16).toString('hex');
 const recovery = randomBytes(12).toString('hex');
 const adminRecovery = randomBytes(12).toString('hex');
 const env = { ...process.env, APP_ENV: 'demo', APP_URL: url, APP_DEBUG: 'false', APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
-    APP_CONFIG_CACHE: join(root, 'isolated-config.php'),
+    APP_CONFIG_CACHE: join(root, 'isolated-config.php'), VIEW_COMPILED_PATH: viewCache,
     DB_CONNECTION: 'sqlite', DB_DATABASE: db, DB_URL: '', SESSION_DRIVER: 'database', SESSION_CONNECTION: 'sqlite',
     SESSION_COOKIE: 'lumina_browser_qa', SESSION_SECURE_COOKIE: 'false', SESSION_DOMAIN: '', CACHE_STORE: 'array', MAIL_MAILER: 'array',
+    HASH_DRIVER: 'bcrypt', BCRYPT_ROUNDS: '4',
     FOXY_OLLAMA_ENABLED: process.env.LUMINA_CHROME_OLLAMA === '1' ? 'true' : 'false', LUMINA_SMOKE_PASSWORD: password,
     LUMINA_SMOKE_RECOVERY: recovery, LUMINA_SMOKE_ADMIN_RECOVERY: adminRecovery };
 const setup = spawnSync('php', [], { env, encoding: 'utf8', input: `<?php
@@ -39,6 +47,9 @@ if (!$app->environment('demo') || $db->getDriverName() !== 'sqlite' || realpath(
 if (Illuminate\\Support\\Facades\\Artisan::call('migrate', ['--force' => true]) !== 0) exit(11);
 $tutor = App\\Models\\User::factory()->create(['name' => 'Tutor ficticio de QA', 'email' => 'browser@lumina.example', 'password' => getenv('LUMINA_SMOKE_PASSWORD')]);
 $profile = $tutor->childProfiles()->create(['name' => 'Perfil Chrome Ficticio', 'age' => 9]);
+${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attention-dogs', 'correct_answers' => 4, 'errors' => 1,
+    'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
+App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 20);` : ''}
 $professional = App\\Models\\User::factory()->professional()->create(['name' => 'Profesional ficticio de QA', 'email' => 'professional-browser@lumina.example', 'password' => getenv('LUMINA_SMOKE_PASSWORD')]);
 $professional->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now(),
     'two_factor_recovery_codes' => encrypt(json_encode([getenv('LUMINA_SMOKE_RECOVERY')]))])->save();
@@ -101,8 +112,9 @@ try {
         await until(() => evaluate('performance.timeOrigin !== ' + started), 'La recarga no abrió un documento nuevo.');
     }
     async function capture(name, anchor = null) {
+        await until(() => evaluate('document.documentElement.dataset.colorMode === ' + JSON.stringify(theme)), 'No se conservó el tema en ' + name);
         if (!output) return;
-        await evaluate(anchor ? 'document.querySelector(' + JSON.stringify(anchor) + ')?.scrollIntoView({block:"start"})' : 'window.scrollTo(0,0)');
+        await evaluate(anchor ? 'document.querySelector(' + JSON.stringify(anchor) + ')?.scrollIntoView({block:"start",behavior:"instant"})' : 'window.scrollTo({top:0,behavior:"instant"})');
         await evaluate('document.fonts.ready.then(() => true)');
         await pause(120);
         const { data } = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, fromSurface: true });
@@ -111,6 +123,15 @@ try {
             throw new Error('Tamaño de captura inesperado en ' + name + ': ' + png.readUInt32BE(16) + '×' + png.readUInt32BE(20));
         }
         writeFileSync(join(output, name + '.png'), png);
+        pages.push({ name, ...(await evaluate(`(() => ({
+            route: location.pathname, title: document.title, color: getComputedStyle(document.body).color,
+            background: getComputedStyle(document.body).backgroundColor,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            edges: [...document.querySelectorAll('body *')].filter(element => element.getBoundingClientRect().right > document.documentElement.clientWidth + 2)
+                .slice(0, 12).map(element => element.id || element.getAttribute('class') || element.tagName),
+            topLinks: [...document.querySelectorAll('header a, nav a')].filter(a => a.getClientRects().length).map(a => a.pathname)
+        }))()`)) });
+        writeFileSync(join(output, 'routes.json'), JSON.stringify(pages, null, 2));
     }
     const setMotion = value => cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
     async function checkVideo(id) {
@@ -133,6 +154,9 @@ try {
     await setMotion('reduce');
     await cdp('Page.navigate', { url: `${url}/` });
     await until(() => evaluate('document.querySelector("[data-pg-static]:checked")?.disabled && document.querySelector("#lumina-playground").hidden && !document.querySelector("[data-pg-alternative]").hidden'), 'La exploración pública no respetó el movimiento reducido.');
+    await evaluate(`const picker = document.querySelector('#lumina-color-mode'); picker.value = ${JSON.stringify(theme)}; picker.dispatchEvent(new Event('change'));`);
+    await reloadPage();
+    await until(() => evaluate(`document.querySelector('#lumina-color-mode')?.value === ${JSON.stringify(theme)} && document.querySelector('[data-pg-static]:checked')?.disabled`), 'El tema elegido o el universo no se restauraron al recargar.');
     await evaluate(`document.querySelector('#pg-category').value = 'animals';
         document.querySelector('#pg-category').dispatchEvent(new Event('change'));
         document.querySelector('[data-pg-launch]').click(); document.querySelector('[data-pg-launch]').click();
@@ -141,6 +165,29 @@ try {
     await evaluate(`document.querySelector('[data-pg-reset]').click();
         for (let turn = 0; turn < 8; turn++) document.querySelector('[data-pg-launch]').click();`);
     await until(() => evaluate('document.querySelector("[data-pg-rules]").open && document.querySelector("[data-pg-launch]").disabled'), 'La ronda no terminó tras seis rebotes de Flojera.');
+    await capture('00-universo', '[data-playground]');
+    const record = await evaluate('localStorage.getItem("lumina.playground.record")');
+    await reloadPage();
+    await until(() => evaluate(`document.querySelector('[data-pg-record]')?.value === ${JSON.stringify(record)}`), 'El récord no persistió al recargar.');
+    if (process.env.LUMINA_QA_ANIMATED === '1') {
+        await setMotion('no-preference');
+        await until(() => evaluate('!document.querySelector("#lumina-playground").hidden && !document.querySelector("[data-pg-alternative]").getClientRects().length'), 'La alternativa por turnos quedó visible en el modo animado.');
+        const target = await evaluate(`(async () => {
+            const canvas = document.querySelector('#lumina-playground');
+            canvas.scrollIntoView({block: 'center', behavior: 'instant'});
+            document.querySelector('[data-pg-reset]').click();
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const box = canvas.getBoundingClientRect();
+            return { x: box.left + box.width * .75, y: box.top + box.height / 2 };
+        })()`);
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...target, button: 'left', buttons: 1, clickCount: 1 });
+        const moved = { x: target.x + 120, y: target.y };
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...moved, button: 'left', buttons: 1 });
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...moved, button: 'left', clickCount: 1 });
+        await until(() => evaluate('Number(document.querySelector("[data-pg-score]").value) >= 1'), 'El lanzamiento animado no registró un rebote.');
+        await capture('00b-universo-animado', '#lumina-playground');
+        await setMotion('reduce');
+    }
     if (width <= 900) {
         await until(() => evaluate('document.querySelector("#nav-hamburger").getBoundingClientRect().right <= screen.width'), 'El menú móvil quedó recortado.');
         await evaluate('document.querySelector("#nav-hamburger").click()');
@@ -149,15 +196,19 @@ try {
     }
     await checkVideo('hero-bg-video');
     await capture('01-inicio');
-    await evaluate(`document.querySelector('[data-example-answer=true]').click();
-        const theme = document.querySelector('#lumina-color-mode'); theme.value = 'dark'; theme.dispatchEvent(new Event('change'));`);
-    await until(() => evaluate('document.documentElement.dataset.colorMode === "dark" && document.querySelector("[data-public-practice]").innerText.includes("¡Correcto!")'), 'La muestra pública o el selector de tema no respondió.');
+    await evaluate(`document.querySelector('[data-example-answer=true]').click()`);
+    await until(() => evaluate('document.querySelector("[data-public-practice]").innerText.includes("¡Correcto!")'), 'La muestra pública no respondió.');
     await cdp('Page.navigate', { url: `${url}/login` });
     await until(() => evaluate('!!document.querySelector("input[name=email]")'), 'No se mostró el formulario de acceso.');
     await checkVideo('login-bg-video');
     await capture('02-ingreso');
     await evaluate(`document.querySelector('input[name=email]').value='browser@lumina.example'; document.querySelector('input[name=password]').value=${JSON.stringify(password)}; document.querySelector('input[name=email]').form.requestSubmit();`);
-    await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'No se abrió el panel familiar.');
+    try {
+        await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'No se abrió el panel familiar.');
+    } catch (error) {
+        console.error(await evaluate('JSON.stringify({ path: location.pathname, title: document.title, messages: [...document.querySelectorAll("[role=alert]")].map(element => element.textContent.trim()) })'));
+        throw error;
+    }
     await capture('03-tutor');
     await evaluate(`document.querySelector('a[href$="/notificaciones"]').click()`);
     await until(() => evaluate('document.body.innerText.includes("Actividad asignada")'), 'La bandeja familiar no mostró la actividad.');
@@ -170,7 +221,7 @@ try {
     await evaluate('document.querySelector(".gm-back").click()');
     await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'El retorno familiar no abrió el panel.');
     await evaluate('document.querySelector("form[action$=modo-supervisado]").requestSubmit()');
-    await until(() => evaluate('!!document.querySelector("[data-stage=preadolescente]")'), 'No se abrió el panel supervisado.');
+    await until(() => evaluate('document.readyState === "complete" && !!document.querySelector("[data-stage=preadolescente]")'), 'No se abrió el panel supervisado.');
     await evaluate('document.querySelector("[data-foxy-widget] summary").click(); document.querySelector("[data-foxy-call]").click()');
     await until(() => evaluate('!!document.querySelector("[data-foxy-call-status]").textContent && !document.querySelector("#widget-foxy-question")'),
         'Foxy debe mostrar ayuda controlada durante la supervisión.');
@@ -194,125 +245,137 @@ try {
         await evaluate('document.querySelector(".gp-back").click()');
         await until(() => evaluate('document.querySelectorAll("[data-level]").length === 300'), 'No se volvi? al mapa.');
     }
-    await startRound('attention-dogs', '.gi-field');
-    for (let level = 1; level <= 4; level++) {
-        for (let step = 0; step < 4; step++) {
-            await until(() => evaluate('document.querySelector("[data-game-progress]")?.textContent.trim().endsWith("' + (step + 1) + ' de 4")'), 'El servidor no avanzó el desafío.');
-            while (!await evaluate('!!document.querySelector(\'[data-game-key="next"]\')')) {
-                const moved = await evaluate('(() => { const clue = document.querySelector(".gi p [role=img]")?.getAttribute("aria-label"); const target = [...document.querySelectorAll(".gi-field button:not(:disabled)")].find(button => button.getAttribute("aria-label").startsWith(clue + " en")); if (!target) return false; target.click(); return true; })()');
-                if (!moved) throw new Error('No se encontró el estímulo visible.');
-                await until(() => evaluate('!document.querySelector("[data-game-board]").hasAttribute("aria-busy")'), 'No respondió la acción de atención.');
+    if (visualOnly) {
+        await startRound('spot-differences', '[data-differences-scene]');
+        await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
+        await capture('06-diferencias', '.gi-differences-gallery');
+    } else {
+        await startRound('attention-dogs', '.gi-field');
+        for (let level = 1; level <= 4; level++) {
+            for (let step = 0; step < 4; step++) {
+                await until(() => evaluate('document.querySelector("[data-game-progress]")?.textContent.trim().endsWith("' + (step + 1) + ' de 4")'), 'El servidor no avanzó el desafío.');
+                while (!await evaluate('!!document.querySelector(\'[data-game-key="next"]\')')) {
+                    const moved = await evaluate('(() => { const clue = document.querySelector(".gi p [role=img]")?.getAttribute("aria-label"); const target = [...document.querySelectorAll(".gi-field button:not(:disabled)")].find(button => button.getAttribute("aria-label").startsWith(clue + " en")); if (!target) return false; target.click(); return true; })()');
+                    if (!moved) throw new Error('No se encontró el estímulo visible.');
+                    await until(() => evaluate('!document.querySelector("[data-game-board]").hasAttribute("aria-busy")'), 'No respondió la acción de atención.');
+                }
+                await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
             }
-            await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
+            await until(() => evaluate('document.body.innerText.includes("Nivel completado")'), 'No se registr? un nivel completo.');
+            if (level < 4) {
+                await evaluate('document.querySelector(\'input[name="level"][value="' + (level + 1) + '"]\').form.requestSubmit()');
+                await until(() => evaluate('!!document.querySelector(".gi-field")'), 'No abrió el siguiente nivel.');
+            }
         }
-        await until(() => evaluate('document.body.innerText.includes("Nivel completado")'), 'No se registr? un nivel completo.');
-        if (level < 4) {
-            await evaluate('document.querySelector(\'input[name="level"][value="' + (level + 1) + '"]\').form.requestSubmit()');
-            await until(() => evaluate('!!document.querySelector(".gi-field")'), 'No abrió el siguiente nivel.');
+        await returnToMap();
+        await until(() => evaluate('!!document.querySelector(\'#attention-dogs [data-level="3"][data-level-state="Completado"]\')'), 'El mapa no reflej? el progreso.');
+        await startRound('memory-pairs', '.gi-field--memory button');
+        await evaluate('document.querySelector(".gi-field--memory button").click()');
+        await until(() => evaluate('document.querySelector(".gi-field--memory button").dataset.pending === "true"'), 'La tarjeta no se volteó.');
+        await reloadPage();
+        await until(() => evaluate('document.querySelector(".gi-field--memory button")?.dataset.pending === "true"'), 'No se conservó la tarjeta volteada al recargar.');
+        await returnToMap();
+        await startRound('word-search', '.gi-field--search button');
+        async function remainingWord() {
+            const pair = await evaluate('(() => { const grid = document.querySelector(".gi-field--search"); const cells = [...grid.children]; const n = Math.sqrt(cells.length); const word = [...document.querySelectorAll(".gi ul li")].find(item => !item.textContent.startsWith("Encontrada"))?.textContent; if (!word) return null; for (let row = 0; row < n; row++) {const line = cells.slice(row*n, (row+1)*n).map(cell => cell.textContent).join(""); const at = line.indexOf(word); if (at >= 0) return [row*n+at,row*n+at+[...word].length-1];} return null; })()');
+            if (!pair) throw new Error('No se encontró una palabra horizontal del primer nivel.');
+            return pair;
         }
-    }
-    await returnToMap();
-    await until(() => evaluate('!!document.querySelector(\'#attention-dogs [data-level="3"][data-level-state="Completado"]\')'), 'El mapa no reflej? el progreso.');
-    await startRound('memory-pairs', '.gi-field--memory button');
-    await evaluate('document.querySelector(".gi-field--memory button").click()');
-    await until(() => evaluate('document.querySelector(".gi-field--memory button").dataset.pending === "true"'), 'La tarjeta no se volteó.');
-    await reloadPage();
-    await until(() => evaluate('document.querySelector(".gi-field--memory button")?.dataset.pending === "true"'), 'No se conservó la tarjeta volteada al recargar.');
-    await returnToMap();
-    await startRound('word-search', '.gi-field--search button');
-    async function remainingWord() {
-        const pair = await evaluate('(() => { const grid = document.querySelector(".gi-field--search"); const cells = [...grid.children]; const n = Math.sqrt(cells.length); const word = [...document.querySelectorAll(".gi ul li")].find(item => !item.textContent.startsWith("Encontrada"))?.textContent; if (!word) return null; for (let row = 0; row < n; row++) {const line = cells.slice(row*n, (row+1)*n).map(cell => cell.textContent).join(""); const at = line.indexOf(word); if (at >= 0) return [row*n+at,row*n+at+[...word].length-1];} return null; })()');
-        if (!pair) throw new Error('No se encontró una palabra horizontal del primer nivel.');
-        return pair;
-    }
-    async function positions(pair) {
-        return evaluate('(() => { const grid = document.querySelector(".gi-field--search"); grid.scrollIntoView({block:"center"}); return ' + JSON.stringify(pair) + '.map(index => { const r = grid.children[index].getBoundingClientRect(); return { x:r.x+r.width/2,y:r.y+r.height/2 }; }); })()');
-    }
-    const points = await positions(await remainingWord());
-    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...points[0] });
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', button: 'left', buttons: 1, ...points[1] });
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...points[1] });
-    await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\') && document.querySelector(".gi ul").innerText.includes("Encontrada")'), 'Arrastrar no marcó la palabra.');
-    await reloadPage();
-    await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El tablero no mantuvo la palabra al recargar.');
-    const words = await until(() => evaluate('document.querySelectorAll(".gi ul li").length || null'), 'No se cargó la lista de palabras.');
-    for (let count = 2; count <= words; count++) {
-        for (const index of await remainingWord()) {
-            await evaluate('document.querySelectorAll(".gi-field--search button")[' + index + '].focus()');
-            await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
-            await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+        async function positions(pair) {
+            return evaluate('(() => { const grid = document.querySelector(".gi-field--search"); grid.scrollIntoView({block:"center"}); return ' + JSON.stringify(pair) + '.map(index => { const r = grid.children[index].getBoundingClientRect(); return { x:r.x+r.width/2,y:r.y+r.height/2 }; }); })()');
         }
-        await until(() => evaluate('[...document.querySelectorAll(".gi ul li")].filter(item => item.textContent.startsWith("Encontrada")).length === ' + count), 'El teclado no marcó la palabra.');
+        const points = await positions(await remainingWord());
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...points[0] });
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', button: 'left', buttons: 1, ...points[1] });
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...points[1] });
+        await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\') && document.querySelector(".gi ul").innerText.includes("Encontrada")'), 'Arrastrar no marcó la palabra.');
+        await reloadPage();
+        await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El tablero no mantuvo la palabra al recargar.');
+        const words = await until(() => evaluate('document.querySelectorAll(".gi ul li").length || null'), 'No se cargó la lista de palabras.');
+        for (let count = 2; count <= words; count++) {
+            for (const index of await remainingWord()) {
+                await evaluate('document.querySelectorAll(".gi-field--search button")[' + index + '].focus()');
+                await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+                await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+            }
+            await until(() => evaluate('[...document.querySelectorAll(".gi ul li")].filter(item => item.textContent.startsWith("Encontrada")).length === ' + count), 'El teclado no marcó la palabra.');
+        }
+        await until(() => evaluate('!!document.querySelector(\'[data-game-key="next"]\')'), 'El teclado no completó el tablero.');
+        await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
+        await until(() => evaluate('document.querySelector("[data-game-progress]")?.textContent.endsWith("2 de 2")'), 'No se abrió el siguiente tablero.');
+        await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+        const touch = await positions(await remainingWord());
+        await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touch[0]] });
+        await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [touch[1]] });
+        await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El arrastre táctil no marcó la palabra.');
+        await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+        await returnToMap();
+        await startRound('spot-differences', '[data-differences-scene]');
+        await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
+        await capture('06-diferencias', '.gi-differences-gallery');
+        const laboratory = configuredPairs.find(pair => pair.stage === 'preadolescente');
+        const [mouseTarget, keyboardTarget, touchTarget] = laboratory.changes;
+        async function picturePosition(scene, region) {
+            const polygon = region['polygon_' + scene];
+            const x = polygon.reduce((sum, point) => sum + point[0], 0) / polygon.length;
+            const y = polygon.reduce((sum, point) => sum + point[1], 0) / polygon.length;
+            return evaluate('(async () => { const image = document.querySelector(\'[data-differences-scene="' + scene + '"]\'); image.parentElement.style.aspectRatio = "1"; image.scrollIntoView({block:"center",behavior:"instant"}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = image.getBoundingClientRect(); const scale = Math.min(b.width / 1200, b.height / 750); const x = b.left + (b.width-1200*scale)/2 + ' + x + '*1200*scale; const y = b.top + (b.height-750*scale)/2 + ' + y + '*750*scale; return {x,y,hit: document.elementFromPoint(x,y) === image}; })()');
+        }
+        const mouseHit = await picturePosition('b', mouseTarget);
+        if (!mouseHit?.hit) throw new Error('La escena B quedó cubierta en la ubicación de prueba.');
+        delete mouseHit.hit;
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...mouseHit });
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...mouseHit });
+        await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 2'), 'El ratón debe marcar ambas imágenes.');
+        await reloadPage();
+        await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 2'), 'La marca de la diferencia no persistió.');
+        const touchHit = await picturePosition('a', touchTarget);
+        if (!touchHit?.hit) throw new Error('La escena A quedó cubierta en la ubicación de prueba.');
+        delete touchHit.hit;
+        if (touchDifferences) {
+            await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+            await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchHit] });
+            await pause(100);
+            await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        } else {
+            await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...touchHit });
+            await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...touchHit });
+        }
+        await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 4'), 'La selección debe marcar la segunda diferencia.');
+        if (touchDifferences) await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+        async function activateFocused() {
+            await cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+            await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+        }
+        await cdp('Page.bringToFront');
+        await evaluate('document.querySelector(".gi-differences-comparison summary").focus()');
+        await until(() => evaluate('document.activeElement.matches(".gi-differences-comparison summary")'), 'El resumen no recibió el foco.');
+        await activateFocused();
+        await until(() => evaluate('document.querySelector(".gi-differences-comparison").open'), 'La comparación por texto no abrió con teclado.');
+        await evaluate('Array.from(document.querySelectorAll(".gi-differences-comparison button")).find(button => button.textContent === ' + JSON.stringify(keyboardTarget.accessible_name) + ').focus()');
+        await activateFocused();
+        await until(() => evaluate('document.activeElement.dataset.gameKey === "comparison-heading" && !!document.querySelector("#gi-comparison-b")'), 'El foco debe anunciar la comparación solicitada.');
+        await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+        await until(() => evaluate('document.activeElement.dataset.gameKey === "compare-confirm"'), 'El teclado no alcanzó la acción de marcar.');
+        await activateFocused();
+        await until(() => evaluate('document.querySelector("[data-differences-progress]").textContent.startsWith("3 de 3")'), 'La comparación por texto debe completar el tablero.');
+        await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
+        await until(() => evaluate('document.querySelectorAll(".gi-scene").length === 2'), 'La siguiente ronda debe conservar las escenas anteriores.');
+        await evaluate('document.querySelector("[data-game-stopwatch] summary").click()');
+        await until(() => evaluate('!!document.querySelector("[data-game-time]").textContent'), 'No arrancó el cronómetro opcional.');
+        await evaluate('document.querySelector("[data-game-pause]").click()');
+        await until(() => evaluate('document.querySelector("[data-game-board]").hidden && !document.querySelector("[data-game-stopwatch]").open'), 'La pausa no ocult? el desaf?o.');
+        await returnToMap();
+        await startRound('word-guess', '.gi-keys button');
+        await evaluate('document.querySelector(\'[data-game-key="key-Q"]\').click()');
+        await until(() => evaluate('document.querySelector(\'[data-game-key="key-Q"]\')?.disabled'), 'No se persistió la letra probada.');
+        await returnToMap();
+        await startRound('reading-story', '.gi-tiles button');
+        await evaluate('document.querySelector(".gi-tiles button").click()');
+        await until(() => evaluate('document.querySelectorAll("[data-game-board] ol li").length === 1'), 'No se conservó la pieza de lectura elegida.');
     }
-    await until(() => evaluate('!!document.querySelector(\'[data-game-key="next"]\')'), 'El teclado no completó el tablero.');
-    await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
-    await until(() => evaluate('document.querySelector("[data-game-progress]")?.textContent.endsWith("2 de 2")'), 'No se abrió el siguiente tablero.');
-    await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-    const touch = await positions(await remainingWord());
-    await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touch[0]] });
-    await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [touch[1]] });
-    await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await until(() => evaluate('!!document.querySelector(\'.gi-field--search [data-mark="true"]\')'), 'El arrastre táctil no marcó la palabra.');
-    await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await returnToMap();
-    await startRound('spot-differences', '[data-differences-scene]');
-    await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
-    await capture('06-diferencias', '.gi-differences-gallery');
-    const laboratory = configuredPairs.find(pair => pair.stage === 'preadolescente');
-    const [mouseTarget, keyboardTarget, touchTarget] = laboratory.changes;
-    async function picturePosition(scene, region) {
-        const polygon = region['polygon_' + scene];
-        const x = polygon.reduce((sum, point) => sum + point[0], 0) / polygon.length;
-        const y = polygon.reduce((sum, point) => sum + point[1], 0) / polygon.length;
-        return evaluate('(async () => { const image = document.querySelector(\'[data-differences-scene="' + scene + '"]\'); image.parentElement.style.aspectRatio = "1"; image.scrollIntoView({block:"center",behavior:"instant"}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = image.getBoundingClientRect(); const scale = Math.min(b.width / 1200, b.height / 750); const x = b.left + (b.width-1200*scale)/2 + ' + x + '*1200*scale; const y = b.top + (b.height-750*scale)/2 + ' + y + '*750*scale; return {x,y,hit: document.elementFromPoint(x,y) === image}; })()');
-    }
-    const mouseHit = await picturePosition('b', mouseTarget);
-    if (!mouseHit?.hit) throw new Error('La escena B quedó cubierta en la ubicación de prueba.');
-    delete mouseHit.hit;
-    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...mouseHit });
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...mouseHit });
-    await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 2'), 'El ratón debe marcar ambas imágenes.');
-    await reloadPage();
-    await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 2'), 'La marca de la diferencia no persistió.');
-    await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-    const touchHit = await picturePosition('a', touchTarget);
-    if (!touchHit?.hit) throw new Error('La escena A quedó cubierta en la ubicación de prueba.');
-    delete touchHit.hit;
-    await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchHit] });
-    await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await until(() => evaluate('document.querySelectorAll("[data-differences-marker]").length === 4'), 'El toque debe marcar la segunda diferencia.');
-    await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
-    async function activateFocused() {
-        await cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
-        await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
-    }
-    await cdp('Page.bringToFront');
-    await evaluate('document.querySelector(".gi-differences-comparison summary").focus()');
-    await until(() => evaluate('document.activeElement.matches(".gi-differences-comparison summary")'), 'El resumen no recibió el foco.');
-    await activateFocused();
-    await until(() => evaluate('document.querySelector(".gi-differences-comparison").open'), 'La comparación por texto no abrió con teclado.');
-    await evaluate('Array.from(document.querySelectorAll(".gi-differences-comparison button")).find(button => button.textContent === ' + JSON.stringify(keyboardTarget.accessible_name) + ').focus()');
-    await activateFocused();
-    await until(() => evaluate('document.activeElement.dataset.gameKey === "comparison-heading" && !!document.querySelector("#gi-comparison-b")'), 'El foco debe anunciar la comparación solicitada.');
-    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-    await until(() => evaluate('document.activeElement.dataset.gameKey === "compare-confirm"'), 'El teclado no alcanzó la acción de marcar.');
-    await activateFocused();
-    await until(() => evaluate('document.querySelector("[data-differences-progress]").textContent.startsWith("3 de 3")'), 'La comparación por texto debe completar el tablero.');
-    await evaluate('document.querySelector(\'[data-game-key="next"]\').click()');
-    await until(() => evaluate('document.querySelectorAll(".gi-scene").length === 2'), 'La siguiente ronda debe conservar las escenas anteriores.');
-    await evaluate('document.querySelector("[data-game-stopwatch] summary").click()');
-    await until(() => evaluate('!!document.querySelector("[data-game-time]").textContent'), 'No arrancó el cronómetro opcional.');
-    await evaluate('document.querySelector("[data-game-pause]").click()');
-    await until(() => evaluate('document.querySelector("[data-game-board]").hidden && !document.querySelector("[data-game-stopwatch]").open'), 'La pausa no ocult? el desaf?o.');
-    await returnToMap();
-    await startRound('word-guess', '.gi-keys button');
-    await evaluate('document.querySelector(\'[data-game-key="key-Q"]\').click()');
-    await until(() => evaluate('document.querySelector(\'[data-game-key="key-Q"]\')?.disabled'), 'No se persistió la letra probada.');
-    await returnToMap();
-    await startRound('reading-story', '.gi-tiles button');
-    await evaluate('document.querySelector(".gi-tiles button").click()');
-    await until(() => evaluate('document.querySelectorAll("[data-game-board] ol li").length === 1'), 'No se conservó la pieza de lectura elegida.');
     await cdp('Page.navigate', { url: `${url}/modo-supervisado` });
     await until(() => evaluate('!!document.querySelector(\'input[name="student_avatar"]\')'), 'No se mostraron preferencias.');
     await evaluate('const robot = document.querySelector(\'input[name="student_avatar"][value="robot"]\'); robot.checked = true; robot.form.requestSubmit()');
@@ -325,6 +388,10 @@ try {
     await evaluate('const theme = document.querySelector("#student-theme"); theme.value = "day"; theme.form.requestSubmit()');
     await until(() => evaluate('document.body.dataset.studentTheme === "day" && document.querySelector(\'input[name=reward][value=explorador]\').closest("label").innerText.includes("Equipada")'),
         'Guardar solo el modo de color quitó el premio equipado.');
+    if (theme === 'dark') {
+        await evaluate('const theme = document.querySelector("#student-theme"); theme.value = "system"; theme.form.requestSubmit()');
+        await until(() => evaluate('document.body.dataset.studentTheme === "system"'), 'El perfil no volvió a seguir el tema global.');
+    }
     await capture('07-personalizacion', '#recompensas');
     await cdp('Page.navigate', { url: `${url}/autonomia` });
     await until(() => evaluate('!!document.querySelector("a[href$=\\"/modo-supervisado/salida\\"]")'), 'La sección restringida no mostró la recuperación.');
@@ -369,6 +436,12 @@ try {
         console.error(await evaluate('JSON.stringify({ path: location.pathname, cards: document.querySelectorAll(".cp-name").length, profileLinks: document.querySelectorAll(".profile-link").length, error: document.querySelector("#recovery-error, #otp-error")?.textContent })'));
         throw error;
     }
+    if (width <= 900) {
+        await until(() => evaluate('document.querySelector("#pd-ham-btn")?.getClientRects().length && document.querySelector("#pd-ham-btn").getBoundingClientRect().right <= document.documentElement.clientWidth'), 'El menú profesional salió de la pantalla.');
+        await evaluate('document.querySelector("#pd-ham-btn").click()');
+        await until(() => evaluate('!document.querySelector("#pd-nav-mobile").hidden'), 'No se abrió el menú profesional.');
+        await evaluate('document.querySelector("#pd-ham-btn").click()');
+    }
     await capture('09-profesional');
     await evaluate('document.querySelector(\'a[href$="/notificaciones"]\').click()');
     await until(() => evaluate('document.body.innerText.includes("Nuevo mensaje educativo · Sin leer")'), 'No apareció el aviso de chat profesional.');
@@ -379,11 +452,13 @@ try {
     await until(() => evaluate('!!document.querySelector(".profile-link")'), 'No volvió el panel profesional.');
     await evaluate('document.querySelector(".btn-progress").click()');
     await until(() => evaluate('!!document.querySelector("#filter-level") && document.body.innerText.includes("Perfil Chrome Ficticio")'), 'No se abrió el seguimiento profesional consentido.');
+    await until(() => evaluate('[...document.querySelectorAll(".bar-chart-bar[data-value]")].some(bar => Number(bar.dataset.value) > 0) && document.body.innerText.includes("Sesiones registradas")'), 'El gráfico no mostró las sesiones guardadas durante el recorrido.');
     await capture('11-seguimiento');
     await cdp('Page.navigate', { url: `${url}/panel-profesional` });
     await until(() => evaluate('!!document.querySelector(".profile-link")'), 'No volvió el panel profesional desde seguimiento.');
     await evaluate('document.querySelector(".profile-link").click()');
     await until(() => evaluate('!!document.querySelector("#profile-photo") && document.body.innerText.includes("Identificador y verificación")'), 'No se encontró el formulario de fotografía en el perfil profesional.');
+    await capture('11b-perfil-profesional');
     await evaluate('document.querySelector("a[href$=panel-profesional]").click()');
     await until(() => evaluate(`!!document.querySelector('a[href$="/panel-profesional/plantillas"]')`), 'No se encontró el catálogo profesional.');
     await evaluate(`document.querySelector('a[href$="/panel-profesional/plantillas"]').click()`);
@@ -399,6 +474,9 @@ try {
     await evaluate(`document.querySelector('a[href$="/editor"]').click()`);
     await until(() => evaluate('!!document.querySelector("#questionnaire-builder")'), 'No se abrió el editor visual.');
     await capture('12-editor');
+    await evaluate(`document.querySelector('a[href$="/respuestas"]').click()`);
+    await until(() => evaluate('document.body.innerText.includes("El cuestionario sigue como borrador")'), 'El editor no abrió el estado de respuestas del borrador.');
+    await capture('12b-respuestas');
     await cdp('Page.navigate', { url: `${url}/panel-profesional` });
     await until(() => evaluate('!!document.querySelector("form[action$=logout]")'), 'No se mostró el cierre de sesión profesional.');
     await evaluate('document.querySelector("form[action$=logout]").requestSubmit()');
@@ -415,7 +493,7 @@ try {
     await capture('14-niveles');
     await cdp('Page.navigate', { url: `${url}/panel-profesional/perfiles/1/progreso` });
     await until(() => evaluate('document.body.innerText.includes("403") || document.body.innerText.includes("Acceso no permitido")'), 'Administración accedió al progreso profesional.');
-    console.log(`Chrome ${width} px: cuatro roles, seis juegos, mapas, gestos, persistencia, personalización, premios, tema, dos videos, custodia, mensajería, MFA, editor, niveles y Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}).`);
+    console.log(`Chrome ${width} px ${theme}: ${visualOnly ? 'recorrido visual con datos ficticios' : 'regresión de juegos'}, cuatro roles, universo, persistencia del tema, seguimiento, mensajería, MFA, editor, respuestas, niveles y Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}).`);
 } finally {
     socket?.close();
     browser.kill();

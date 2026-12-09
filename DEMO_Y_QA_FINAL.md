@@ -1,5 +1,24 @@
 # Demo universitaria y comprobación integral
 
+## Capturas V5.9.1
+
+Ejecuta `npm run build` antes de abrir Chrome. El recorrido visual usa una base SQLite y perfiles ficticios independientes de desarrollo. Las capturas y el inventario `routes.json` van a `storage/app/qa/lumina-v591/<ancho>/<tema>`.
+
+```powershell
+$env:LUMINA_QA_CAPTURE = '1'
+$env:LUMINA_QA_VISUAL = '1'
+foreach ($qaWidth in '360','768','1440') {
+    foreach ($qaTheme in 'light','dark') {
+        $env:LUMINA_QA_WIDTH = $qaWidth
+        $env:LUMINA_QA_THEME = $qaTheme
+        node tests/Browser/student-demo.mjs
+        if ($LASTEXITCODE -ne 0) { throw "Falló Chrome $qaWidth $qaTheme" }
+    }
+}
+```
+
+Usa `LUMINA_QA_VISUAL=0` para la regresión interactiva extensa. `LUMINA_QA_ANIMATED=1` añade el lanzamiento con ratón en el universo. `LUMINA_QA_TOUCH_DIFFERENCES=1` prueba el toque emulado en Diferencias.
+
 ## Recorrido V5.9 con datos ficticios
 
 1. En Inicio, abre **Explora, arrastra y lanza**. Recorre las tres categorías, pausa una ronda y prueba **Jugar sin animación**. Lanza dos veces y atrapa a Flojera para comprobar los 7 puntos y el récord. Reinicia y deja que Flojera llegue a seis rebotes para abrir las reglas. Comprueba que el panel estudiantil conserva sus puntos educativos.

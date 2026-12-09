@@ -18,6 +18,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    @include('partials.color-mode')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $stage[0] ?? 'Panel del estudiante' }} | Lúmina</title>
     @vite(['resources/css/auth-controls.css'])
@@ -1016,11 +1017,22 @@
     data-student-theme="{{ $rewards['theme'] ?? 'system' }}" data-student-palette="{{ $rewards['equipped']['palette'] ?? '' }}"
     data-student-frame="{{ $rewards['equipped']['frame'] ?? '' }}">
 <style>
-    [data-student-theme="night"] { color-scheme:dark; background:#172522; }
-    [data-student-theme="night"] .sp-card { background:#243a33; color:#fff; }
-    [data-student-theme="night"] .sp-card :is(h2,h3,p,a,label,li,small) { color:#fff; }
-    @media (prefers-color-scheme:dark) {
-        [data-student-theme="system"] { color-scheme:dark; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) {
+        color-scheme: dark;
+        --cream: #172522; --white: #243a33; --ink: #f7f6f0; --muted: #c0cfc6; --border: #486057;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-card {
+        background: var(--white); color: var(--ink);
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-hero {
+        --hero-to: #dcefe4;
+        --ink: #25342f; --muted: #405751;
+        color: var(--ink);
+    }
+    .sp-hero a { color: var(--pine-dark); }
+    @media (max-width: 480px) {
+        .sp-topbar { gap: .5rem; padding-inline: .75rem; flex-wrap: wrap; }
+        .sp-topbar-end { gap: .4rem; }
     }
     [data-student-palette="bosque"] .sp-main { background:#dcefe4; border-radius:1rem; }
     [data-student-palette="cielo"] .sp-main { background:#def0ff; border-radius:1rem; }
@@ -1393,29 +1405,7 @@
         }
 
         // ── THEME TOGGLE ───────────────────────────────────
-        (function () {
-            var MODES = ['system', 'day', 'night'];
-            var ICONS = { system: '◑', day: '☀', night: '☾' };
-            var KEY = 'lumina.colorMode';
-            var themeBtn = document.getElementById('sp-theme-toggle');
-            var htmlEl   = document.documentElement;
-            function applyMode(mode) {
-                if (mode === 'day')   htmlEl.dataset.colorMode = 'light';
-                else if (mode === 'night') htmlEl.dataset.colorMode = 'dark';
-                else delete htmlEl.dataset.colorMode;
-                if (themeBtn) themeBtn.textContent = ICONS[mode] || '◑';
-                localStorage.setItem(KEY, mode);
-            }
-            var saved = localStorage.getItem(KEY) || 'system';
-            applyMode(saved);
-            if (themeBtn) {
-                themeBtn.addEventListener('click', function () {
-                    var current = localStorage.getItem(KEY) || 'system';
-                    var next = MODES[(MODES.indexOf(current) + 1) % MODES.length];
-                    applyMode(next);
-                });
-            }
-        })();
+        luminaTheme.bindToggle('sp-theme-toggle');
 
         // ── EXIT MODAL ─────────────────────────────────────
         var exitDialog = document.getElementById('sp-exit-dialog');

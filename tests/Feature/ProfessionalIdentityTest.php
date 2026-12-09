@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfessionalIdentityTest extends TestCase
@@ -12,6 +14,7 @@ class ProfessionalIdentityTest extends TestCase
 
     public function test_exact_lookup_discloses_only_profile_summary_and_does_not_confer_access(): void
     {
+        Storage::fake('local');
         $professional = User::factory()->professional()->create(['email' => 'privado@example.test']);
         $profile = $professional->professionalProfile()->create(['specialty' => 'Apoyo ficticio', 'license_number' => 'MAT-PRIVADA']);
         $other = User::factory()->professional()->create();
@@ -21,7 +24,15 @@ class ProfessionalIdentityTest extends TestCase
         $tutor = User::factory()->tutor()->create();
         $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 10]);
         $this->actingAs($tutor)->get(route('child-profiles.professionals', $child))->assertOk()->assertDontSee($professional->name);
-        $this->get(route('child-profiles.professionals', [$child, 'public_id' => strtoupper($profile->public_id)]))->assertOk()
+        $lookup = route('child-profiles.professionals', [$child, 'public_id' => strtoupper($profile->public_id)]);
+        $this->get($lookup)->assertOk()->assertDontSee($professional->name);
+        $this->postJson(route('child-profiles.professionals.store', $child), [
+            'public_id' => $profile->public_id, 'consent' => 1, 'allow_progress' => 1,
+        ])->assertNotFound();
+        $this->actingAs($professional)->post(route('professional.profile.photo.store'), [
+            'image' => UploadedFile::fake()->image('perfil-ficticio.jpg', 40, 40),
+        ])->assertRedirect(route('professional.profile.edit'));
+        $this->actingAs($tutor)->get($lookup)->assertOk()
             ->assertSee($professional->name)->assertDontSee($other->name)->assertDontSee($professional->email)->assertDontSee($profile->license_number);
         $this->assertDatabaseCount('child_profile_professional', 0);
         $this->actingAs($professional)->get(route('professional.child-profiles.progress', $child))->assertNotFound();

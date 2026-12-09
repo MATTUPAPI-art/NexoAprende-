@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel del tutor | Lúmina</title>
-    <script>!function(){var m=localStorage.getItem('lumina.colorMode')||'system';if(m==='night')document.documentElement.dataset.colorMode='dark';else if(m==='day')document.documentElement.dataset.colorMode='light';}();</script>
+    @include('partials.color-mode')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
@@ -671,25 +671,7 @@
 </main>
     @include('partials.foxy-widget')
 <script>
-(function () {
-    var MODES = ['system', 'day', 'night'];
-    var ICONS = { system: '◑', day: '☀', night: '☾' };
-    var KEY = 'lumina.colorMode';
-    var btn = document.getElementById('dash-theme-btn');
-    var html = document.documentElement;
-    function apply(mode) {
-        if (mode === 'day')   html.dataset.colorMode = 'light';
-        else if (mode === 'night') html.dataset.colorMode = 'dark';
-        else delete html.dataset.colorMode;
-        if (btn) btn.textContent = ICONS[mode] || '◑';
-        localStorage.setItem(KEY, mode);
-    }
-    apply(localStorage.getItem(KEY) || 'system');
-    if (btn) btn.addEventListener('click', function () {
-        var current = localStorage.getItem(KEY) || 'system';
-        apply(MODES[(MODES.indexOf(current) + 1) % MODES.length]);
-    });
-})();
+luminaTheme.bindToggle('dash-theme-btn');
 </script>
 </body>
 </html>

@@ -1,5 +1,11 @@
 # Lúmina V5 · Matriz funcional y evidencias
 
+| V5.9.1 | Evidencia |
+| --- | --- |
+| Disponibilidad profesional | Profesionales sin foto quedan fuera de la búsqueda y de solicitudes nuevas. La suite cubre la subida real con imagen ficticia, vinculación, visibilidad opcional, chat y revocación. |
+| Respuestas y seguimiento | La suite cubre las respuestas de versiones publicadas, sus permisos y la revocación. Los gráficos leen resultados persistidos. |
+| Tema | El valor persistente se comparte entre las vistas y se conservan las preferencias explícitas del estudiante. La guía indica cómo reproducir la matriz visual. |
+
 | V5.9 | Estado |
 | --- | --- |
 | Universo recreativo | Tres categorías, física en Canvas y modalidad accesible por turnos. Récord local separado de los premios educativos. Queda por comprobar el lanzamiento animado en pantallas táctiles físicas. |

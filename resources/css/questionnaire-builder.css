@@ -748,6 +748,9 @@ textarea:focus-visible {
 }
 
 @media (max-width: 600px) {
+    .header-brand { flex-wrap: wrap; min-width: 0; }
+    .header-brand .brand-icon, .header-brand > div { order: -1; }
+
     .builder-workspace {
         width: calc(100% - 24px);
         grid-template-columns: minmax(0, 1fr);

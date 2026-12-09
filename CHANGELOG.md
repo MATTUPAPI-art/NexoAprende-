@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## V5.9.1 · Estabilización
+
+- La búsqueda por identificador y las solicitudes nuevas comparten la comprobación de disponibilidad y fotografía. Se mantienen las vinculaciones y la mensajería autorizadas.
+- El selector de tema usa el mismo valor persistente en Inicio, los paneles y los formularios. Se corrigieron contrastes en autenticación, cuestionarios y seguimiento sin alterar el diseño de V5.9.
+- El gráfico profesional identifica el total como sesiones registradas, que incluye los intentos incompletos.
+
 ## V5.9 · Ajustes funcionales
 
 - Universo recreativo unificado con tres categorías, Flojera, puntos por lanzamiento, pausa, modalidad por turnos y récord local.

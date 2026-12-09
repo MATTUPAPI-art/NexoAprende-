@@ -8,18 +8,11 @@
     });
 
     const picker = document.querySelector('#lumina-color-mode');
-    const dark = window.matchMedia('(prefers-color-scheme: dark)');
-    try { picker.value = localStorage.getItem('lumina.colorMode') || 'system'; } catch {}
-    if (!['light', 'dark', 'system'].includes(picker.value)) picker.value = 'system';
-    const setTheme = () => {
-        document.documentElement.dataset.colorMode = picker.value === 'system' ? (dark.matches ? 'dark' : 'light') : picker.value;
-    };
-    picker.addEventListener('change', () => {
-        try { localStorage.setItem('lumina.colorMode', picker.value); } catch {}
-        setTheme();
-    });
-    dark.addEventListener('change', setTheme);
-    setTheme();
+    const options = { day: 'light', night: 'dark', system: 'system' };
+    const syncPicker = () => { picker.value = options[luminaTheme.current()]; };
+    document.addEventListener('lumina:color-mode', syncPicker);
+    picker.addEventListener('change', () => luminaTheme.set(picker.value));
+    syncPicker();
 
 })();
 </script>
