@@ -12,7 +12,9 @@
 <body class="lumina-auth">
     <main class="auth-shell">
         <section class="presentation">
-            <a class="brand" href="{{ route('inicio') }}">
+            @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
+            <a class="brand" href="{{ route('inicio') }}" style="display:inline-flex;align-items:center;gap:.5rem">
+                @if($luminaLogo)<img src="{{ asset($luminaLogo) }}" alt="" width="32" height="32" style="border-radius:6px;object-fit:contain;flex-shrink:0" aria-hidden="true">@endif
                 Lúmina
             </a>
 

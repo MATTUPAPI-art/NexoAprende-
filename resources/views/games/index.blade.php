@@ -34,7 +34,8 @@
         display: flex; align-items: center; gap: 1rem;
         box-shadow: 0 2px 12px rgba(0,0,0,.2);
     }
-    .gm-brand { font-size: 1.1rem; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; text-decoration: none; }
+    .gm-brand { font-size: 1.1rem; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; }
+    .gm-brand-logo { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; flex-shrink: 0; }
     .gm-topbar h1 { font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,.8); margin: 0; }
     .gm-back {
         margin-left: auto; font-size: 0.88rem; color: rgba(255,255,255,.75);
@@ -321,8 +322,9 @@
     [data-color-mode=dark] .gm-nav-bottom a { color: #8dd4b6; }
 </style>
 
+@php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
 <header class="gm-topbar">
-    <span class="gm-brand">Lúmina</span>
+    <span class="gm-brand">@if($luminaLogo)<img class="gm-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif Lúmina</span>
     <h1>Juegos educativos</h1>
     <a href="{{ $returnUrl }}" class="gm-back">← Volver</a>
 </header>
@@ -340,13 +342,13 @@
     <div class="gm-panel">
         <div class="gm-sections">
             @php
-            $worldForGame = [
-                'attention-dogs'  => 'world-attention',
-                'spot-differences'=> 'world-attention',
-                'memory-pairs'    => 'world-memory',
-                'reading-story'   => 'world-reading',
-                'word-search'     => 'world-reading',
-                'word-guess'      => 'world-reading',
+            $gameCoverMap = [
+                'attention-dogs'  => 'game-cover-attention',
+                'spot-differences'=> 'game-cover-differences',
+                'memory-pairs'    => 'game-cover-memory',
+                'reading-story'   => 'game-cover-reading',
+                'word-search'     => 'game-cover-word-search',
+                'word-guess'      => 'game-cover-hangman',
             ];
             @endphp
             @foreach ($games as $code => $game)
@@ -354,7 +356,7 @@
                     $available    = $next[$code] ?? 1;
                     $enabled      = (bool) ($settings->get($code)?->enabled ?? true);
                     $doneCount    = count($completed[$code] ?? []);
-                    $worldImgPath = \App\Services\LuminaAssets::path($worldForGame[$code] ?? '', 'full');
+                    $worldImgPath = \App\Services\LuminaAssets::path($gameCoverMap[$code] ?? '', 'full');
                 @endphp
                 <section class="gm-section" id="{{ $code }}">
                     @if ($worldImgPath)

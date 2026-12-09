@@ -56,7 +56,11 @@
         letter-spacing: -0.03em;
         color: var(--pine-dark);
         text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
     }
+    .fc-brand-logo { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; flex-shrink: 0; }
 
     .fc-title {
         display: flex;
@@ -419,11 +423,19 @@
 
 <div class="fc-page">
 
+    @php
+        $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full');
+        $foxyExpressions = [];
+        foreach (['happy','thinking','surprised','motivated','playful','grumpy','calm','sleepy'] as $ex) {
+            $p = \App\Services\LuminaAssets::path('foxy', $ex);
+            if ($p) $foxyExpressions[$ex] = asset($p);
+        }
+    @endphp
     {{-- TOPBAR --}}
     <header class="fc-topbar">
-        <a class="fc-brand" href="{{ route('inicio') }}">Lúmina</a>
+        <a class="fc-brand" href="{{ route('inicio') }}">@if($luminaLogo)<img class="fc-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif Lúmina</a>
         <span class="fc-title">
-            <span class="fc-title-avatar"><x-foxy-image size="28" variant="happy" /></span>
+            <span class="fc-title-avatar"><x-foxy-image size="28" variant="happy" data-foxy-expression="guide" /></span>
             Foxy · Ayuda educativa
         </span>
         <a class="fc-back" href="{{ route('dashboard') }}">← Panel</a>
@@ -625,7 +637,26 @@
     window.addEventListener('pageshow', function () {
         if (chatButton) chatButton.disabled = false;
         if (chatProgress) chatProgress.hidden = true;
+        setExpression('happy');
     });
+
+    // Foxy expression switching
+    var foxyExpressions = {!! \Illuminate\Support\Js::from($foxyExpressions) !!};
+    var exprImg = document.querySelector('[data-foxy-expression="guide"]');
+    function setExpression(key) {
+        if (!exprImg || !foxyExpressions[key]) return;
+        exprImg.src = foxyExpressions[key];
+    }
+    if (chatForm) {
+        chatForm.addEventListener('submit', function () { setExpression('thinking'); });
+    }
+    var statusEl = document.querySelector('[data-foxy-response]');
+    if (statusEl) {
+        var st = statusEl.dataset.foxyResponse;
+        if (st === 'success') setExpression('happy');
+        else if (st === 'error') setExpression('grumpy');
+        else if (st === 'unavailable') setExpression('sleepy');
+    }
 })();
 </script>
 @endsection

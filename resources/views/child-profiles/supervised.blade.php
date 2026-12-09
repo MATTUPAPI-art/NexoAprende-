@@ -7,6 +7,15 @@
     $worldAttention = \App\Services\LuminaAssets::path('world-attention', 'full');
     $worldMemory    = \App\Services\LuminaAssets::path('world-memory',    'full');
     $worldReading   = \App\Services\LuminaAssets::path('world-reading',   'full');
+    // Game cover images
+    $gameCoverPaths = [
+        'attention-dogs'   => \App\Services\LuminaAssets::path('game-cover-attention',   'full'),
+        'spot-differences' => \App\Services\LuminaAssets::path('game-cover-differences', 'full'),
+        'memory-pairs'     => \App\Services\LuminaAssets::path('game-cover-memory',      'full'),
+        'reading-story'    => \App\Services\LuminaAssets::path('game-cover-reading',     'full'),
+        'word-search'      => \App\Services\LuminaAssets::path('game-cover-word-search', 'full'),
+        'word-guess'       => \App\Services\LuminaAssets::path('game-cover-hangman',     'full'),
+    ];
     // Avatar thumb helper
     $thumbFor = function(string $key): ?string {
         $path = \App\Services\LuminaAssets::path($key, 'thumb');
@@ -104,7 +113,11 @@
             letter-spacing: -0.02em;
             text-decoration: none;
             flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
         }
+        .sp-brand-logo { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; flex-shrink: 0; }
 
         .sp-nav {
             display: flex;
@@ -373,6 +386,22 @@
         .sp-activity-icon { font-size: 1.4rem; flex-shrink: 0; }
 
         .sp-activity-item--assigned { border-color: rgba(23,107,91,.3); }
+
+        .sp-activity-item--cover {
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 0;
+            overflow: hidden;
+        }
+        .sp-activity-cover {
+            width: 100%; height: 110px;
+            object-fit: cover;
+            display: block;
+            border-radius: 0.6rem 0.6rem 0 0;
+        }
+        .sp-activity-item--cover > span {
+            padding: 0.55rem 0.75rem;
+        }
 
         .sp-badge {
             margin-left: auto;
@@ -880,33 +909,29 @@
             color: var(--forest);
         }
 
-        /* ── HAMBURGER (solo móvil) ─────────────── */
-        .sp-hamburger { display: none; }
-
-        @media (max-width: 768px) {
-            .sp-hamburger {
-                display: flex; flex-direction: column; gap: 4px;
-                background: none; border: none; cursor: pointer;
-                padding: .35rem; border-radius: .4rem;
-                color: rgba(255,255,255,.85); flex-shrink: 0;
-            }
-            .sp-hamburger span {
-                display: block; width: 20px; height: 2px;
-                background: currentColor; border-radius: 2px;
-                transition: transform .2s, opacity .2s;
-            }
-            .sp-hamburger[aria-expanded="true"] span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
-            .sp-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-            .sp-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
-            .sp-nav {
-                display: none; position: absolute; top: 100%; left: 0; right: 0;
-                background: var(--forest); padding: .5rem 1.25rem 1rem; flex-direction: column;
-                gap: 0; border-top: 1px solid rgba(255,255,255,.12);
-                z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,.18);
-            }
-            .sp-nav.is-open { display: flex; }
-            .sp-nav a { padding: .65rem .75rem; border-radius: .4rem; font-size: .95rem; }
+        /* ── HAMBURGER (todos los tamaños) ─────── */
+        .sp-hamburger {
+            display: flex; flex-direction: column; gap: 4px;
+            background: none; border: none; cursor: pointer;
+            padding: .35rem; border-radius: .4rem;
+            color: rgba(255,255,255,.85); flex-shrink: 0;
         }
+        .sp-hamburger span {
+            display: block; width: 20px; height: 2px;
+            background: currentColor; border-radius: 2px;
+            transition: transform .2s, opacity .2s;
+        }
+        .sp-hamburger[aria-expanded="true"] span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
+        .sp-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+        .sp-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
+        .sp-nav {
+            display: none; position: absolute; top: 100%; left: 0; right: 0;
+            background: var(--forest); padding: .5rem 1.25rem 1rem; flex-direction: column;
+            gap: 0; border-top: 1px solid rgba(255,255,255,.12);
+            z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+        }
+        .sp-nav.is-open { display: flex; }
+        .sp-nav a { padding: .65rem .75rem; border-radius: .4rem; font-size: .95rem; }
 
         /* ── THEME TOGGLE ───────────────────────── */
         .sp-theme-btn {
@@ -1046,9 +1071,10 @@
     .sp-card--rewards form { display:grid; gap:.5rem; }
 </style>
 
+    @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
     <!-- TOPBAR -->
     <header class="sp-topbar">
-        <span class="sp-brand">Lúmina</span>
+        <span class="sp-brand">@if($luminaLogo)<img class="sp-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif Lúmina</span>
 
         @if ($profile)
         <button class="sp-hamburger" aria-expanded="false" aria-controls="sp-nav" aria-label="Abrir menú de navegación">
@@ -1070,6 +1096,10 @@
                     @if ($pendingQuestionnaires > 0)<span class="sp-nav-badge">{{ $pendingQuestionnaires }}</span>@endif
                 </a>
             @endif
+            @if ($rewards)
+                <a href="#recompensas">Personalización</a>
+            @endif
+            <a href="{{ route('child-profiles.progress', $profile) }}">Mi progreso</a>
         </nav>
         @endif
 
@@ -1183,11 +1213,15 @@
                         @endforeach
                     </p>
                     <a href="{{ route('student.games.index', $profile) }}" class="sp-activity-item sp-activity-item--featured">
-                        <span class="sp-activity-icon">🗺</span>
+                        <span class="sp-activity-icon" aria-hidden="true">🗺</span>
                         <span>Juegos por niveles</span>
                     </a>
                     @foreach ($catalog as $code => $activity)
-                        <a href="{{ route('student.games.index', $profile) }}#{{ $code }}" class="sp-activity-item">
+                        @php $coverSrc = isset($gameCoverPaths[$code]) && $gameCoverPaths[$code] ? asset($gameCoverPaths[$code]) : null; @endphp
+                        <a href="{{ route('student.games.index', $profile) }}#{{ $code }}" class="sp-activity-item {{ $coverSrc ? 'sp-activity-item--cover' : '' }}">
+                            @if ($coverSrc)
+                                <img src="{{ $coverSrc }}" alt="" aria-hidden="true" class="sp-activity-cover">
+                            @endif
                             <span>{{ $activity['area'] }}</span>
                         </a>
                     @endforeach

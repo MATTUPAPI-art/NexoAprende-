@@ -37,7 +37,8 @@
         box-shadow: 0 2px 12px rgba(0,0,0,.2);
     }
 
-    .gp-brand { font-size: 1.1rem; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; }
+    .gp-brand { font-size: 1.1rem; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 0.45rem; }
+    .gp-brand-logo { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; flex-shrink: 0; }
 
     .gp-title {
         font-size: 0.95rem;
@@ -381,8 +382,9 @@
     [data-color-mode=dark] details summary { color: #7a9e8e; }
 </style>
 
+@php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
 <header class="gp-topbar">
-    <span class="gp-brand">Lúmina</span>
+    <span class="gp-brand">@if($luminaLogo)<img class="gp-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif Lúmina</span>
     <p class="gp-title">{{ $mode }} · Nivel {{ $run->level }}</p>
     <a href="{{ route('student.games.index', $profile) }}" class="gp-back">← Mapa</a>
 </header>

@@ -631,12 +631,17 @@
 <header class="topbar">
     <div class="container">
         <div class="nav-wrap">
+            @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
             <a class="brand" href="{{ route('inicio') }}">
                 <span class="brand-mark" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                        <circle cx="9" cy="5" r="3" fill="white" opacity=".95"/>
-                        <path d="M3 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".8"/>
-                    </svg>
+                    @if($luminaLogo)
+                        <img src="{{ asset($luminaLogo) }}" alt="" width="28" height="28" style="width:100%;height:100%;object-fit:contain;border-radius:4px;display:block">
+                    @else
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                            <circle cx="9" cy="5" r="3" fill="white" opacity=".95"/>
+                            <path d="M3 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="white" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".8"/>
+                        </svg>
+                    @endif
                 </span>
                 <span>Lúmina</span>
             </a>
