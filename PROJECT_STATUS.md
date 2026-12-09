@@ -1,5 +1,11 @@
 # Estado de Lúmina — 09/12/2026
 
+## V6.5 · Consolidación y publicación
+
+- Conserva `b2c85af` y `a378a81`. Chrome reprodujo que dos solicitudes de apertura dejaban diálogos superpuestos y que paginar cerraba el historial. El panel mantiene un solo diálogo, restaura el foco y conserva el historial al cambiar de página. Los guardados abren únicamente su confirmación.
+- Chrome con datos ficticios a 360, 768 y 1440 px verificó el tema de la barra superior, los diálogos oscuros, el movimiento reducido, el chat educativo de Foxy por etapa, su imagen transparente, el arrastre diagonal y el canje y retirada del vestuario por perfil.
+- Suite PHP de 295 pruebas, 39 pruebas JavaScript y Vite con 79 módulos. Se conservan los seis juegos, 300 niveles, 900 configuraciones y 32 migraciones aplicadas. La [guía de demo](DEMO_Y_QA_FINAL.md) incluye el recorrido focalizado. Las pruebas táctiles en dispositivo físico y la revisión pedagógica siguen pendientes.
+
 ## Corrección incremental · Foxy supervisado y tema del panel
 
 - Base `fd5cc93` en `feat/lumina-frontend`. El widget de `/modo-supervisado` ya ofrece un campo escrito con envío asíncrono por Enter, botón y ayuda rápida. Foxy devuelve orientación según la etapa y conserva hasta tres intercambios canónicos en la sesión cifrada del perfil.

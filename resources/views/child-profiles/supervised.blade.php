@@ -1112,7 +1112,7 @@
         <button type="button" class="sp-theme-btn" id="sp-theme-toggle" aria-label="Cambiar tema">☀</button>
         @if ($supervised)
             <span class="sp-supervised-badge">Modo supervisado</span>
-            <button type="button" class="sp-exit-link" data-exit-modal aria-haspopup="dialog">Salir →</button>
+            <button type="button" class="sp-exit-link" data-exit-modal data-open-modal="sp-exit-dialog" aria-haspopup="dialog">Salir →</button>
         @elseif ($profile)
             <a href="{{ route('dashboard') }}" class="sp-back-link">← Volver</a>
         @endif
@@ -1488,7 +1488,7 @@
     {{-- HISTORY (drawer link) --}}
     <div style="text-align:center;padding:.25rem 0">
         <button type="button" class="sp-see-all" style="font-size:.88rem;padding:.35rem .85rem;border:1px solid var(--border);border-radius:2rem;background:var(--white);cursor:pointer;font-family:inherit;color:var(--muted)"
-                data-open-modal="sp-history-modal">
+                data-open-modal="sp-history-modal" aria-haspopup="dialog">
             📋 Ver historial de actividades
         </button>
         @if (isset($rewards['equipped']['badge']))
@@ -1636,7 +1636,7 @@
             <li style="color:var(--muted);font-size:.88rem">Todavía no hay actividades registradas.</li>
             @endforelse
         </ul>
-        @include('partials.family-pagination', ['pages' => $history])
+        @include('partials.family-pagination', ['pages' => $history->fragment('sp-history-modal')])
     </div>
 </dialog>
 
@@ -1698,61 +1698,56 @@
     /* ── THEME TOGGLE ── */
     luminaTheme.bindToggle('sp-theme-toggle');
 
-    /* ── GENERIC MODAL OPEN/CLOSE ── */
-    function openModal(id) {
-        var d = document.getElementById(id);
-        if (d && typeof d.showModal === 'function') {
-            d.showModal();
-            d.addEventListener('click', function onBg(e) {
-                if (e.target === d) { d.close(); d.removeEventListener('click', onBg); }
-            });
-        }
+    const dialogs = [...document.querySelectorAll('dialog.sp-modal, dialog.sp-exit-dialog')];
+    let activeDialog;
+    let returnFocus;
+    function openModal(id, trigger) {
+        const dialog = dialogs.find(dialog => dialog.id === id);
+        if (!dialog || dialog.open) return;
+
+        activeDialog?.close();
+        activeDialog = dialog;
+        returnFocus = trigger && !trigger.closest('dialog')
+            ? trigger : document.querySelector(`[data-open-modal="${id}"]`);
+        dialog.showModal();
     }
-    function closeModal(id) {
-        var d = document.getElementById(id);
-        if (d && typeof d.close === 'function') d.close();
-    }
 
-    document.addEventListener('click', function (e) {
-        var openBtn  = e.target.closest('[data-open-modal]');
-        var closeBtn = e.target.closest('[data-close-modal]');
-        if (openBtn)  openModal(openBtn.dataset.openModal);
-        if (closeBtn) closeModal(closeBtn.dataset.closeModal);
-    });
-
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            ['sp-profile-modal', 'sp-rewards-modal', 'sp-history-modal'].forEach(function (id) {
-                var d = document.getElementById(id);
-                if (d && d.open) d.close();
-            });
-        }
-    });
-
-    /* ── EXIT MODAL (supervised) ── */
-    var exitDialog = document.getElementById('sp-exit-dialog');
-    if (exitDialog && typeof exitDialog.showModal === 'function') {
-        document.querySelectorAll('[data-exit-modal]').forEach(function (btn) {
-            btn.addEventListener('click', function () { exitDialog.showModal(); });
+    for (const dialog of dialogs) {
+        dialog.addEventListener('click', event => {
+            if (event.target !== dialog) return;
+            const box = dialog.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+                dialog.close();
+            }
         });
-        @if ($errors->has('password'))
-        exitDialog.showModal();
-        @endif
+        dialog.addEventListener('close', () => {
+            if (dialog.open) return;
+            if (location.hash === '#sp-history-modal' && dialog.id === 'sp-history-modal') {
+                history.replaceState(history.state, '', location.pathname + location.search);
+            }
+            if (activeDialog !== dialog) return;
+            activeDialog = null;
+            returnFocus?.focus();
+        });
     }
 
-    /* ── AUTO-OPEN PROFILE MODAL on preferences error ── */
-    @if ($errors->hasAny(['student_display_name', 'student_avatar', 'student_display']))
-    openModal('sp-profile-modal');
-    @endif
+    document.addEventListener('click', event => {
+        const opener = event.target.closest('[data-open-modal]');
+        if (opener) openModal(opener.dataset.openModal, opener);
+        const closer = event.target.closest('[data-close-modal]');
+        if (closer?.dataset.closeModal === activeDialog?.id) activeDialog?.close();
+    });
 
-    /* ── AUTO-OPEN REWARDS MODAL on rewards error ── */
-    @if ($errors->has('reward'))
-    openModal('sp-rewards-modal');
-    @endif
-
-    @if (session('student_modal'))
-    openModal({!! \Illuminate\Support\Js::from(session('student_modal')) !!});
-    @endif
+    @php
+        $initialModal = match (true) {
+            $supervised && $errors->has('password') => 'sp-exit-dialog',
+            $errors->hasAny(['student_display_name', 'student_avatar', 'student_display']) => 'sp-profile-modal',
+            $errors->hasAny(['reward', 'theme']) => 'sp-rewards-modal',
+            default => session('student_modal'),
+        };
+    @endphp
+    const initialModal = {!! \Illuminate\Support\Js::from($initialModal) !!};
+    openModal(initialModal ?? (location.hash === '#sp-history-modal' ? 'sp-history-modal' : null));
 })();
 </script>
 </body>

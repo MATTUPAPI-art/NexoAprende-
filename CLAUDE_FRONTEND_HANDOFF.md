@@ -1,5 +1,9 @@
 # Traspaso de frontend para Lúmina
 
+## Diálogos estudiantiles V6.5
+
+Los botones `data-open-modal` y `data-close-modal` comparten el control de diálogos del panel estudiantil, incluida la salida supervisada. El foco vuelve al botón de apertura al cerrar. La paginación conserva `#sp-history-modal` para reabrir solo el historial y el cierre retira ese fragmento. El servidor mantiene `student_modal` para confirmar guardados en el diálogo correspondiente.
+
 ## Panel estudiantil V6.4.1
 
 El panel conserva tres tratamientos de bienvenida y seis portadas enlazadas a sus mapas. Los diálogos `sp-profile-modal` y `sp-rewards-modal` usan los formularios de preferencias y recompensas. El servidor devuelve `student_modal` para mostrar la confirmación en el diálogo que originó la solicitud. El botón Salir permanece visible a 360 px y su diálogo valida la contraseña del tutor.

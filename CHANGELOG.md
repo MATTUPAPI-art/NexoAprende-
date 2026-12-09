@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## V6.5 · Consolidación
+
+- Un solo diálogo del panel estudiantil queda abierto a la vez. Al cerrarlo, el foco vuelve a su control de apertura.
+- La paginación conserva abierto el historial. Los guardados y los errores abren únicamente el diálogo que corresponde.
+
 ## Panel estudiantil · Foxy y tema global
 
 - Foxy acepta texto por Enter o con el botón de envío en modo supervisado. Responde con ayudas preparadas para la etapa y conserva en sesión los últimos tres intercambios válidos del perfil.

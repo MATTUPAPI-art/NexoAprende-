@@ -1,5 +1,20 @@
 # Demo universitaria y comprobación integral
 
+## V6.5 · Modales y Foxy supervisado
+
+Después de compilar Vite, ejecuta el recorrido con perfiles y resultados ficticios en Chrome.
+
+```powershell
+$env:LUMINA_QA_SUPERVISED_FOXY = '1'
+foreach ($qaWidth in '360','768','1440') {
+    $env:LUMINA_QA_WIDTH = $qaWidth
+    node tests/Browser/student-demo.mjs
+    if ($LASTEXITCODE -ne 0) { throw "Falló Chrome a $qaWidth px" }
+}
+```
+
+El recorrido verifica paginación del historial, un solo diálogo activo, regreso del foco, tema oscuro, movimiento reducido, ayudas de Foxy en las tres etapas, arrastre diagonal y retirada del vestuario.
+
 ## Entrega V6.4.1 · Panel estudiantil y Foxy
 
 Ejecuta este recorrido desde PowerShell. Usa Chrome al 100 % con una base SQLite temporal y perfiles ficticios de 7, 9 y 16 años. Para las respuestas generadas, comprueba primero que Ollama esté activo y que `ollama list` incluya `llama3.2:3b`.

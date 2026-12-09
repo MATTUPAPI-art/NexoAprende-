@@ -62,24 +62,9 @@ export async function checkDelivery({ cdp, evaluate, until, loginTutor, startPro
     await until(ready, 'El panel familiar no terminó de cargar.');
     await click('[data-foxy-widget] summary');
 
-    async function drag(dx, dy) {
-        const point = await evaluate(`(() => {
-            const handle = document.querySelector('[data-fw-resize]').getBoundingClientRect();
-            const x = handle.x + handle.width / 2;
-            const y = handle.y + handle.height / 2;
-            return { x, y, hit: !!document.elementFromPoint(x, y)?.closest('[data-fw-resize]') };
-        })()`);
-        if (!point.hit) throw new Error('Chrome no puede alcanzar el tirador de Foxy: ' + JSON.stringify(point));
-        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1 });
-        const end = { x: point.x + dx, y: point.y + dy };
-        await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...end, button: 'left', buttons: 1 });
-        await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
-        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...end, button: 'left', clickCount: 1 });
-    }
-
-    if (width === 360) await drag(-42, 20);
+    if (width === 360) await dragFoxy(cdp, evaluate, -42, 20);
     const before = await evaluate(panel + '.toJSON()');
-    await drag(38, -48);
+    await dragFoxy(cdp, evaluate, 38, -48);
     const after = await evaluate(panel + '.toJSON()');
     console.log('Foxy ' + width + ' px antes -> después: ' + [before.width, before.height, after.width, after.height].join(', '));
     if (after.width < before.width + 10 || after.height < before.height + 10 || after.right > width || after.top < 0
@@ -223,10 +208,51 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
         await until(() => evaluate('typeof qaFinishFoxy === "function"'), 'Laravel no respondió al chat.');
         await evaluate('qaFinishFoxy(); delete window.qaFinishFoxy');
     }
+    await cdp('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
     await setMotion('reduce');
     await loginTutor();
     await evaluate("luminaTheme.set('day')");
     await startProfile(1, 'preadolescente');
+    if (!await evaluate(`innerWidth === ${width} && visualViewport.scale === 1`)) throw new Error('Ancho de prueba o zoom incorrecto.');
+    const history = '[data-open-modal="sp-history-modal"]';
+    const edit = '[data-open-modal="sp-profile-modal"]';
+    const onlyModal = id => evaluate(`[...document.querySelectorAll('dialog[open]')].map(dialog => dialog.id).join() === ${JSON.stringify(id)}`);
+    const focused = selector => evaluate(`document.activeElement === ${select(selector)}`);
+    await click(history);
+    await click(history);
+    await until(() => onlyModal('sp-history-modal'), 'Dos activaciones del historial abrieron más de un diálogo.');
+    await click('#sp-history-modal a[rel=next]');
+    await until(() => evaluate('location.search.includes("page=2") && document.readyState === "complete" && document.querySelectorAll("#sp-history-modal li").length === 2'), 'El historial no cambió a la segunda página.');
+    await until(() => onlyModal('sp-history-modal'), 'La paginación dejó el historial cerrado u abrió otro diálogo.');
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await until(() => focused(history), 'Escape no devolvió el foco al historial.');
+    if (!await onlyModal('') || await evaluate('!!location.hash')) throw new Error('El historial quedó activo al cerrar.');
+
+    await click(history);
+    await click(edit);
+    await until(() => onlyModal('sp-profile-modal'), 'Historial y perfil se superponen.');
+    await click(rewards);
+    await until(() => onlyModal('sp-rewards-modal'), 'Perfil y personalización se superponen.');
+    await click(closeRewards);
+    await until(() => focused(rewards), 'La tienda no devolvió el foco a Personalizar.');
+    await click(edit);
+    await evaluate(`(() => {
+        const input = document.querySelector('#modal-display-name');
+        input.value = 'Apodo ficticio V6.5';
+        input.form.requestSubmit();
+    })()`);
+    await until(() => onlyModal('sp-profile-modal'), 'Guardar preferencias abrió más de un diálogo.');
+    await until(() => evaluate('document.querySelector("#sp-profile-modal[open] [role=status]")?.textContent.includes("Preferencias guardadas") && document.querySelectorAll("dialog[open]").length === 1'), 'No apareció una sola confirmación de guardado.');
+    await click('[data-close-modal="sp-profile-modal"]');
+    await until(() => focused(edit), 'La edición no devolvió el foco a su botón.');
+
+    await setMotion('no-preference');
+    await until(() => evaluate(`['.sp-hero-avatar-ring', '.sp-xp-fill', '.foxy-trigger'].every(selector =>
+        getComputedStyle(document.querySelector(selector)).animationName !== 'none')`), 'Se perdieron las animaciones de V6.5.');
+    await setMotion('reduce');
+    await until(() => evaluate(`['.sp-hero-avatar-ring', '.sp-xp-fill', '.foxy-trigger'].every(selector =>
+        getComputedStyle(document.querySelector(selector)).animationName === 'none')`), 'Se animó el panel con movimiento reducido.');
     await outfit(closed, 'foxy-book.png');
     const base = await evaluate(`(() => {
         const picture = ${closed};
@@ -253,6 +279,7 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
     await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await until(() => evaluate(`${form}.hasAttribute('aria-busy') && !!document.querySelector('[data-msg-status="thinking"]')
+        && getComputedStyle(document.querySelector('.fw-bubble--typing span')).animationName === 'none'
         && ${field}.value === '¿Puedo descansar?' && typeof qaFinishFoxy === 'function'`),
         'Enter no envió el texto o el campo se borró durante la solicitud.');
     await finishResponse();
@@ -275,10 +302,20 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
 
     await clickAt('#sp-theme-toggle');
     const allDark = `document.documentElement.dataset.colorMode === 'dark' && getComputedStyle(document.body).colorScheme === 'dark'
-        && ['#sp-profile-modal','#sp-rewards-modal','#sp-history-modal','.foxy-panel'].every(selector =>
+        && ['#sp-profile-modal','#sp-rewards-modal','#sp-history-modal','#sp-exit-dialog','.foxy-panel'].every(selector =>
             getComputedStyle(document.querySelector(selector)).backgroundColor === 'rgb(29, 51, 48)')
         && getComputedStyle(document.querySelector('.sp-main')).backgroundColor === 'rgb(32, 56, 48)'`;
     await until(() => evaluate(allDark), 'El tema oscuro no alcanzó el panel, la tienda, el historial y Foxy.');
+    if (!await evaluate(`document.querySelectorAll('#sp-theme-toggle, select[name=theme]').length === 1
+        && !!document.querySelector('.sp-topbar #sp-theme-toggle')`)) throw new Error('El tema tiene un control fuera de la barra superior.');
+    for (const trigger of [history, edit, '[data-exit-modal]']) {
+        await click(trigger);
+        await until(() => evaluate(`document.querySelectorAll('dialog[open]').length === 1
+            && getComputedStyle(document.querySelector('dialog[open]')).backgroundColor === 'rgb(29, 51, 48)'`),
+            'El diálogo abierto no respetó el modo oscuro.');
+        await click('dialog[open] [data-close-modal]');
+        await until(() => focused(trigger), 'El foco no volvió al cerrar el diálogo oscuro.');
+    }
     await click(rewards);
     if (await evaluate('!!document.querySelector("#sp-rewards-modal select[name=theme]")')) {
         throw new Error('El selector de tema sigue en la tienda.');
@@ -301,6 +338,15 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     if (expanded.height <= compact.height || expanded.top >= compact.top || expanded.left !== compact.left || expanded.right > width) {
         throw new Error('La expansión no creció hacia arriba dentro del ancho disponible.');
     }
+    await clickAt('[data-fw-expand]');
+    if (width === 360) await dragFoxy(cdp, evaluate, -42, 20);
+    const before = await evaluate(panel + '.getBoundingClientRect().toJSON()');
+    await dragFoxy(cdp, evaluate, 38, -48);
+    const after = await evaluate(panel + '.getBoundingClientRect().toJSON()');
+    if (after.width < before.width + 10 || after.height < before.height + 10 || after.right > width || after.top < 0
+        || Math.abs(after.bottom - before.bottom) > 2 || Math.abs(after.left - before.left) > 2) {
+        throw new Error('El tirador no amplió el chat en diagonal desde su anclaje.');
+    }
     await clickAt('.foxy-close-btn');
     await reloadPage();
     await until(() => evaluate(allDark), 'El tema global no persistió tras recargar.');
@@ -309,6 +355,14 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     await startProfile(3, 'adolescente');
     await outfit(closed, 'foxy-book.png');
     if (await evaluate(`${chat}.textContent.includes('retomar tu partida guardada')`)) throw new Error('El historial cruzó perfiles.');
+    await clickAt('.foxy-widget > summary');
+    await evaluate(`${field}.value = '¿Puedo descansar?'; ${form}.requestSubmit()`);
+    await until(() => evaluate(`${chat}.textContent.includes('retoma el objetivo cuando te sea útil')`), 'El perfil adolescente recibió otra ayuda.');
+    await leaveProfile();
+    await startProfile(2, 'infantil');
+    await clickAt('.foxy-widget > summary');
+    await evaluate(`${field}.value = '¿Puedo descansar?'; ${form}.requestSubmit()`);
+    await until(() => evaluate(`${chat}.textContent.includes('Suelta la pantalla, descansa y vuelve cuando estés listo')`), 'El perfil infantil recibió otra ayuda.');
     await leaveProfile();
     await startProfile(1, 'preadolescente');
     await outfit(closed, 'astronaut.png');
@@ -320,5 +374,20 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     await outfit(closed, 'foxy-book.png');
     await clickAt('.foxy-widget > summary');
     await outfit(open, 'foxy-book.png');
-    console.log(`Chrome ${width}px /modo-supervisado: teclado y botón, envío real, historial, tema global, expansión, vestuario aislado y retirada persistente.`);
+    console.log(`Chrome ${width}px /modo-supervisado: diálogos y foco, paginación, tema global, movimiento reducido, chat supervisado, arrastre diagonal y vestuario por perfil.`);
+}
+
+async function dragFoxy(cdp, evaluate, dx, dy) {
+    const point = await evaluate(`(() => {
+        const handle = document.querySelector('[data-fw-resize]').getBoundingClientRect();
+        const x = handle.x + handle.width / 2;
+        const y = handle.y + handle.height / 2;
+        return { x, y, hit: !!document.elementFromPoint(x, y)?.closest('[data-fw-resize]') };
+    })()`);
+    if (!point.hit) throw new Error('Chrome no puede alcanzar el tirador de Foxy: ' + JSON.stringify(point));
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: point.x, y: point.y, button: 'left', buttons: 1, clickCount: 1 });
+    const end = { x: point.x + dx, y: point.y + dy };
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...end, button: 'left', buttons: 1 });
+    await evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...end, button: 'left', clickCount: 1 });
 }

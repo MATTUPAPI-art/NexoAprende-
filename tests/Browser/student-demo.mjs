@@ -65,7 +65,11 @@ ${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attenti
 App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 35);` : ''}
 ${delivery ? `App\\Services\\LearningRewards::earn($profile->id, 'qa:demo-entrega', 35);` : ''}
 ${supervisedFoxy ? `App\\Services\\LearningRewards::earn($profile->id, 'qa:foxy-supervisado', 35);
-App\\Services\\LearningRewards::customize($profile, 'night', 'bosque');` : ''}
+App\\Services\\LearningRewards::customize($profile, 'night', 'bosque');
+for ($attempt = 0; $attempt < 14; $attempt++) {
+    $profile->activityResults()->create(['activity_code' => 'attention-dogs', 'correct_answers' => 4, 'errors' => 1,
+        'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
+}` : ''}
 ${foxyOnly ? `$adult = $tutor->childProfiles()->create(['name' => 'Perfil adulto ficticio', 'age' => 18]);
 $adult->forceFill(['autonomous_at' => now()])->save();
 App\\Services\\LearningRewards::earn($profile->id, 'qa:vestuario', 15);
