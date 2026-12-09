@@ -176,6 +176,18 @@
         </div>
     @endif
 
+    @if ($tracking['timeline']->isNotEmpty())
+            <details>
+                <summary>Sesiones por fecha, actividad y nivel</summary>
+                <ul>
+                    @foreach ($tracking['timeline'] as $day)
+                        <li>{{ $day->day }} · {{ $tracking['catalog'][$day->activity_code]['area'] ?? $day->activity_code }} · Nivel {{ $day->level }}
+                            · {{ $day->sessions }} sesiones · {{ $day->correct }} aciertos · {{ $day->errors }} errores · {{ round($day->seconds) }} s de media</li>
+                    @endforeach
+                </ul>
+            </details>
+    @endif
+
     @if ($tracking['byLevel']->isNotEmpty())
         <h3 class="et-section-title">Práctica y errores por nivel</h3>
         <div class="et-levels">
@@ -186,7 +198,7 @@
                         @foreach ($levels as $level)
                             <li class="et-level-item">
                                 <span>Nivel {{ $level->level }} · {{ $level->completions }} de {{ $level->sessions }} completas · {{ $level->errors }}/{{ $level->attempts }} err.</span>
-                                <span class="et-level-badge">{{ round($row->seconds ?? $level->seconds) }} s</span>
+                                <span class="et-level-badge">{{ round($level->seconds) }} s</span>
                             </li>
                         @endforeach
                     </ul>

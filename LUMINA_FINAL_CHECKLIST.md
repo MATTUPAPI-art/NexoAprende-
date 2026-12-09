@@ -1,5 +1,12 @@
 # Lúmina V5 · Matriz funcional y evidencias
 
+| V5.9 | Estado |
+| --- | --- |
+| Universo recreativo | Tres categorías, física en Canvas y modalidad accesible por turnos. Récord local separado de los premios educativos. Queda por comprobar el lanzamiento animado en pantallas táctiles físicas. |
+| Profesionales | Presentación vinculada, foto privada con permiso explícito y acceso al chat autorizado. Retirada parcial y desvinculación. |
+| Cuestionarios | Respuestas de versiones asignadas con permiso vigente, accesibles desde editor y listado. Estados de borrador, sin entregas y restringido. |
+| Seguimiento | Serie por fecha, actividad y nivel para tutor y profesional. Se conservan las comparaciones equivalentes. Hay datos para los contadores de notificaciones e hilos sin leer. |
+
 | V5.7 · Diferencias | Estado |
 | --- | --- |
 | Ilustraciones por etapa | Bosque, Laboratorio y Ciudad integrados en el primer desafío del nivel 1, con 2, 3 y 4 cambios. Se conservan los tableros de niveles posteriores. |

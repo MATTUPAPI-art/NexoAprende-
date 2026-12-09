@@ -63,9 +63,12 @@ class SupervisedStudentController extends Controller
             $profile?->routine_weekly_target && $weekly >= $profile->routine_weekly_target);
 
         $rewards = $profile ? LearningRewards::summary($profile->id) : null;
+        $linkedProfessionals = $supervised && $profile ? $profile->professionals()->whereHas('user', fn ($user) => $user
+            ->whereNull('suspended_at')->whereNotNull('email_verified_at')->where('role', 'professional'))
+            ->with('user:id,name')->get() : collect();
 
         return view('child-profiles.supervised', compact('profile', 'supervised', 'activitiesAvailable', 'questionnairesAvailable',
-            'preferencesAvailable', 'catalog', 'history', 'completed', 'weekly', 'pendingActivities', 'pendingQuestionnaires', 'achievements', 'rewards'));
+            'preferencesAvailable', 'catalog', 'history', 'completed', 'weekly', 'pendingActivities', 'pendingQuestionnaires', 'achievements', 'rewards', 'linkedProfessionals'));
     }
 
     public function own(Request $request, int $childProfile): View

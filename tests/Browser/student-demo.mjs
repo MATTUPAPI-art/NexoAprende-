@@ -132,7 +132,15 @@ try {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile: width < 900 });
     await setMotion('reduce');
     await cdp('Page.navigate', { url: `${url}/` });
-    await until(() => evaluate('document.querySelector("[data-orbit-toggle]")?.disabled && !!document.querySelector("#lumina-color-mode")'), 'La exploración pública no respetó el movimiento reducido.');
+    await until(() => evaluate('document.querySelector("[data-pg-static]:checked")?.disabled && document.querySelector("#lumina-playground").hidden && !document.querySelector("[data-pg-alternative]").hidden'), 'La exploración pública no respetó el movimiento reducido.');
+    await evaluate(`document.querySelector('#pg-category').value = 'animals';
+        document.querySelector('#pg-category').dispatchEvent(new Event('change'));
+        document.querySelector('[data-pg-launch]').click(); document.querySelector('[data-pg-launch]').click();
+        document.querySelector('[data-pg-catch]').click();`);
+    await until(() => evaluate('document.querySelector("[data-pg-score]").value === "7" && localStorage.getItem("lumina.playground.record") === "7"'), 'El universo no registró los puntos recreativos y el récord.');
+    await evaluate(`document.querySelector('[data-pg-reset]').click();
+        for (let turn = 0; turn < 8; turn++) document.querySelector('[data-pg-launch]').click();`);
+    await until(() => evaluate('document.querySelector("[data-pg-rules]").open && document.querySelector("[data-pg-launch]").disabled'), 'La ronda no terminó tras seis rebotes de Flojera.');
     if (width <= 900) {
         await until(() => evaluate('document.querySelector("#nav-hamburger").getBoundingClientRect().right <= screen.width'), 'El menú móvil quedó recortado.');
         await evaluate('document.querySelector("#nav-hamburger").click()');

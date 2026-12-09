@@ -73,7 +73,28 @@ class QuestionnaireResponseController extends Controller
     {
         abort_unless($request->user()->isProfessional(), 403);
         $record = $this->accessible($request, $assignment);
-        return $this->render($record, $record->response()->firstOrFail());
+        $submission = $record->response;
+        if (!$submission) {
+            return response()->view('questionnaires.responses', ['questionnaire' => $record->questionnaire,
+                'assignments' => collect(), 'state' => 'empty'])->header('Cache-Control', 'private, no-store');
+        }
+        return $this->render($record, $submission);
+    }
+
+    public function results(Request $request, int $questionnaire): Response
+    {
+        abort_unless($request->user()->isProfessional() && QuestionnaireAssignment::responsesAvailable(), 404);
+        $questionnaire = $request->user()->professionalProfile()->firstOrFail()->questionnaires()->findOrFail($questionnaire);
+        $assignments = $questionnaire->assignments()->whereHas('version')->whereHas('response');
+        $allowed = $request->user()->professionalProfile->childProfiles();
+        ProfessionalConsent::restrict($allowed, 'allow_questionnaires');
+        $visible = (clone $assignments)->whereIn('child_profile_id', $allowed->select('child_profiles.id')->getQuery());
+        $state = !$questionnaire->versions()->exists() ? 'draft'
+            : ($visible->exists() ? 'available' : ($assignments->exists() ? 'restricted' : 'empty'));
+        $page = $visible->with(['childProfile:id,name', 'version', 'response'])->latest('id')->simplePaginate(20);
+
+        return response()->view('questionnaires.responses', ['questionnaire' => $questionnaire, 'assignments' => $page, 'state' => $state])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function image(Request $request, int $assignment, string $asset): StreamedResponse

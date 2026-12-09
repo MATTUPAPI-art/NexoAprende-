@@ -39,8 +39,11 @@ class LuminaV54Test extends TestCase
         $this->assertStringNotContainsString($message, DB::table('educational_messages')->value('body'));
         $this->get(route('notifications.index'))->assertDontSee('Nuevo mensaje educativo');
         $this->actingAs($tutor)->get(route('notifications.index'))->assertSee('Nuevo mensaje educativo · Sin leer')->assertDontSee($message);
+        $this->get(route('child-profiles.professionals.presentation', [$profile, $professional]))->assertSee($thread)->assertDontSee('Habilitar conversación');
+        $this->assertSame(1, app(\App\Services\EducationalInbox::class)->unreadCounts($tutor)['message_threads']);
         $this->actingAs($tutor)->get($thread)->assertOk()->assertSee($message)->assertDontSee($message, false);
         $this->get(route('notifications.index'))->assertSee('Nuevo mensaje educativo · Leída');
+        $this->assertSame(0, app(\App\Services\EducationalInbox::class)->unreadCounts($tutor)['message_threads']);
         $notice = DB::table('educational_notifications')->where('user_id', $tutor->id)->where('event_key', 'like', 'message:%')->value('id');
         $this->actingAs(User::factory()->create())->get($thread)->assertNotFound();
         $this->actingAs($tutor)->withSession(['student.supervision' => ['tutor' => $tutor->id, 'profile' => $profile->id]])

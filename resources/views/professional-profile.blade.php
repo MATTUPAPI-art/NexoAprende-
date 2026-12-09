@@ -14,7 +14,7 @@
         @else
             <p>Se usa la presentación predeterminada.</p>
         @endif
-        <p>La fotografía es privada. Usa PNG, JPG o WebP de hasta 5 MB.</p>
+        <p>La fotografía es necesaria para completar el perfil y aparecer como disponible. Usa PNG, JPG o WebP de hasta 5 MB.</p>
         <form method="POST" enctype="multipart/form-data" action="{{ route('professional.profile.photo.store') }}">
             @csrf
             <label for="profile-photo">Seleccionar fotografía</label>
@@ -24,6 +24,12 @@
             <button class="button button-secondary">{{ $hasPhoto ? 'Reemplazar fotografía' : 'Guardar fotografía' }}</button>
         </form>
         @if ($hasPhoto)
+            <form method="POST" action="{{ route('professional.profile.photo.sharing') }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="share_photo" value="{{ \App\Http\Controllers\ProfessionalPhotoController::shared($professional) ? '0' : '1' }}">
+                <button class="button button-secondary">{{ \App\Http\Controllers\ProfessionalPhotoController::shared($professional) ? 'Dejar de mostrar a perfiles vinculados' : 'Autorizar fotografía para perfiles vinculados' }}</button>
+            </form>
             <form method="POST" action="{{ route('professional.profile.photo.destroy') }}">
                 @csrf
                 @method('DELETE')

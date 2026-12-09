@@ -46,9 +46,7 @@
         [data-color-mode=dark] .topbar { background:#172522ed; border-color:var(--border); }
         [data-color-mode=dark] :is(.section--white,.role-card,.act-card,.trust-card,.btn-nav-out,.btn-nav-logout,.btn-outline,footer) { background:var(--white); }
         [data-color-mode=dark] :is(.role-link,.s-eyebrow,.nav-user,.nav-link:hover,.btn-outline:hover,.btn-nav-out:hover,.btn-nav-logout:hover,.footer-links a:hover) { color:#a1dec9; }
-        .explore-motion { margin-top: 2rem; max-width: 560px; }
-        .explore-motion canvas { display:block; width:100%; height:auto; border:1px solid var(--border); border-radius:var(--r-md); background:var(--cream); margin-bottom:.75rem; }
-        .explore-motion canvas:focus-visible, #explorar button:focus-visible { outline:3px solid var(--amber); outline-offset:3px; }
+        #explorar button:focus-visible { outline:3px solid var(--amber); outline-offset:3px; }
         #explorar button { padding:.45rem .8rem; border:1px solid var(--border); border-radius:var(--r-sm); color:var(--ink); background:var(--cream); cursor:pointer; }
         #explorar button:disabled { cursor:default; opacity:.6; }
         #explorar { scroll-margin-top: 82px; }
@@ -996,12 +994,32 @@ $pgAssets = [
 $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $d['variant'])) ? asset($p) : null, $pgAssets);
 @endphp
 <!-- ══════════ PLAYGROUND ══════════ -->
-<section class="pg-section" aria-label="Patio de juego interactivo">
+<section class="pg-section" data-playground aria-label="Patio de juego interactivo">
     <div class="pg-header container reveal">
         <p class="s-eyebrow" style="color:var(--amber)">Animales · Pelotas · Planetas</p>
         <h2 class="s-title" style="color:#fff">Explora, arrastra y lanza</h2>
         <p class="s-desc" style="color:rgba(255,255,255,.7)">Tres mundos con física real: los animales rebotan, las pelotas ruedan y los planetas se mueven lentos y pesados.</p>
     </div>
+    <div class="container" style="color:#fff">
+        <label for="pg-category">Mundo</label>
+        <select id="pg-category">
+            <option value="planets">Planetas</option><option value="animals">Animales</option><option value="balls">Pelotas deportivas</option>
+        </select>
+        <button type="button" class="button-outline" data-pg-pause aria-pressed="false">Pausar</button>
+        <button type="button" class="button-outline" data-pg-reset>Nueva ronda</button>
+        <label><input type="checkbox" data-pg-static> Jugar sin animación</label>
+        <p>Puntos recreativos <output data-pg-score>0</output> · Récord <output data-pg-record>0</output></p>
+        <p role="status" data-pg-status></p>
+        <div data-pg-alternative hidden>
+            <button type="button" data-pg-launch>Lanzar</button>
+            <button type="button" data-pg-catch disabled>Atrapar a Flojera</button>
+        </div>
+        <details data-pg-rules>
+            <summary>Reglas de la ronda</summary>
+            <p>El primer rebote de cada lanzamiento vale 1 punto. Al llegar a seis rebotes suma 2 más. Atrapar a Flojera vale 5. Si Flojera rebota seis veces, la ronda termina.</p>
+        </details>
+    </div>
+    <script type="application/json" data-pg-assets>{!! json_encode(array_map(fn($d,$s) => array_merge($d,['src'=>$s]), $pgAssets, $pgSrcs), JSON_HEX_TAG | JSON_THROW_ON_ERROR) !!}</script>
     <canvas id="lumina-playground" class="pg-canvas" role="img" aria-label="Personajes Lúmina animados interactivamente"></canvas>
     <p class="pg-hint" aria-hidden="true">Arrastra · Lanza · Colisiones reales</p>
 </section>
@@ -1021,6 +1039,7 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
         touch-action: none;
     }
     .pg-canvas:active { cursor: grabbing; }
+    .pg-canvas[hidden] { display: none; }
     .pg-hint {
         text-align: center;
         font-size: .78rem;
@@ -1034,159 +1053,7 @@ $pgSrcs = array_map(fn($d) => ($p = \App\Services\LuminaAssets::path($d['id'], $
     @media (max-width: 600px) { .pg-canvas { height: 300px; } }
     @media (prefers-reduced-motion: reduce) { .pg-canvas { display: none; } .pg-hint { padding-top: 1rem; color: rgba(255,255,255,.5); } }
 </style>
-<script>
-(function () {
-    'use strict';
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const canvas = document.getElementById('lumina-playground');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        ctx.scale(dpr, dpr);
-    }
-    resize();
-    window.addEventListener('resize', () => { resize(); initBodies(); });
-
-    // Per-body physics: animals bounce light, balls medium, planets heavy
-    const BODY_DATA = {!! \Illuminate\Support\Js::from(array_map(fn($d,$s) => array_merge($d,['src'=>$s]), $pgAssets, $pgSrcs)) !!};
-
-    const imgs = BODY_DATA.map(d => { const i = new Image(); if (d.src) i.src = d.src; return i; });
-
-    let bodies = [];
-
-    function initBodies() {
-        const W = canvas.getBoundingClientRect().width;
-        const H = canvas.getBoundingClientRect().height;
-        bodies = BODY_DATA.map((d, i) => ({
-            x: d.r + Math.random() * (W - d.r * 2),
-            y: d.r + Math.random() * (H * 0.4),
-            vx: (Math.random() - .5) * 4,
-            vy: Math.random() * 2,
-            r: d.r, gravity: d.g, bounce: d.b, friction: d.f,
-            img: imgs[i], color: d.color, dragging: false,
-        }));
-    }
-    initBodies();
-
-    let dragged = null, lastMX = 0, lastMY = 0, dragVX = 0, dragVY = 0;
-
-    function pt(e) {
-        const rect = canvas.getBoundingClientRect();
-        const src  = e.touches ? e.touches[0] : e;
-        return {
-            x: src.clientX - rect.left,
-            y: src.clientY - rect.top,
-        };
-    }
-
-    function onDown(e) {
-        const p = pt(e);
-        for (const b of bodies) {
-            const dx = b.x - p.x, dy = b.y - p.y;
-            if (Math.sqrt(dx*dx + dy*dy) < b.r + 6) {
-                dragged = b; b.dragging = true;
-                b.vx = 0; b.vy = 0;
-                lastMX = p.x; lastMY = p.y;
-                break;
-            }
-        }
-    }
-    function onMove(e) {
-        if (!dragged) return;
-        const p = pt(e);
-        dragVX = (p.x - lastMX) * 0.55;
-        dragVY = (p.y - lastMY) * 0.55;
-        dragged.x = p.x; dragged.y = p.y;
-        lastMX = p.x; lastMY = p.y;
-    }
-    function onUp() {
-        if (!dragged) return;
-        dragged.vx = dragVX * 2.2;
-        dragged.vy = dragVY * 2.2;
-        dragged.dragging = false;
-        dragged = null;
-    }
-
-    canvas.addEventListener('mousedown',  onDown,  { passive: true });
-    canvas.addEventListener('mousemove',  onMove,  { passive: true });
-    canvas.addEventListener('mouseup',    onUp,    { passive: true });
-    canvas.addEventListener('mouseleave', onUp,    { passive: true });
-    canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
-    canvas.addEventListener('touchmove',  e => { e.preventDefault(); onMove(e); }, { passive: false });
-    canvas.addEventListener('touchend',   onUp,    { passive: true });
-
-    function collide(a, b) {
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const dist = Math.sqrt(dx*dx + dy*dy) || 0.001;
-        const minD = a.r + b.r;
-        if (dist >= minD) return;
-        const nx = dx/dist, ny = dy/dist;
-        const overlap = (minD - dist) * 0.5;
-        if (!a.dragging) { a.x -= nx * overlap; a.y -= ny * overlap; }
-        if (!b.dragging) { b.x += nx * overlap; b.y += ny * overlap; }
-        const dvx = b.vx - a.vx, dvy = b.vy - a.vy;
-        const dot = dvx*nx + dvy*ny;
-        if (dot >= 0) return;
-        const impulse = dot * 0.85;
-        if (!a.dragging) { a.vx += impulse * nx; a.vy += impulse * ny; }
-        if (!b.dragging) { b.vx -= impulse * nx; b.vy -= impulse * ny; }
-    }
-
-    function step() {
-        const W = canvas.getBoundingClientRect().width;
-        const H = canvas.getBoundingClientRect().height;
-        for (const b of bodies) {
-            if (b.dragging) continue;
-            b.vy += b.gravity;
-            b.vx *= b.friction; b.vy *= b.friction;
-            b.x += b.vx; b.y += b.vy;
-            if (b.x - b.r < 0)   { b.x = b.r;   b.vx *= -b.bounce; }
-            if (b.x + b.r > W)   { b.x = W-b.r; b.vx *= -b.bounce; }
-            if (b.y - b.r < 0)   { b.y = b.r;   b.vy *= -b.bounce; }
-            if (b.y + b.r > H)   { b.y = H-b.r; b.vy *= -b.bounce; }
-        }
-        for (let i = 0; i < bodies.length; i++)
-            for (let j = i+1; j < bodies.length; j++)
-                collide(bodies[i], bodies[j]);
-    }
-
-    function render() {
-        const W = canvas.getBoundingClientRect().width;
-        const H = canvas.getBoundingClientRect().height;
-        ctx.clearRect(0, 0, W, H);
-        for (const b of bodies) {
-            ctx.save();
-            if (b.dragging) {
-                ctx.shadowColor = '#D99A45';
-                ctx.shadowBlur = 18;
-            }
-            ctx.beginPath();
-            ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
-            ctx.clip();
-            if (b.img.complete && b.img.naturalWidth) {
-                ctx.drawImage(b.img, b.x - b.r, b.y - b.r, b.r*2, b.r*2);
-            } else {
-                ctx.fillStyle = b.color;
-                ctx.fill();
-            }
-            ctx.restore();
-        }
-    }
-
-    function loop() {
-        step();
-        render();
-        requestAnimationFrame(loop);
-    }
-    loop();
-})();
-</script>
+@vite('resources/js/lumina-playground.js')
 
 <!-- ══════════ CONFIANZA ══════════ -->
 <section class="section section--white">

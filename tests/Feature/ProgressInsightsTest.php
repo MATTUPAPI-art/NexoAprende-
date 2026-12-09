@@ -21,7 +21,12 @@ class ProgressInsightsTest extends TestCase
             $result->forceFill(['created_at' => $date])->save();
         }
         $this->actingAs($profile->user)->get(route('child-profiles.progress', [$profile, 'activity' => 'reading-story', 'from' => '2026-12-06', 'to' => '2026-12-06']))
-            ->assertOk()->assertViewHas('results', fn ($items) => $items->count() === 1 && $items[0]->child_profile_id === $profile->id);
+            ->assertOk()->assertViewHas('results', fn ($items) => $items->count() === 1 && $items[0]->child_profile_id === $profile->id)
+            ->assertViewHas('tracking', function ($tracking) {
+                $row = $tracking['timeline']->sole();
+                return $row->day === '2026-12-06' && $row->activity_code === 'reading-story'
+                    && (int) $row->level === 1 && (int) $row->correct === 3 && (int) $row->errors === 1;
+            });
     }
 
     use RefreshDatabase;

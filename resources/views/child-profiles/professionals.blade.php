@@ -77,6 +77,9 @@
                 <section class="card">
                     <h2>{{ $professional->user->name }}</h2>
                     <p>{{ $professional->specialty }} · {{ $professional->verificationLabel() }}</p>
+                    @if ($active)
+                        <p><a href="{{ route('child-profiles.professionals.presentation', [$childProfile, $professional]) }}">Presentación profesional</a></p>
+                    @endif
                     @if ($active || $invitation)
                         <p class="verified-label">{{ $active ? 'Acceso activo' : 'Pendiente de aceptación' }}</p>
                         @if ($active && $professional->pivot->created_at)
@@ -89,7 +92,9 @@
                                 @endforeach
                             </ul>
                         @endif
-                        @if ($active && $professional->verified && $professional->pivot->allow_progress && !$childProfile->autonomous_at && \App\Http\Controllers\EducationalMessagingController::available())
+                        @if ($threads->has($professional->id))
+                            <p><a href="{{ route('educational-messages.show', $threads[$professional->id]) }}">Abrir conversación</a></p>
+                        @elseif ($active && $professional->verified && $professional->pivot->allow_progress && !$childProfile->autonomous_at && \App\Http\Controllers\EducationalMessagingController::available())
                             <form method="POST" action="{{ route('educational-messages.enable', [$childProfile, $professional]) }}">
                                 @csrf
                                 <label><input name="permission" type="checkbox" value="1" required> Autorizo mensajes educativos privados con este profesional para este perfil.</label>

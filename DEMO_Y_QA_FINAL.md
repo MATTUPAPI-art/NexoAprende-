@@ -1,5 +1,11 @@
 # Demo universitaria y comprobación integral
 
+## Recorrido V5.9 con datos ficticios
+
+1. En Inicio, abre **Explora, arrastra y lanza**. Recorre las tres categorías, pausa una ronda y prueba **Jugar sin animación**. Lanza dos veces y atrapa a Flojera para comprobar los 7 puntos y el récord. Reinicia y deja que Flojera llegue a seis rebotes para abrir las reglas. Comprueba que el panel estudiantil conserva sus puntos educativos.
+2. Como profesional, sube una foto ficticia y actívala para perfiles vinculados. Como tutor, abre **Profesionales → Presentación profesional**. Comprueba que el chat vigente se abre directamente. En modo supervisado, confirma que la presentación sigue disponible en el perfil vinculado y que las acciones del tutor están ocultas.
+3. Completa un cuestionario de una asignación ficticia. Abre **Ver respuestas** como profesional y confirma el título de la versión respondida. Repite con un borrador y con una asignación cuyo permiso fue revocado. En Seguimiento revisa los datos por fecha, actividad y nivel.
+
 ## Recorrido V5.7 · Diferencias
 
 En la demo ficticia abre Diferencias nivel 1 desde cada etapa. La primera ronda presenta Bosque, Laboratorio o Ciudad. Pulsa un cambio en cualquiera de las dos imágenes, prueba una banda y recarga para confirmar que las marcas se conservan. Con Tab e Intro abre **Comparar por texto**, inspecciona un objeto y marca el cambio. La ronda siguiente usa el tablero compuesto anterior. Completa el nivel y confirma que se desbloquea el segundo y que repetir el primero no duplica el premio.

@@ -20,7 +20,51 @@ class ProfessionalPhotoController extends Controller
 
     public function show(Request $request): StreamedResponse
     {
-        $path = self::path($this->profile($request));
+        return $this->stream($this->profile($request));
+    }
+
+    public static function hasPhoto(ProfessionalProfile $profile): bool
+    {
+        return Storage::disk('local')->exists(self::path($profile));
+    }
+
+    private static function sharingPath(ProfessionalProfile $profile): string
+    {
+        return 'professional-photos/'.$profile->id.'.linked-only';
+    }
+
+    public static function shared(ProfessionalProfile $profile): bool
+    {
+        return self::hasPhoto($profile) && Storage::disk('local')->exists(self::sharingPath($profile));
+    }
+
+    public function sharing(Request $request): RedirectResponse
+    {
+        $profile = $this->profile($request);
+        $enabled = $request->validate(['share_photo' => ['required', 'boolean']])['share_photo'];
+        DB::transaction(function () use ($profile, $enabled): void {
+            $locked = ProfessionalProfile::query()->lockForUpdate()->findOrFail($profile->id);
+            abort_if($enabled && !self::hasPhoto($locked), 422);
+            $disk = Storage::disk('local');
+            $path = self::sharingPath($locked);
+            $saved = $enabled ? $disk->put($path, 'linked-only') : (!$disk->exists($path) || $disk->delete($path));
+            abort_unless($saved, 503);
+        });
+
+        return redirect()->route('professional.profile.edit')->with('success', 'Visibilidad de la fotografía actualizada.');
+    }
+
+    public function linked(Request $request, int $childProfile, int $professionalProfile): StreamedResponse
+    {
+        $professional = ProfessionalAccessController::linkedProfile($request, $childProfile, $professionalProfile);
+        abort_unless(self::shared($professional), 404);
+
+        return $this->stream($professional);
+    }
+
+    private function stream(ProfessionalProfile $profile): StreamedResponse
+    {
+        $path = self::path($profile);
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
 
@@ -53,6 +97,10 @@ class ProfessionalPhotoController extends Controller
             $locked = ProfessionalProfile::query()->where('user_id', $profile->user_id)->lockForUpdate()->findOrFail($profile->id);
             $disk = Storage::disk('local');
             $path = self::path($locked);
+            $sharing = self::sharingPath($locked);
+            if ($disk->exists($sharing) && !$disk->delete($sharing)) {
+                throw ValidationException::withMessages(['image' => 'No se pudo retirar el permiso de la fotografía.']);
+            }
             if ($disk->exists($path) && !$disk->delete($path)) {
                 throw ValidationException::withMessages(['image' => 'No se pudo retirar la fotografía.']);
             }

@@ -1105,6 +1105,11 @@
         </div>
 
         <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" :accessory="$rewards['equipped']['foxy'] ?? null" />
+        @if ($supervised)
+            @foreach ($linkedProfessionals as $linkedProfessional)
+                <p><a href="{{ route('child-profiles.professionals.presentation', [$profile, $linkedProfessional]) }}">{{ $linkedProfessional->user->name }} · Profesional vinculado</a></p>
+            @endforeach
+        @endif
         @if (isset($rewards['equipped']['badge']))<p>Insignia de exploración equipada</p>@endif
     </section>
 

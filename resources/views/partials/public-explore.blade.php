@@ -28,12 +28,5 @@
                 <p role="status"></p>
             </article>
         </div>
-        <div class="explore-motion" data-orbit>
-            <h3>Bolitas de Lúmina</h3>
-            <p id="orbit-help">Empuja las bolitas con un toque o con las flechas del teclado cuando el área tenga el foco. Puedes pausar el movimiento.</p>
-            <canvas width="560" height="220" tabindex="0" aria-label="Juguete decorativo de bolitas" aria-describedby="orbit-help">Bolitas de colores. La actividad de muestra está disponible arriba.</canvas>
-            <button class="button-outline" type="button" aria-pressed="false" data-orbit-toggle>Animar bolitas</button>
-            <span data-orbit-status role="status">En pausa</span>
-        </div>
     </div>
 </section>

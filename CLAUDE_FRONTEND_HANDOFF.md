@@ -1,5 +1,12 @@
 # Traspaso de frontend para Lúmina
 
+## Contratos de V5.9
+
+- El universo se monta en `[data-playground]` en `home.blade.php`. Conserva el Canvas, los controles `data-pg-*`, el área de estado accesible y la modalidad por turnos para movimiento reducido. El récord `lumina.playground.record` vive en el navegador y solo mide el juego recreativo.
+- `child-profiles.professionals.presentation` entrega `$professional`, `$childProfile`, `$supervised`, `$shared` y `$thread`. Conserva la ruta autorizada `child-profiles.professionals.photo` para la imagen y los formularios con CSRF de restricción `PATCH` y desvinculación `DELETE`. El enlace a mensajes y las acciones del tutor quedan fuera de la supervisión.
+- `professional.questionnaires.responses.index` entrega `$questionnaire`, `$assignments` y `$state` (`draft`, `empty`, `restricted`, `available`). Vincula cada entrega a `professional.questionnaires.results.show`. Las versiones y los permisos se resuelven en el servidor.
+- `partials/educational-tracking` recibe `$tracking['timeline']` con `day`, `activity_code`, `level`, `sessions`, `correct`, `errors` y `seconds` (promedio), hasta 180 agregados sujetos a los filtros. Conserva `comparable` y `periods`. En la navegación, `data-unread-message-threads` cuenta conversaciones con mensajes sin leer.
+
 ## Motor interactivo V5.6
 
 El tablero activo se monta en `games/interactive.blade.php` y `resources/js/interactive-games.js`. Conserva las imágenes y el mapa de Fase 7. Mantén `data-interactive-game`, `data-game-board`, `data-game-status`, la etiqueta del control de pausa, las marcas visibles y los controles nativos de teclado.

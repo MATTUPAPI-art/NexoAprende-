@@ -62,18 +62,24 @@ class EducationalTracking
         $questionnaires = $questionnaireQuery ? (clone $questionnaireQuery)->with('version')->latest('assigned_at')->limit(8)->get() : collect();
         $areas = (clone $query)->selectRaw('activity_code, count(*) as sessions, sum(errors) as errors, avg(duration_seconds) as seconds')
             ->groupBy('activity_code')->orderBy('activity_code')->get();
-        $byLevel = $professional && $versioned ? (clone $query)->whereNotNull('game_version')
+        $byLevel = $versioned ? (clone $query)->whereNotNull('game_version')
             ->selectRaw('activity_code, level, count(*) as sessions, sum(errors) as errors, sum(attempts) as attempts,
                 avg(duration_seconds) as seconds, sum(case when completed then 1 else 0 end) as completions')
             ->groupBy('activity_code', 'level')->orderBy('activity_code')->orderBy('level')->get()->groupBy('activity_code') : collect();
         $periods = $professional && $versioned ? $this->comparePeriods($profile, $filters, $revisions) : null;
         $rewards = LearningRewards::summary($profile->id);
+        $date = $query->getModel()->getConnection()->getDriverName() === 'pgsql'
+            ? "(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/La_Paz')::date"
+            : "date(created_at, '-4 hours')";
+        $timeline = (clone $query)->selectRaw("$date as day, activity_code, level, count(*) as sessions,
+            sum(correct_answers) as correct, sum(errors) as errors, avg(duration_seconds) as seconds")
+            ->groupByRaw("$date, activity_code, level")->orderByDesc('day')->orderBy('activity_code')->orderBy('level')->limit(180)->get();
 
         return [
             'filters' => $filters, 'catalog' => ActivityCatalog::ITEMS, 'latest' => $latest,
             'comparable' => $comparable, 'levels' => $levels, 'pending' => $pending, 'questionnaires' => $questionnaires,
             'routine' => $profile->routine_weekly_target ? StudentExperience::completedRoutine($profile) : null,
-            'professional' => $professional !== null, 'areas' => $areas, 'periods' => $periods, 'byLevel' => $byLevel,
+            'professional' => $professional !== null, 'areas' => $areas, 'periods' => $periods, 'byLevel' => $byLevel, 'timeline' => $timeline,
             'motivation' => $rewards ? ['earned' => $rewards['earned'], 'streak' => $rewards['streak']] : null,
             'questionnaireCounts' => $questionnaireQuery ? [
                 'assigned' => (clone $questionnaireQuery)->count(),

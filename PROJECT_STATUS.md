@@ -1,5 +1,14 @@
 # Estado de Lúmina — 08/12/2026
 
+## V5.9 · Universo, profesionales, cuestionarios y seguimiento
+
+- `home.blade.php` y `lumina-playground.js` reúnen la flotación y el lanzamiento en tres categorías. Flojera, la pausa, las reglas de cierre y la modalidad por turnos funcionan sin iniciar sesión. El récord usa el almacenamiento del navegador, separado de los puntos educativos.
+- El perfil profesional requiere foto para aparecer en la búsqueda. La presentación vinculada comparte la foto privada solo tras autorización del profesional. El tutor puede restringir permisos, desvincular y abrir un chat vigente. La supervisión solo permite consultar la presentación del perfil activo.
+- La pestaña Respuestas del editor estaba desactivada. El editor y el listado abren las entregas de versiones de sus asignaciones con permiso vigente. Hay estados separados para borrador, ausencia de entregas y acceso restringido.
+- `EducationalTracking` entrega sesiones agrupadas por fecha local, actividad y nivel y mantiene la comparación de sesiones equivalentes. `EducationalInbox` expone conteos de notificaciones e hilos sin leer.
+- `migrate:status` confirmó 32 aplicadas y cero pendientes. La regresión con datos ficticios pasó 46 pruebas PHP y 1 689 aserciones, incluidas las 900 configuraciones de los seis juegos, junto con 36 pruebas JS y la compilación de Vite. Chrome a 360 px recorrió los cuatro roles y comprobó puntos, récord local y cierre de ronda por turnos.
+- Siguiente comprobación manual en la [guía de demo](DEMO_Y_QA_FINAL.md): probar el lanzamiento animado en pantallas táctiles físicas. El [traspaso de frontend](CLAUDE_FRONTEND_HANDOFF.md) documenta los contratos para el rediseño.
+
 ## V5.7 · Diferencias ilustradas
 
 - Cambios locales sobre Claude Fase 7, `3209c27`. El primer desafío del nivel 1 de Diferencias usa Bosque para 5–8 años, Laboratorio para 9–13 y Ciudad para 14–18, con 2, 3 y 4 cambios. Las otras rondas del nivel y los niveles 2–50 conservan los tableros compuestos de V5.6. Se mantienen las 900 configuraciones y los intentos previos.

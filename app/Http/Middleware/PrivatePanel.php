@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ProfessionalConsent;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ class PrivatePanel
         if ($request->routeIs(
             'dashboard', 'child-profiles.professionals', 'child-profiles.progress', 'child-profiles.activities.*',
             'professional.dashboard', 'professional.child-profiles.progress', 'professional.questionnaires.edit',
-            'professional.questionnaires.results.show', 'assigned-questionnaires.index', 'assigned-questionnaires.show',
+            'professional.questionnaires.results.show', 'professional.questionnaires.responses.index',
+            'assigned-questionnaires.index', 'assigned-questionnaires.show',
             'assigned-questionnaires.store', 'activity-assignments.index'
         )) {
             $request->attributes->set('consentState', self::consentState($request->user(), $request->attributes->get('supervised_profile')?->id));
@@ -44,8 +46,11 @@ class PrivatePanel
         } else {
             abort(403);
         }
-        $links = $links->orderBy('child_profile_id')->orderBy('professional_profile_id')
-            ->get(['id', 'child_profile_id', 'professional_profile_id']);
+        $columns = ['id', 'child_profile_id', 'professional_profile_id'];
+        if (ProfessionalConsent::available()) {
+            $columns = array_merge($columns, array_keys(ProfessionalConsent::SCOPES));
+        }
+        $links = $links->orderBy('child_profile_id')->orderBy('professional_profile_id')->get($columns);
 
         return hash_hmac('sha256', json_encode([$user->id, $user->role, $supervisedProfile, $links], JSON_THROW_ON_ERROR), (string) config('app.key'));
     }

@@ -1,7 +1,7 @@
 @if (\App\Services\EducationalInbox::available())
     @php
-        [, $inboxQuery] = app(\App\Services\EducationalInbox::class)->sync(auth()->user());
-        $unreadNotices = $inboxQuery->whereNull('read_at')->count();
+        $unread = app(\App\Services\EducationalInbox::class)->unreadCounts(auth()->user());
+        $unreadNotices = $unread['notifications'];
     @endphp
-    <a class="nav-link" href="{{ route('notifications.index') }}">Notificaciones{{ $unreadNotices ? " ($unreadNotices)" : '' }}</a>
+    <a class="nav-link" href="{{ route('notifications.index') }}" data-unread-message-threads="{{ $unread['message_threads'] }}">Notificaciones{{ $unreadNotices ? " ($unreadNotices)" : '' }}</a>
 @endif

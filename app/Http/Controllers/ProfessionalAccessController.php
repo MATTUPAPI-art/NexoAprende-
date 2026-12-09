@@ -42,7 +42,12 @@ class ProfessionalAccessController extends Controller
         if ($identityAvailable) {
             $validated = $request->validate(['public_id' => ['nullable', 'string', 'regex:/^[a-fA-F0-9]{24}$/D']]);
             $publicId = isset($validated['public_id']) ? strtolower($validated['public_id']) : null;
-            $match = $publicId ? ProfessionalProfile::query()->with('user:id,name')->where('public_id', $publicId)->first() : null;
+            $match = $publicId ? ProfessionalProfile::query()->with('user:id,name')->where('public_id', $publicId)
+                ->whereHas('user', fn ($user) => $user->whereNull('suspended_at')->whereNotNull('email_verified_at')->where('role', 'professional'))
+                ->first() : null;
+            if ($match && !ProfessionalPhotoController::hasPhoto($match)) {
+                $match = null;
+            }
             $professionals = $match && !in_array($match->id, $authorizedIds, true) ? $linked->concat([$match]) : $linked;
         } else {
             $professionals = $linked;
@@ -58,6 +63,9 @@ class ProfessionalAccessController extends Controller
             'pending' => $pending,
             'history' => $history,
             'scopeLabels' => ProfessionalConsent::SCOPES,
+            'threads' => \App\Services\EducationalMessaging::available()
+                ? \App\Services\EducationalMessaging::conversations($request->user())->where('thread.child_profile_id', $profile->id)
+                    ->pluck('thread.id', 'thread.professional_profile_id') : collect(),
         ]);
     }
 
@@ -153,6 +161,52 @@ class ProfessionalAccessController extends Controller
                 'success',
                 'La autorización fue retirada.'
             );
+    }
+
+    public static function linkedProfile(Request $request, int $childProfile, int $professionalProfile): ProfessionalProfile
+    {
+        abort_unless($request->user()->isTutor(), 403);
+        $profile = $request->user()->childProfiles()->findOrFail($childProfile);
+
+        return $profile->professionals()->whereHas('user', fn ($user) => $user->whereNull('suspended_at')
+            ->whereNotNull('email_verified_at')->where('role', 'professional'))->with('user:id,name')
+            ->findOrFail($professionalProfile);
+    }
+
+    public function presentation(Request $request, int $childProfile, int $professionalProfile): View
+    {
+        $professional = self::linkedProfile($request, $childProfile, $professionalProfile);
+        $supervised = $request->session()->has('student.supervision');
+        $shared = ProfessionalPhotoController::shared($professional);
+        $thread = !$supervised && \App\Services\EducationalMessaging::available()
+            ? \App\Services\EducationalMessaging::conversations($request->user())->where('thread.child_profile_id', $childProfile)
+                ->where('thread.professional_profile_id', $professional->id)->value('thread.id') : null;
+
+        return view('child-profiles.professional-presentation', compact('professional', 'childProfile', 'supervised', 'shared', 'thread'));
+    }
+
+    public function restrict(Request $request, int $childProfile, int $professionalProfile): RedirectResponse
+    {
+        $this->ensureTutor($request);
+        abort_unless(ProfessionalConsent::available(), 404);
+        $data = $request->validate(['remove' => ['required', 'array', 'min:1'],
+            'remove.*' => ['distinct', \Illuminate\Validation\Rule::in(array_keys(ProfessionalConsent::SCOPES))]]);
+        DB::transaction(function () use ($request, $childProfile, $professionalProfile, $data): void {
+            $profile = ChildProfile::lockOwned($childProfile, $request->user()->id);
+            $links = DB::table('child_profile_professional')->where('child_profile_id', $profile->id)
+                ->where('professional_profile_id', $professionalProfile);
+            $pivot = (clone $links)->lockForUpdate()->first();
+            abort_unless($pivot, 404);
+            $removed = array_fill_keys($data['remove'], false);
+            $remaining = array_replace(array_intersect_key((array) $pivot, ProfessionalConsent::SCOPES), $removed);
+            if (!array_filter($remaining)) {
+                throw ValidationException::withMessages(['remove' => 'Para retirar todos los permisos, usa Desvincular.']);
+            }
+            $links->update($removed);
+            $this->consents($profile)->where('professional_profile_id', $professionalProfile)->where('status', 'active')->update($removed);
+        });
+
+        return back()->with('success', 'Permisos restringidos.');
     }
 
     public function invitations(Request $request): View

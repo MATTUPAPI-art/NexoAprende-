@@ -121,6 +121,14 @@ class EducationalInbox
         return [$events, DB::table('educational_notifications')->where('user_id', $user->id)->whereIn('event_key', $events->keys())];
     }
 
+    public function unreadCounts(User $user): array
+    {
+        [, $items] = $this->sync($user);
+        $unread = $items->whereNull('read_at');
+
+        return ['notifications' => (clone $unread)->count(), 'message_threads' => $unread->where('event_key', 'like', 'message:%')->count()];
+    }
+
     public function markConversationRead(User $user, int $thread, int $lastVisible): void
     {
         if (!self::available()) {

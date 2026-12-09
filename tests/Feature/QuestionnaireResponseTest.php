@@ -16,7 +16,11 @@ class QuestionnaireResponseTest extends TestCase
         [$tutor, $owner, $child, $draft, $assignment, $answers] = $this->fixture();
         $url = route('assigned-questionnaires.show', $assignment);
         $result = route('professional.questionnaires.results.show', $assignment);
-        $this->actingAs($owner)->get($result)->assertNotFound();
+        $responses = route('professional.questionnaires.responses.index', $draft);
+        $this->actingAs($owner)->get($responses)->assertOk()->assertViewHas('state', 'empty');
+        $unpublished = $owner->professionalProfile->questionnaires()->create(['title' => 'Borrador ficticio']);
+        $this->get(route('professional.questionnaires.responses.index', $unpublished))->assertOk()->assertViewHas('state', 'draft');
+        $this->get($result)->assertOk()->assertViewHas('state', 'empty');
         $this->actingAs($tutor)->get(route('assigned-questionnaires.index', $child))->assertOk()->assertSee('Pendiente');
         $this->get($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertSee('Guardar respuestas');
 
@@ -39,6 +43,9 @@ class QuestionnaireResponseTest extends TestCase
         $this->assertSame($assignment->questionnaire_version_id, $assignment->response()->sole()->questionnaire_version_id);
         $this->actingAs($owner)->get($result)->assertOk()->assertSee('Cuestionario ficticio')->assertDontSee('Borrador cambiado')
             ->assertSee('Respuestas registradas')->assertSee('Texto ficticio');
+        $this->get($responses)->assertOk()->assertViewHas('state', 'available')->assertSee('Cuestionario ficticio');
+        $child->professionals()->detach($owner->professionalProfile->id);
+        $this->get($responses)->assertOk()->assertViewHas('state', 'restricted')->assertDontSee($child->name);
     }
 
     public function test_revocation_and_role_checks_cover_writes_results_and_media(): void

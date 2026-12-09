@@ -19,6 +19,7 @@ export default defineConfig({
     'resources/js/questionnaire-progress.js',
     'resources/js/password-visibility.js',
     'resources/js/interactive-games.js',
+    'resources/js/lumina-playground.js',
 ],
             refresh: true,
         }),

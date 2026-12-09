@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## V5.9 · Ajustes funcionales
+
+- Universo recreativo unificado con tres categorías, Flojera, puntos por lanzamiento, pausa, modalidad por turnos y récord local.
+- Presentaciones profesionales vinculadas con foto privada y autorización expresa, acceso directo al chat vigente y retirada parcial de permisos.
+- Acceso a respuestas versionadas desde el editor y el listado. Series de seguimiento por fecha, actividad y nivel, y conteo independiente de hilos sin leer.
+
 ## V5.7 · Diferencias ilustradas
 
 - Tres pares WebP por etapa, selección ajustada al tamaño de pantalla y validación privada de polígonos.

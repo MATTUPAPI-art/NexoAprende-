@@ -191,6 +191,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
         Route::get('/panel-profesional/perfil/fotografia', 'show')->name('professional.profile.photo.show');
         Route::post('/panel-profesional/perfil/fotografia', 'store')->middleware('throttle:8,1,professional-photo')->name('professional.profile.photo.store');
         Route::delete('/panel-profesional/perfil/fotografia', 'destroy')->name('professional.profile.photo.destroy');
+        Route::patch('/panel-profesional/perfil/fotografia/visibilidad', 'sharing')->name('professional.profile.photo.sharing');
     });
     Route::controller(QuestionnaireResponseController::class)->group(function (): void {
         Route::get('/perfiles/{childProfile}/cuestionarios', 'index')->whereNumber('childProfile')->name('assigned-questionnaires.index');
@@ -308,6 +309,12 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
         '/perfiles/{childProfile}/profesionales/{professionalProfile}',
         [ProfessionalAccessController::class, 'destroy']
     )->name('child-profiles.professionals.destroy');
+    Route::get('/perfiles/{childProfile}/profesionales/{professionalProfile}/presentacion', [ProfessionalAccessController::class, 'presentation'])
+        ->whereNumber(['childProfile', 'professionalProfile'])->name('child-profiles.professionals.presentation');
+    Route::get('/perfiles/{childProfile}/profesionales/{professionalProfile}/fotografia', [\App\Http\Controllers\ProfessionalPhotoController::class, 'linked'])
+        ->whereNumber(['childProfile', 'professionalProfile'])->name('child-profiles.professionals.photo');
+    Route::patch('/perfiles/{childProfile}/profesionales/{professionalProfile}/permisos', [ProfessionalAccessController::class, 'restrict'])
+        ->whereNumber(['childProfile', 'professionalProfile'])->name('child-profiles.professionals.restrict');
 
     Route::get(
         '/panel-profesional/perfiles/{childProfile}/progreso',
@@ -442,6 +449,7 @@ Route::delete(
         ->group(function (): void {
             Route::get('/vista-previa', 'preview')->name('preview');
             Route::get('/versiones', 'history')->name('versions.index');
+            Route::get('/respuestas', [QuestionnaireResponseController::class, 'results'])->name('responses.index');
             Route::post('/versiones', 'store')->middleware('throttle:10,1')->name('versions.store');
             Route::post('/archivar', 'archive')->middleware('throttle:10,1')->name('archive');
             Route::get('/versiones/{version}', 'show')->whereNumber('version')->name('versions.show');

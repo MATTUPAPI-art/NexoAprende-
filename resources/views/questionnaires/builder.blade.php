@@ -90,10 +90,7 @@
             Preguntas
         </button>
 
-        <button type="button" class="tab" id="answers-tab" role="tab"
-                aria-controls="answers-panel" aria-selected="false" tabindex="-1" disabled>
-            Respuestas
-        </button>
+        <a class="tab" href="{{ route('professional.questionnaires.responses.index', $questionnaire) }}">Respuestas</a>
 
         <button type="button" class="tab" id="settings-tab" role="tab"
                 aria-controls="settings-panel" aria-selected="false" tabindex="-1" disabled>

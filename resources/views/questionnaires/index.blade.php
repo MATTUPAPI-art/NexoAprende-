@@ -204,6 +204,7 @@
 >
     Abrir editor visual
 </a>
+                        <a class="button button-secondary" href="{{ route('professional.questionnaires.responses.index', $questionnaire) }}">Ver respuestas</a>
                         <a
                             class="button button-secondary"
                             href="{{ route(
