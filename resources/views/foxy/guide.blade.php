@@ -3,6 +3,7 @@
 @section('title', 'Ayuda de Lúmina')
 
 @section('content')
+@vite('resources/js/foxy-chat.js')
 <style>
     :root {
         --pine: #176B5B; --pine-dark: #105446; --pine-light: #e6f4ef;
@@ -491,7 +492,7 @@
                         <div class="fc-avatar"><x-foxy-image size="30" variant="happy" :outfit="$foxyOutfit" /></div>
                         <div>
                             <span class="fc-bubble-label">Foxy</span>
-                            <div class="fc-bubble-body" data-foxy-generated>{{ $turn['answer'] }}</div>
+                            <div class="fc-bubble-body" data-foxy-response="{{ $turn['status'] ?? 'generated' }}" @if (($turn['status'] ?? 'generated') === 'generated') data-foxy-generated @endif>{{ $turn['answer'] }}</div>
                         </div>
                     </div>
                 @endforeach
@@ -517,11 +518,20 @@
                 </div>
             </div>
 
+            <template id="foxy-response-template">
+                <div class="fc-bubble fc-bubble--bot">
+                    <div class="fc-avatar"><x-foxy-image size="30" variant="happy" :outfit="$foxyOutfit" /></div>
+                    <div>
+                        <span class="fc-bubble-label">Foxy</span>
+                        <div class="fc-bubble-body"></div>
+                    </div>
+                </div>
+            </template>
         </div>{{-- /.fc-history --}}
 
         {{-- Compose area --}}
         <div class="fc-compose-wrap">
-            <form class="fc-compose" id="foxy-chat-form" method="POST" action="{{ route('foxy.chat', $chatScope) }}" data-foxy-chat>
+            <form class="fc-compose" id="foxy-chat-form" method="POST" action="{{ route('foxy.chat', $chatScope) }}" data-foxy-chat data-foxy-transport>
                 @csrf
                 <textarea
                     id="foxy-question"
@@ -620,24 +630,6 @@
         });
     }
 
-    // On submit: disable button, show thinking bubble
-    if (chatForm) {
-        chatForm.addEventListener('submit', function () {
-            if (chatButton) chatButton.disabled = true;
-            if (chatProgress) {
-                chatProgress.hidden = false;
-                if (history) history.scrollTop = history.scrollHeight;
-            }
-        });
-    }
-
-    // On page-show (back navigation): re-enable
-    window.addEventListener('pageshow', function () {
-        if (chatButton) chatButton.disabled = false;
-        if (chatProgress) chatProgress.hidden = true;
-        setExpression({!! \Illuminate\Support\Js::from($guideExpression) !!});
-    });
-
     // Foxy expression switching
     var foxyExpressions = {!! \Illuminate\Support\Js::from($foxyExpressions) !!};
     var exprImg = document.querySelector('[data-foxy-expression="guide"]');
@@ -645,9 +637,37 @@
         if (!exprImg || !foxyExpressions[key]) return;
         exprImg.src = foxyExpressions[key];
     }
-    if (chatForm) {
-        chatForm.addEventListener('submit', function () { setExpression('thinking'); });
+    const responseTemplate = document.getElementById('foxy-response-template');
+    function appendMessage(text, status = null) {
+        const bubble = responseTemplate.content.firstElementChild.cloneNode(true);
+        if (status === null) {
+            bubble.classList.replace('fc-bubble--bot', 'fc-bubble--user');
+            bubble.querySelector('.fc-avatar').remove();
+            bubble.querySelector('.fc-bubble-label').textContent = 'T?';
+        }
+        const body = bubble.querySelector('.fc-bubble-body');
+        body.textContent = text;
+        if (status) {
+            body.dataset.foxyResponse = status;
+            body.toggleAttribute('data-foxy-generated', status === 'generated');
+        }
+        chatProgress.before(bubble);
+        history.scrollTop = history.scrollHeight;
     }
+
+    chatForm.addEventListener('foxy:pending', ({ detail }) => {
+        appendMessage(detail.question);
+        chatProgress.hidden = false;
+        setExpression('thinking');
+        history.scrollTop = history.scrollHeight;
+    });
+    chatForm.addEventListener('foxy:settled', ({ detail: answer }) => {
+        chatProgress.hidden = true;
+        appendMessage(answer.text, answer.status);
+        if (answer.recognition) appendMessage(answer.recognition, 'recognition');
+        setExpression(answer.status === 'offline' ? 'sleepy'
+            : ['guide', 'generated'].includes(answer.status) ? 'happy' : 'calm');
+    });
 })();
 </script>
 @endsection

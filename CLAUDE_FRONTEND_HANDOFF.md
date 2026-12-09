@@ -1,5 +1,11 @@
 # Traspaso de frontend para Lúmina
 
+## Contrato del chat Foxy V6.4
+
+`resources/js/foxy-chat.js` enlaza ambos formularios con `[data-foxy-transport]`. Conserva `@csrf`, `question` para adultos, `topic` para ayudas supervisadas y `bonus_profile` en el chat completo. `foxy:pending` inicia el indicador y `foxy:settled` aporta el estado y texto JSON para retirarlo. En `/ayuda`, `[data-foxy-progress][hidden]` debe permanecer invisible. `[data-foxy-generated]` identifica respuestas de Ollama y `[data-foxy-outfit]` identifica el recurso cosmético del perfil activo.
+
+El historial proviene de la sesión cifrada del servidor. Conserva el parámetro `student_profile` en el enlace y formulario del contexto autónomo. El widget supervisado ofrece únicamente las ayudas autorizadas para la etapa mediante `POST /ayuda/estudiante`.
+
 ## Validación V6.2
 
 Mantén la caja de Diferencias a 4:3 con `object-fit: contain`. La transformación SVG debe coincidir con la imagen 8:5 a escala uniforme y centrada. No uses las bandas de la caja como coordenadas del tablero. El widget Foxy ocupa espacio en el flujo y se abre por encima del tablero solo en el orden de lectura, sin superposición. Conserva el control `[data-foxy-restore]` y el marcador `[data-foxy-generated]`, que identifica únicamente respuestas generadas conservadas en el historial de adultos.

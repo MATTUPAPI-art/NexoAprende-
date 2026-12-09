@@ -81,4 +81,27 @@ class FoxyConversationTest extends TestCase
         $this->post(route('student.start', $child))->assertRedirect();
         $this->post(route('foxy.chat'), ['question' => 'Dame un ejercicio de lectura'])->assertForbidden();
     }
+
+    public function test_local_knowledge_is_shared_by_both_chats_and_scoped_to_the_profile(): void
+    {
+        Http::fake();
+        $tutor = User::factory()->tutor()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Perfil autónomo ficticio', 'age' => 18]);
+        $profile->forceFill(['autonomous_at' => now()])->save();
+        $scope = ['student_profile' => $profile->id];
+
+        $this->actingAs($tutor)->postJson(route('foxy.chat'), ['question' => 'Hola'])
+            ->assertOk()->assertJsonPath('status', 'guide');
+        $this->postJson(route('foxy.chat', $scope), ['question' => 'Qué es Lúmina'])
+            ->assertOk()->assertJsonPath('status', 'guide');
+        $this->get(route('foxy.show'))->assertSee('¡Hola! Soy Foxy.')->assertDontSee('Qué es Lúmina');
+        $this->get(route('dashboard'))->assertSee('¡Hola! Soy Foxy.');
+        $this->get(route('foxy.show', $scope))->assertSee('Qué es Lúmina')->assertDontSee('¡Hola! Soy Foxy.');
+        $this->get(route('student.own', $profile))->assertSee('Qué es Lúmina');
+
+        $this->delete(route('foxy.reset', $scope))->assertRedirect(route('foxy.show', $scope));
+        $this->get(route('student.own', $profile))->assertDontSee('Qué es Lúmina');
+        $this->get(route('foxy.show'))->assertSee('¡Hola! Soy Foxy.');
+        Http::assertNothingSent();
+    }
 }

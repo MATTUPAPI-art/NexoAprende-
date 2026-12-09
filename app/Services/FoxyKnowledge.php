@@ -9,6 +9,8 @@ class FoxyKnowledge
         $games = implode(', ', array_column(ActivityCatalog::ITEMS, 'area'));
 
         return [
+            'greeting' => '¡Hola! Soy Foxy. Puedo orientarte sobre Lúmina, sus juegos, los puntos y cómo practicar a tu ritmo.',
+            'platform' => 'Lúmina es una plataforma de apoyo educativo. El estudiante puede practicar con juegos y actividades. Su tutor y los profesionales autorizados pueden acompañar el aprendizaje y consultar el progreso según sus permisos.',
             'supervision' => 'En el panel familiar, pulsa «Ingresar al perfil». En modo supervisado, usa «Salir» y escribe la contraseña del tutor. Si una sección está restringida, esa pantalla también ofrece volver al perfil o abrir la salida.',
             'games' => "Lúmina incluye {$games}. Cada juego tiene ".EducationalLevels::MAX_LEVEL.' niveles. Abre Juegos en el perfil. El nivel siguiente se abre al cumplir el objetivo anterior. Las pistas y el cronómetro opcional no quitan puntos.',
             'rewards' => 'Abre «Puntos y recompensas» desde el panel del estudiante. El primer aprobado de un nivel y las tareas y cuestionarios completados pueden dar puntos. Repetir un nivel ya aprobado no vuelve a dar el premio. La racha cuenta días de práctica registrada y no reduce tu saldo. Puedes hacer pausas.',
@@ -22,13 +24,15 @@ class FoxyKnowledge
     public static function answer(string $question): ?string
     {
         foreach ([
+            'greeting' => '/^[¡!\s]*(?:hola(?:,?\s+foxy)?|buenos d[ií]as|buenas (?:tardes|noches))[!.\s]*$/iu',
             'supervision' => '/modo supervisado|ingresar al perfil|salir del perfil/iu',
-            'games' => '/(?:juegos|niveles).{0,18}(?:lúmina|lumina)|cu[aá]ntos (?:juegos|niveles)/iu',
-            'rewards' => '/puntos y recompensas|(?:ganar|canjear|usar) (?:los )?puntos|(?:c[oó]mo|qu[eé]).{0,22}(?:racha|recompensas)/iu',
+            'games' => '/(?:juegos|niveles).{0,18}l[uú]mina|cu[aá]ntos (?:juegos|niveles)|qu[eé] juegos.{0,18}(?:hay|tiene|puedo)/iu',
+            'rewards' => '/puntos y recompensas|(?:ganar|canjear|usar|funcionan) (?:los )?puntos|(?:c[oó]mo|qu[eé]).{0,22}(?:racha|recompensas)/iu',
             'questionnaires' => '/(?:asignar|responder|ver|publicar).{0,22}cuestionario/iu',
             'tracking' => '/(?:ver|abrir|consultar).{0,18}(?:seguimiento|progreso)/iu',
             'perms' => '/(?:habilitar|retirar|revocar|activar).{0,25}(?:permiso|mensaj|consentimiento)/iu',
             'tools' => '/herramientas.{0,12}(?:lúmina|lumina)/iu',
+            'platform' => '/(?:qu[eé] (?:es|hace|ofrece)|para qu[eé] sirve) l[uú]mina/iu',
         ] as $topic => $pattern) {
             if (preg_match($pattern, $question)) {
                 return self::answers()[$topic];

@@ -1,5 +1,13 @@
 # Estado de Lúmina — 09/12/2026
 
+## V6.4 · Corrección funcional de Foxy
+
+- Continúa desde `586b0b9` y conserva el widget de Claude. Chrome reprodujo el 422 con token CSRF válido y un campo `question` de longitud cero. El widget borraba la pregunta antes de serializarla. En `/ayuda`, el estilo de la burbuja podía mostrar el indicador aun con el atributo `hidden`.
+- `foxy-chat.js` unifica el envío y el estado pendiente. `FoxyKnowledge` resuelve saludos y preguntas de plataforma, juegos y puntos antes de Ollama. `FoxyTranscript` conserva los últimos tres intercambios válidos por sesión, rol y perfil durante 20 minutos. Supervisión conserva solo ayudas controladas por etapa.
+- Chrome a 360 px recibió dos respuestas generadas por el Ollama local con `llama3.2:3b`, una en cada vista. A 1440 px, ambos formularios mostraron la alternativa local con Ollama desactivado. Se comprobó el historial en ambos sentidos, CSRF, validación, límites y vestuarios diferenciados del perfil autónomo y el supervisado. La sesión supervisada rechazó el chat adulto y el texto libre.
+- Pasaron 295 pruebas PHP con 3 753 aserciones en SQLite aislada y 39 pruebas JavaScript. Vite compiló 79 módulos. PostgreSQL de desarrollo conserva 32 migraciones aplicadas y cero pendientes. El checkpoint V6.4 queda local en `feat/lumina-frontend`.
+- Siguiente acción: reproducir ambos flujos con el comando focalizado de la [guía de demo](DEMO_Y_QA_FINAL.md) cuando cambien los formularios, los recursos de Vite o el modelo. Las validaciones físicas previas de Diferencias y del universo siguen pendientes.
+
 ## V6.2 · Consolidación final
 
 - Se conservan `6b4eba5`, `0f2acfe` y `ca32465`, con el orden de las secciones estudiantiles, la mayor presencia de los videos y la configuración de autonomía del tutor. **Continuar aventura** retoma un intento libre vigente del perfil autorizado y vuelve al mapa cuando solo hay historial.

@@ -1,6 +1,7 @@
 @auth
     @if (auth()->user()->hasVerifiedEmail() && (auth()->user()->isTutor() || auth()->user()->isProfessional()) && !request()->routeIs('foxy.*'))
         @once
+            @vite('resources/js/foxy-chat.js')
             @php
                 $foxyStudent = request()->attributes->get('supervised_profile');
                 $foxyAdult   = !$foxyStudent && !session()->has('student.supervision');
@@ -8,6 +9,7 @@
                 if ($foxyAdult && request()->routeIs('student.own', 'student.games.*') && request()->route('childProfile')) {
                     $studentContext = \App\Services\FoxyGuide::ownContext(auth()->user(), (int) request()->route('childProfile'));
                 }
+                $fwHistory = $foxyAdult ? \App\Services\FoxyTranscript::read(request(), $studentContext) : [];
                 $widgetOutfit  = $studentContext ? \App\Services\LearningRewards::foxyOutfit($studentContext->id) : null;
                 $chatScope     = $foxyAdult && $studentContext ? ['student_profile' => $studentContext->id] : [];
                 $triggerImgPath = $widgetOutfit
@@ -341,6 +343,12 @@
                         <div class="fw-msg fw-msg--bot">
                             <p class="fw-bubble" data-fw-tip>{{ $foxyTip }}</p>
                         </div>
+                        @foreach ($fwHistory as $turn)
+                            <div class="fw-msg fw-msg--user"><p class="fw-bubble">{{ $turn['question'] }}</p></div>
+                            <div class="fw-msg fw-msg--bot" data-msg-status="{{ $turn['status'] ?? 'generated' }}">
+                                <p class="fw-bubble">{{ $turn['answer'] }}</p>
+                            </div>
+                        @endforeach
                     </div>
 
                     {{-- Compose --}}
@@ -355,7 +363,7 @@
 
                         <div class="fw-input-row">
                             @if ($foxyAdult || $foxyStudent)
-                                <form method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}" data-fw-form>
+                                <form method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}" data-fw-form data-foxy-transport>
                                     @csrf
                                     @if ($foxyStudent)
                                         <input type="hidden" name="topic" data-fw-topic-input value="{{ array_key_first(\App\Services\FoxyGuide::STUDENT_TOPICS) }}">
@@ -396,6 +404,7 @@
                     function setState(state) { widget.dataset.foxyState = state; }
 
                     widget.addEventListener('toggle', () => {
+                        if (widget.querySelector('[data-fw-form][aria-busy]')) return;
                         if (!widget.open) { setState('rest'); return; }
                         if (['welcome', 'rest', 'sleepy'].includes(widget.dataset.foxyState)) setState('conversation');
                         chatEl.scrollTop = chatEl.scrollHeight;
@@ -431,67 +440,36 @@
                         p.textContent = text;
                         row.appendChild(p);
                         chatEl.appendChild(row);
-                        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        chatEl.scrollTop = chatEl.scrollHeight;
                         return row;
                     }
 
-                    // Form submit — async chat
-                    const form   = widget.querySelector('[data-fw-form]');
-                    const inputEl = form?.querySelector('[data-fw-input]');
-                    const topicInput   = form?.querySelector('[data-fw-topic-input]');
-                    const sendBtn = form?.querySelector('[type="submit"]');
-                    if (form) {
-                        form.addEventListener('submit', async e => {
-                            e.preventDefault();
-                            if (sendBtn?.disabled) return;
-                            const msgText = inputEl ? inputEl.value.trim()
-                                : (topicInput ? widget.querySelector('[data-fw-topic]:focus, .fw-chip[aria-pressed="true"]')?.textContent?.trim()
-                                   ?? widget.querySelector('[data-fw-topic]')?.textContent?.trim() : '');
-                            if (!msgText || msgText.length < 3) return;
-                            appendMsg(msgText, 'user');
-                            if (inputEl) inputEl.value = '';
-                            const thinkRow = appendMsg('Foxy está pensando…', 'bot', 'thinking');
-                            if (sendBtn) sendBtn.disabled = true;
-                            setState('thinking');
-                            try {
-                                const res = await fetch(form.action, {
-                                    method: 'POST',
-                                    body: new FormData(form),
-                                    headers: { Accept: 'application/json' },
-                                    redirect: 'error',
-                                });
-                                thinkRow.remove();
-                                if (!res.ok) {
-                                    const err = res.status === 429 ? 'Espera un momento antes de volver a preguntar.'
-                                        : res.status === 422 ? 'Revisa lo que escribiste.'
-                                        : 'No se pudo conectar. Comprueba tu sesión.';
-                                    appendMsg(err, 'bot', 'error');
-                                    setState('rest');
-                                    return;
-                                }
-                                const answer = await res.json();
-                                appendMsg(answer.text, 'bot', answer.status);
-                                setState(answer.status === 'offline' ? 'sleepy'
-                                    : ['privacy', 'restricted'].includes(answer.status) ? 'rest' : 'conversation');
-                            } catch {
-                                thinkRow.remove();
-                                appendMsg('La conexión se interrumpió.', 'bot', 'error');
-                                setState('rest');
-                            } finally {
-                                if (sendBtn) sendBtn.disabled = false;
-                            }
-                        });
+                    const form = widget.querySelector('[data-fw-form]');
+                    const topicInput = form?.querySelector('[data-fw-topic-input]');
+                    let thinkRow;
+                    form?.addEventListener('foxy:pending', ({ detail }) => {
+                        const topic = Array.from(widget.querySelectorAll('[data-fw-topic]'))
+                            .find(chip => chip.dataset.fwTopic === detail.topic);
+                        appendMsg(detail.question ?? topic?.textContent.trim() ?? '', 'user');
+                        thinkRow = appendMsg('Foxy est? pensando?', 'bot', 'thinking');
+                        setState('thinking');
+                    });
+                    form?.addEventListener('foxy:settled', ({ detail: answer }) => {
+                        thinkRow?.remove();
+                        appendMsg(answer.text, 'bot', answer.status);
+                        setState(answer.status === 'offline' ? 'sleepy'
+                            : ['error', 'privacy', 'restricted'].includes(answer.status) ? 'rest' : 'conversation');
+                    });
 
-                        // Student topic chips
-                        widget.querySelectorAll('[data-fw-topic]').forEach(chip => {
-                            chip.addEventListener('click', () => {
-                                widget.querySelectorAll('[data-fw-topic]').forEach(c => c.setAttribute('aria-pressed', 'false'));
-                                chip.setAttribute('aria-pressed', 'true');
-                                if (topicInput) topicInput.value = chip.dataset.fwTopic;
-                                try { form.requestSubmit(sendBtn); } catch { form.submit(); }
-                            });
+                    widget.querySelectorAll('[data-fw-topic]').forEach(chip => {
+                        chip.addEventListener('click', () => {
+                            if (form.hasAttribute('aria-busy')) return;
+                            widget.querySelectorAll('[data-fw-topic]').forEach(c => c.setAttribute('aria-pressed', 'false'));
+                            chip.setAttribute('aria-pressed', 'true');
+                            topicInput.value = chip.dataset.fwTopic;
+                            form.requestSubmit();
                         });
-                    }
+                    });
 
                     // Phone / simulated call
                     let calls = 0;
@@ -500,6 +478,7 @@
                         const replies = {!! \Illuminate\Support\Js::from($foxyCallReplies) !!};
                         const idx = Math.min(calls++, replies.length - 1);
                         appendMsg('📞 ' + replies[idx], 'bot', 'call');
+                        if (form?.hasAttribute('aria-busy')) return;
                         setState(['surprised', 'playful', 'celebration', 'rest', 'sleepy'][idx]);
                     });
 

@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## V6.4 · Corrección funcional de Foxy
+
+- El widget serializa el formulario con el texto y el token CSRF antes de actualizar el campo. El chat completo comparte el envío asíncrono, las respuestas JSON y los avisos de sesión, validación, límite de tasa y conexión.
+- El estado de pensamiento se oculta al finalizar cada solicitud. Los saludos y las preguntas sobre Lúmina, juegos y puntos tienen respuesta local. Las consultas educativas generales de adultos mantienen la conexión con Ollama.
+- Ambas vistas recuperan los tres últimos intercambios válidos de la sesión cifrada y del perfil correspondiente. Las ayudas supervisadas siguen limitadas al catálogo por etapa.
+
 ## V6.2 · Consolidación final
 
 - Foxy se abre sin superponerse al contenido y se muestra inicialmente minimizado en juegos móviles, con recuperación tras ocultarlo.

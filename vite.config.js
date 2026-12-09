@@ -20,6 +20,7 @@ export default defineConfig({
     'resources/js/password-visibility.js',
     'resources/js/interactive-games.js',
     'resources/js/lumina-playground.js',
+    'resources/js/foxy-chat.js',
 ],
             refresh: true,
         }),

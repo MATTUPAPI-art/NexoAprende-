@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\FoxyGuide;
-use App\Services\FoxyConversation;
-use App\Services\LearningRewards;
 use App\Models\ChildProfile;
-use Illuminate\Contracts\Encryption\DecryptException;
+use App\Services\FoxyConversation;
+use App\Services\FoxyGuide;
+use App\Services\FoxyTranscript;
+use App\Services\LearningRewards;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -50,7 +49,7 @@ class FoxyController extends Controller
         $bonusProfile = isset($data['bonus_profile']) && $request->user()->isTutor() && LearningRewards::available()
             ? $request->user()->childProfiles()->findOrFail($data['bonus_profile']) : null;
         $profile = $this->context($request);
-        $history = $this->history($request, $profile);
+        $history = FoxyTranscript::read($request, $profile);
         $answer = $conversation->ask($data['question'], $history);
         $bonus = $bonusProfile && in_array($answer['status'], ['generated', 'guide'], true)
             && DB::transaction(function () use ($bonusProfile): bool {
@@ -59,26 +58,25 @@ class FoxyController extends Controller
                 return LearningRewards::recognizeWithFoxy($profile->id);
             });
         $recognition = $bonus ? 'Foxy reconoció el objetivo educativo de ese perfil.' : null;
-        if ($answer['status'] !== 'generated') {
+        if (!in_array($answer['status'], ['generated', 'guide'], true)) {
             if ($answer['status'] === 'restricted' && $request->session()->increment('foxy.redirects') >= 3) {
                 $answer['text'] = '¡Ey, volvamos a explorar! Prueba con una pregunta de aprendizaje o sobre Lúmina.';
-            }
-            if ($recognition) {
-                $request->session()->now('foxy_bonus', $recognition);
             }
             return $request->expectsJson() ? response()->json($answer) : $this->render($request, chatStatus: $answer, profile: $profile);
         }
         $request->session()->forget('foxy.redirects');
 
-        $history[] = ['question' => $data['question'], 'answer' => $answer['text']];
-        $request->session()->put($this->historyKey($profile), Crypt::encryptString(json_encode([
-            'actor' => $request->user()->getAuthIdentifier(), 'role' => $request->user()->role,
-            'profile' => $profile?->id, 'expires' => now()->addMinutes(20)->timestamp,
-            'turns' => array_slice($history, -3),
-        ], JSON_THROW_ON_ERROR)));
+        FoxyTranscript::remember($request, $profile, $history, $data['question'], $answer);
 
         if ($request->expectsJson()) {
-            return response()->json($answer);
+            return response()->json($recognition ? $answer + ['recognition' => $recognition] : $answer);
+        }
+        if ($answer['status'] === 'guide') {
+            if ($recognition) {
+                $request->session()->now('foxy_bonus', $recognition);
+            }
+
+            return $this->render($request, profile: $profile);
         }
 
         return redirect()->to(route('foxy.show', $profile ? ['student_profile' => $profile->id] : []).'#conversation')
@@ -89,7 +87,8 @@ class FoxyController extends Controller
     {
         $this->authorizeAdult($request);
         $profile = $this->context($request);
-        $request->session()->forget([$this->historyKey($profile), 'foxy.redirects']);
+        FoxyTranscript::clear($request, $profile);
+        $request->session()->forget('foxy.redirects');
 
         return redirect()->route('foxy.show', $profile ? ['student_profile' => $profile->id] : []);
     }
@@ -112,36 +111,13 @@ class FoxyController extends Controller
         return $profile;
     }
 
-    private function history(Request $request, ?ChildProfile $profile): array
-    {
-        $key = $this->historyKey($profile);
-        $data = $request->session()->get($key);
-        try {
-            $payload = is_string($data) ? json_decode(Crypt::decryptString($data), true) : null;
-        } catch (DecryptException) {
-            $payload = null;
-        }
-        if (($payload['actor'] ?? null) !== $request->user()->getAuthIdentifier() || ($payload['role'] ?? null) !== $request->user()->role
-            || ($payload['profile'] ?? null) !== $profile?->id || ($payload['expires'] ?? 0) <= now()->timestamp) {
-            $request->session()->forget($key);
-            return [];
-        }
-
-        return $payload['turns'];
-    }
-
-    private function historyKey(?ChildProfile $profile): string
-    {
-        return $profile ? 'foxy.profile_conversations.'.$profile->id : 'foxy.conversation';
-    }
-
     private function render(Request $request, ?array $answer = null, ?string $scenario = null, ?array $chatStatus = null, ?ChildProfile $profile = null): View
     {
         $rewardProfiles = $request->user()->isTutor() && LearningRewards::available()
             ? $request->user()->childProfiles()->orderBy('name')->get(['id', 'name']) : collect();
 
         return view('foxy.guide', ['situations' => FoxyGuide::SITUATIONS, 'answer' => $answer, 'scenario' => $scenario,
-            'history' => $this->history($request, $profile), 'chatStatus' => $chatStatus, 'rewardProfiles' => $rewardProfiles,
+            'history' => FoxyTranscript::read($request, $profile), 'chatStatus' => $chatStatus, 'rewardProfiles' => $rewardProfiles,
             'foxyProfile' => $profile, 'foxyOutfit' => $profile ? LearningRewards::foxyOutfit($profile->id) : null]);
     }
 }

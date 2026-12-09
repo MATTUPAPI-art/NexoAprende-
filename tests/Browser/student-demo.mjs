@@ -25,6 +25,7 @@ const theme = process.env.LUMINA_QA_THEME ?? 'light';
 if (!['light', 'dark'].includes(theme)) throw new Error('Tema de QA no admitido.');
 const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
 const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
+const foxyOnly = process.env.LUMINA_QA_FOXY_ONLY === '1';
 const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v62', String(width), theme) : null;
 const pages = [];
 const contrastReports = [];
@@ -36,7 +37,8 @@ const adminRecovery = randomBytes(12).toString('hex');
 const env = { ...process.env, APP_ENV: 'demo', APP_URL: url, APP_DEBUG: 'false', APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
     APP_CONFIG_CACHE: join(root, 'isolated-config.php'), VIEW_COMPILED_PATH: viewCache,
     DB_CONNECTION: 'sqlite', DB_DATABASE: db, DB_URL: '', SESSION_DRIVER: 'database', SESSION_CONNECTION: 'sqlite',
-    SESSION_COOKIE: 'lumina_browser_qa', SESSION_SECURE_COOKIE: 'false', SESSION_DOMAIN: '', CACHE_STORE: 'array', MAIL_MAILER: 'array',
+    SESSION_COOKIE: 'lumina_browser_qa', SESSION_SECURE_COOKIE: 'false', SESSION_DOMAIN: '',
+    CACHE_STORE: foxyOnly ? 'database' : 'array', DB_CACHE_CONNECTION: 'sqlite', DB_CACHE_LOCK_CONNECTION: 'sqlite', MAIL_MAILER: 'array',
     HASH_DRIVER: 'bcrypt', BCRYPT_ROUNDS: '4',
     FOXY_OLLAMA_ENABLED: process.env.LUMINA_CHROME_OLLAMA === '1' ? 'true' : 'false',
     FOXY_OLLAMA_MODEL: process.env.LUMINA_CHROME_OLLAMA_MODEL ?? 'llama3.2:3b', LUMINA_SMOKE_PASSWORD: password,
@@ -56,6 +58,12 @@ $tutor->childProfiles()->create(['name' => 'Desafío ficticio', 'age' => 16]);
 ${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attention-dogs', 'correct_answers' => 4, 'errors' => 1,
     'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
 App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 35);` : ''}
+${foxyOnly ? `$adult = $tutor->childProfiles()->create(['name' => 'Perfil adulto ficticio', 'age' => 18]);
+$adult->forceFill(['autonomous_at' => now()])->save();
+App\\Services\\LearningRewards::earn($profile->id, 'qa:vestuario', 15);
+App\\Services\\LearningRewards::customize($profile, 'system', 'foxy-outfit-astronaut');
+App\\Services\\LearningRewards::earn($adult->id, 'qa:vestuario', 15);
+App\\Services\\LearningRewards::customize($adult, 'system', 'foxy-outfit-scholar');` : ''}
 $professional = App\\Models\\User::factory()->professional()->create(['name' => 'Profesional ficticio de QA', 'email' => 'professional-browser@lumina.example', 'password' => getenv('LUMINA_SMOKE_PASSWORD')]);
 $professional->forceFill(['two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'), 'two_factor_confirmed_at' => now(),
     'two_factor_recovery_codes' => encrypt(json_encode([getenv('LUMINA_SMOKE_RECOVERY')]))])->save();
@@ -211,6 +219,100 @@ try {
         await until(() => evaluate('document.querySelector(' + selector + ').paused'), 'El video siguió con movimiento reducido.');
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile: width < 900 });
+    if (foxyOnly) {
+        await checkFoxy();
+    } else {
+        await runDemo();
+    }
+
+    async function checkFoxy() {
+        await loginTutor();
+        await until(() => evaluate(`document.readyState === 'complete' && !!document.querySelector('[data-foxy-transport]')`), 'El widget no terminó de cargar.');
+        const openWidget = () => evaluate("document.querySelector('[data-foxy-widget]').open = true");
+        const guideHistory = 'document.querySelector("#foxy-history")?.textContent';
+        const widgetHistory = 'document.querySelector("[data-fw-chat]")?.textContent';
+        const idleGuide = 'getComputedStyle(document.querySelector("[data-foxy-progress]")).display === "none"';
+        async function send(selector, question, expectedStatus) {
+            const pending = await evaluate(`(() => {
+                const field = document.querySelector(${JSON.stringify(selector)});
+                field.value = ${JSON.stringify(question)};
+                field.form.requestSubmit();
+                return field.form.hasAttribute('aria-busy') && (
+                    !!document.querySelector('[data-msg-status="thinking"]') ||
+                    document.querySelector('[data-foxy-progress]')?.hidden === false
+                );
+            })()`);
+            if (!pending) throw new Error('No apareció el estado pendiente: ' + question);
+            const answer = await until(() => evaluate(`(() => {
+                if (document.querySelector('[data-foxy-transport][aria-busy], [data-msg-status="thinking"]')) return;
+                const messages = document.querySelectorAll('[data-msg-status], [data-foxy-response]');
+                const last = messages[messages.length - 1];
+                return last && { status: last.dataset.msgStatus ?? last.dataset.foxyResponse, text: last.textContent.trim() };
+            })()`), 'Foxy no completó: ' + question, 285);
+            if (answer.status !== expectedStatus || !answer.text) {
+                throw new Error(question + ': se esperaba ' + expectedStatus + ', se obtuvo ' + JSON.stringify(answer));
+            }
+            console.log('Foxy ' + expectedStatus + ': ' + question + ' → ' + answer.text);
+        }
+
+        await openWidget();
+        const csrf = await fetch(url + '/ayuda/conversacion', { method: 'POST', headers: { Accept: 'application/json', 'Sec-Fetch-Site': 'cross-site' } });
+        if (csrf.status !== 419) throw new Error('CSRF devolvió ' + csrf.status);
+        await send('[data-fw-input]', 'Hola', 'guide');
+        await send('[data-fw-input]', '¿Qué juegos hay?', 'guide');
+        await evaluate("document.querySelector('.fw-hist-link').click()");
+        await until(() => evaluate(guideHistory + '?.includes("¿Qué juegos hay?")'), 'El chat completo no recuperó el mensaje del widget.');
+        await until(() => evaluate("document.readyState === 'complete'"), 'El chat completo no terminó de cargar.');
+        if (!await evaluate(idleGuide)) throw new Error('El chat muestra pensamiento sin solicitud.');
+        await send('#foxy-question', 'Qué es Lúmina', 'guide');
+        await send('#foxy-question', '¿Cómo funcionan los puntos?', 'guide');
+        const modelStatus = env.FOXY_OLLAMA_ENABLED === 'true' ? 'generated' : 'offline';
+        await send('#foxy-question', 'Propón dos pasos para practicar la fluidez lectora con un texto breve.', modelStatus);
+        if (!await evaluate(idleGuide)) throw new Error('El chat mantuvo pensamiento tras responder.');
+        await evaluate("document.querySelector('.fc-back').click()");
+        await until(() => evaluate(widgetHistory + '?.includes("¿Cómo funcionan los puntos?")'), 'El widget no recuperó el mensaje del chat completo.');
+        await until(() => evaluate("document.readyState === 'complete'"), 'El widget no terminó de cargar al regresar.');
+        await openWidget();
+        await send('[data-fw-input]', 'Sugiere un ejercicio corto para ampliar el vocabulario.', modelStatus);
+        await send('[data-fw-input]', 'Hola Foxy', 'error');
+        if (!await evaluate(`document.querySelector('[data-fw-input]').value === 'Hola Foxy' && ${widgetHistory}.includes('límite de mensajes')`)) {
+            throw new Error('La interfaz no conservó el mensaje limitado.');
+        }
+
+        await cdp('Page.navigate', { url: url + '/mi-perfil/4' });
+        await until(() => evaluate(`document.querySelector('[data-foxy-widget] [data-foxy-outfit]')?.getAttribute('src').includes('/scholar.png')`), 'El widget del perfil autónomo no mostró su vestuario.');
+        await evaluate("document.querySelector('.fw-hist-link').click()");
+        await until(() => evaluate(`location.search === '?student_profile=4' && document.querySelector('.fc-title [data-foxy-outfit]')?.getAttribute('src').includes('/scholar.png')`), 'El chat completo no mostró el vestuario propio.');
+        if (await evaluate(guideHistory + '?.includes("¿Cómo funcionan los puntos?")')) throw new Error('El perfil autónomo recibió historial del tutor.');
+
+        await cdp('Page.navigate', { url: url + '/panel' });
+        await startProfile(1, 'preadolescente');
+        await until(() => evaluate(`document.querySelector('[data-foxy-widget] [data-foxy-outfit]')?.getAttribute('src').includes('/astronaut.png')`), 'El perfil supervisado no mostró su vestuario.');
+        await openWidget();
+        await evaluate(`document.querySelector('[data-fw-topic="rest"]').click()`);
+        await until(() => evaluate(`!!document.querySelector('[data-fw-chat] [data-msg-status="guide"]')`), 'No llegó la ayuda controlada.');
+        const protection = await evaluate(`(async () => {
+            const form = document.querySelector('[data-fw-form]');
+            const body = new FormData(form);
+            body.set('question', 'Texto libre');
+            const options = { method: 'POST', headers: { Accept: 'application/json' }, body };
+            const [student, adult, guide] = await Promise.all([
+                fetch(form.action, options),
+                fetch('/ayuda/conversacion', options),
+                fetch('/ayuda', { headers: { Accept: 'application/json' } }),
+            ]);
+            return [!!document.querySelector('[data-fw-input]'), student.status, adult.ok, guide.status];
+        })()`);
+        if (JSON.stringify(protection) !== '[false,422,false,403]') throw new Error('Protecciones en supervisión: ' + protection);
+        await leaveProfile();
+        await startProfile(3, 'adolescente');
+        if (await evaluate(`!!document.querySelector('[data-foxy-widget] [data-foxy-outfit]')`)) {
+            throw new Error('El perfil hermano heredó el vestuario.');
+        }
+        console.log('Chrome ' + width + ' px: ambos chats, CSRF 419, límite 429, aislamiento, ayudas 422/403 y vestuario. 32 migraciones en SQLite ficticia.');
+    }
+
+    async function runDemo() {
     await setMotion('reduce');
     await cdp('Page.navigate', { url: `${url}/` });
     await until(() => evaluate('document.querySelector("[data-pg-static]:checked")?.disabled && document.querySelector("#lumina-playground").hidden && !document.querySelector("[data-pg-alternative]").hidden'), 'La exploración pública no respetó el movimiento reducido.');
@@ -655,6 +757,7 @@ try {
     await cdp('Page.navigate', { url: `${url}/panel-profesional/perfiles/1/progreso` });
     await until(() => evaluate('document.body.innerText.includes("403") || document.body.innerText.includes("Acceso no permitido")'), 'Administración accedió al progreso profesional.');
     console.log(`Chrome ${width} px ${theme}: ${visualOnly ? 'recorrido visual con datos ficticios' : 'regresión de juegos'}, cuatro roles, universo, persistencia del tema, seguimiento, mensajería, MFA, editor, respuestas, niveles y Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}).`);
+    }
 } finally {
     socket?.close();
     browser.kill();

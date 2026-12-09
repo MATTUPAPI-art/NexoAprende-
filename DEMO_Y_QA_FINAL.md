@@ -22,6 +22,17 @@ Usa `LUMINA_QA_VISUAL=0` para la regresión interactiva extensa. `LUMINA_QA_ANIM
 
 Para revisar contraste establece `LUMINA_QA_AXE` con la ruta de `axe.min.js` de axe-core y activa las capturas. El informe `contrast.json` separa infracciones de texto y casos que requieren inspección manual. Para comprobar la generación real, ejecuta `ollama list`, confirma `llama3.2:3b` y usa `LUMINA_CHROME_OLLAMA=1`. Sin esa variable, el recorrido comprueba la alternativa local de Foxy. En ambos casos el script usa una pregunta educativa ficticia.
 
+Para probar solo los dos chats y el vestuario de Foxy en Chrome, ejecuta lo siguiente desde PowerShell. Laravel debe servir los recursos de Vite, ya sea con el servidor de Vite activo o con la compilación disponible y sin un registro de desarrollo obsoleto.
+
+```powershell
+npm.cmd run build
+$env:LUMINA_QA_FOXY_ONLY='1'
+$env:LUMINA_CHROME_OLLAMA='1'
+node tests/Browser/student-demo.mjs
+```
+
+Repite con `$env:LUMINA_CHROME_OLLAMA='0'` para probar la respuesta alternativa. El script genera una base SQLite temporal con perfiles ficticios y comprueba el historial en ambos sentidos, el estado durante el envío, las ayudas supervisadas y el vestuario de perfiles distintos.
+
 Para la defensa, empieza por el universo público, entra como tutor y abre el perfil Aventureros. En **Personalización**, canjea un vestuario, sal del modo supervisado con la contraseña del tutor y cierra sesión. Vuelve a entrar para comprobar el vestuario equipado y el saldo. Abre el mapa para revisar las seis portadas y el regreso al panel. Repite la entrada con Exploradores y Desafíos. En la parte profesional y administrativa, demuestra el acceso con MFA y el aislamiento de la información por rol.
 
 ## Recorrido V5.9 con datos ficticios
