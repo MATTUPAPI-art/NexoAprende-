@@ -42,27 +42,33 @@
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    gap: .15rem;
+                    gap: .3rem;
                     cursor: pointer;
-                    border-radius: 1.5rem;
-                    background: linear-gradient(160deg, #176b5b 0%, #105446 100%);
-                    color: #fff;
-                    padding: .65rem .9rem .5rem;
+                    background: transparent;
+                    padding: 0;
                     width: max-content;
-                    font-weight: 800;
-                    font-size: .72rem;
-                    letter-spacing: .02em;
-                    box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18);
-                    transition: transform .18s, box-shadow .18s;
+                    transition: transform .18s;
                     user-select: none;
                     animation: foxy-float 4s ease-in-out infinite;
+                    list-style: none;
+                }
+                .foxy-widget summary span {
+                    background: white;
+                    color: #176b5b;
+                    font-size: .72rem;
+                    font-weight: 800;
+                    padding: 3px 10px;
+                    border-radius: 999px;
+                    border: 1.5px solid #c8dbd4;
+                    box-shadow: 0 2px 8px rgba(23,37,34,.12);
+                    letter-spacing: .02em;
                 }
 
                 @keyframes foxy-float {
-                    0%   { transform: translateY(0) rotate(0deg); box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18); }
-                    30%  { transform: translateY(-6px) rotate(1.5deg); box-shadow: 0 14px 36px rgba(23,107,91,.46), 0 0 0 5px rgba(23,107,91,.08); }
-                    60%  { transform: translateY(-10px) rotate(-1deg); box-shadow: 0 20px 44px rgba(23,107,91,.52), 0 0 0 7px rgba(23,107,91,.1); }
-                    100% { transform: translateY(0) rotate(0deg); box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 1px 4px rgba(0,0,0,.18); }
+                    0%   { transform: translateY(0) rotate(0deg); }
+                    30%  { transform: translateY(-6px) rotate(1.5deg); }
+                    60%  { transform: translateY(-10px) rotate(-1deg); }
+                    100% { transform: translateY(0) rotate(0deg); }
                 }
 
                 @keyframes foxy-think {
@@ -70,12 +76,12 @@
                     50%      { transform: translateY(-4px) rotate(2deg) scale(1.03); }
                 }
                 @keyframes foxy-pulse {
-                    0%, 100% { box-shadow: 0 8px 28px rgba(23,107,91,.4), 0 0 0 0 rgba(217,154,69,.4); }
-                    50%      { box-shadow: 0 12px 36px rgba(23,107,91,.5), 0 0 0 10px rgba(217,154,69,0); }
+                    0%, 100% { transform: translateY(0) rotate(0deg); }
+                    50%      { transform: translateY(-8px) rotate(2deg); }
                 }
 
                 .foxy-widget summary:hover { transform: translateY(-5px) scale(1.04) !important; }
-                .foxy-widget[open] summary { animation: none; border-radius: .75rem .75rem 0 0; padding-bottom: .6rem; }
+                .foxy-widget[open] summary { animation: none; }
                 .foxy-widget[data-foxy-state="thinking"] summary { animation: foxy-think 1.2s ease-in-out infinite; }
                 .foxy-widget[data-foxy-state="playful"] summary { animation: foxy-pulse 1.6s ease-in-out infinite; }
                 .foxy-widget[data-foxy-state="annoyed"] summary { animation: none; }

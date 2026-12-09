@@ -203,7 +203,7 @@
             grid-template-columns: auto 1fr;
             gap: 1.5rem 2rem;
             align-items: start;
-            max-width: 900px;
+            max-width: 1200px;
             margin: 0 auto;
         }
 
@@ -288,9 +288,9 @@
 
         /* ── MAIN GRID ──────────────────────────────── */
         .sp-main {
-            max-width: 900px;
+            max-width: 1200px;
             margin: 0 auto;
-            padding: 1.5rem 1.25rem 3rem;
+            padding: 1.5rem 1.5rem 3rem;
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 1.25rem;

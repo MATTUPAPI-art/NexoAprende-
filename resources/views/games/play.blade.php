@@ -61,9 +61,9 @@
 
     /* ── MAIN ───────────────────────────────────── */
     .gp-main {
-        max-width: 680px;
+        max-width: 1100px;
         margin: 0 auto;
-        padding: 2rem 1.25rem 3rem;
+        padding: 2rem 1.5rem 3rem;
     }
 
     /* ── PROGRESS BAR ───────────────────────────── */

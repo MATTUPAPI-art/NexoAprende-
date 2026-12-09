@@ -26,433 +26,197 @@
 
     body { background: var(--cream); color: var(--ink); font-family: 'Nunito Sans', 'Inter', system-ui, sans-serif; }
 
-    /* ── TOPBAR ─────────────────────────────────── */
+    /* ── TOPBAR ──────────────────────────────────────────────── */
     .gm-topbar {
-        position: sticky;
-        top: 0;
-        z-index: 100;
+        position: sticky; top: 0; z-index: 100;
         background: var(--forest);
         padding: 0.75rem 1.5rem;
-        display: flex;
-        align-items: center;
-        gap: 1rem;
+        display: flex; align-items: center; gap: 1rem;
         box-shadow: 0 2px 12px rgba(0,0,0,.2);
     }
-
     .gm-brand { font-size: 1.1rem; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; text-decoration: none; }
-
-    .gm-topbar h1 {
-        font-size: 0.95rem;
-        font-weight: 600;
-        color: rgba(255,255,255,.8);
-        margin: 0;
-    }
-
+    .gm-topbar h1 { font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,.8); margin: 0; }
     .gm-back {
-        margin-left: auto;
-        font-size: 0.88rem;
-        color: rgba(255,255,255,.75);
-        text-decoration: none;
-        padding: 0.35rem 0.75rem;
-        border-radius: 2rem;
-        border: 1px solid rgba(255,255,255,.2);
-        transition: all 0.15s;
+        margin-left: auto; font-size: 0.88rem; color: rgba(255,255,255,.75);
+        text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 2rem;
+        border: 1px solid rgba(255,255,255,.2); transition: all 0.15s;
     }
-
     .gm-back:hover { background: rgba(255,255,255,.1); color: #fff; }
 
-    /* ── INTRO ──────────────────────────────────── */
-    .gm-intro {
-        max-width: 920px;
-        margin: 0 auto;
-        padding: 1.75rem 1.5rem 0.5rem;
+    /* ── 2-COLUMN LAYOUT ─────────────────────────────────────── */
+    .gm-layout {
+        display: grid;
+        grid-template-columns: 230px 1fr;
+        min-height: calc(100vh - 54px);
+        align-items: start;
     }
 
-    .gm-intro p {
-        color: var(--muted);
-        font-size: 0.95rem;
-        margin: 0 0 1rem;
+    /* ── SIDEBAR ─────────────────────────────────────────────── */
+    .gm-sidebar {
+        position: sticky; top: 54px;
+        height: calc(100vh - 54px); overflow-y: auto;
+        padding: 1.5rem 1rem 2rem;
+        border-right: 1px solid var(--border);
+        background: white;
+        display: flex; flex-direction: column; gap: 1rem;
     }
+    .gm-sidebar-hint { font-size: 0.84rem; color: var(--muted); margin: 0; line-height: 1.55; }
 
-    .gm-area-tabs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-    }
+    .gm-area-tabs { display: flex; flex-direction: column; gap: 0.25rem; }
 
     .gm-area-tab {
-        padding: 0.45rem 1.1rem;
-        border-radius: 2rem;
-        background: var(--white);
-        border: 2px solid var(--border);
-        color: var(--ink);
-        font-size: 0.88rem;
-        font-weight: 600;
-        text-decoration: none;
-        transition: all 0.15s;
+        display: block; padding: 0.6rem 0.9rem; border-radius: 0.6rem;
+        background: transparent; border: 1.5px solid transparent;
+        color: var(--ink); font-size: 0.88rem; font-weight: 600;
+        text-decoration: none; transition: all 0.15s;
     }
-
     .gm-area-tab:hover, .gm-area-tab:focus-visible {
-        border-color: var(--pine);
-        background: var(--pine-light);
-        color: var(--pine-dark);
-        outline: none;
+        border-color: var(--pine); background: var(--pine-light); color: var(--pine-dark); outline: none;
+    }
+    .gm-area-tab--active {
+        border-color: var(--pine) !important; background: var(--pine-light) !important;
+        color: var(--pine-dark) !important; font-weight: 700;
     }
 
-    /* ── GAME SECTIONS ──────────────────────────── */
-    .gm-sections {
-        max-width: 920px;
-        margin: 0 auto;
-        padding: 1rem 1.5rem 2.5rem;
-        display: flex;
-        flex-direction: column;
-        gap: 2rem;
-    }
+    /* ── MAIN PANEL ──────────────────────────────────────────── */
+    .gm-panel { min-width: 0; padding: 0 0 2rem; }
+
+    /* ── GAME SECTIONS ───────────────────────────────────────── */
+    .gm-sections { padding: 1.5rem 1.75rem 1rem; display: flex; flex-direction: column; gap: 2rem; }
 
     .gm-section {
-        background: var(--white);
-        border-radius: 1.25rem;
-        box-shadow: var(--shadow-sm);
-        border: 1px solid var(--border);
-        overflow: hidden;
+        background: var(--white); border-radius: 1.25rem;
+        box-shadow: var(--shadow-sm); border: 1px solid var(--border); overflow: hidden;
     }
-
     .gm-section-header {
-        padding: 1.25rem 1.5rem 1rem;
-        display: flex;
-        align-items: flex-start;
-        gap: 1rem;
-        flex-wrap: wrap;
-        border-bottom: 1px solid var(--border);
+        padding: 1.25rem 1.5rem 1rem; display: flex; align-items: flex-start;
+        gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--border);
     }
-
-    .gm-section-title {
-        flex: 1;
-    }
-
-    .gm-section-title h2 {
-        margin: 0 0 0.25rem;
-        font-size: 1.15rem;
-        font-weight: 700;
-        color: var(--ink);
-    }
-
-    .gm-section-title p {
-        margin: 0;
-        font-size: 0.88rem;
-        color: var(--muted);
-    }
-
-    .gm-section-title .gm-paused {
-        margin-top: 0.4rem;
-        font-size: 0.84rem;
-        color: var(--amber);
-        font-weight: 600;
-    }
+    .gm-section-title { flex: 1; }
+    .gm-section-title h2 { margin: 0 0 0.25rem; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+    .gm-section-title p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    .gm-section-title .gm-paused { margin-top: 0.4rem; font-size: 0.84rem; color: var(--amber); font-weight: 600; }
 
     .gm-progress-bar {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.75rem 1.5rem 1rem;
-        background: var(--cream);
-        border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 0.75rem 1.5rem 1rem; background: var(--cream); border-bottom: 1px solid var(--border);
     }
-
-    .gm-progress-track {
-        flex: 1;
-        height: 7px;
-        background: var(--border);
-        border-radius: 4px;
-        overflow: hidden;
-    }
-
+    .gm-progress-track { flex: 1; height: 7px; background: var(--border); border-radius: 4px; overflow: hidden; }
     .gm-progress-fill {
-        height: 100%;
-        background: linear-gradient(90deg, var(--pine), var(--amber));
-        border-radius: 4px;
-        transition: width 0.4s ease;
+        height: 100%; background: linear-gradient(90deg, var(--pine), var(--amber));
+        border-radius: 4px; transition: width 0.4s ease;
     }
+    .gm-progress-label { font-size: 0.82rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
-    .gm-progress-label {
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: var(--muted);
-        white-space: nowrap;
-    }
-
-    /* ── LEVEL GRID ─────────────────────────────── */
+    /* ── LEVEL GRID ──────────────────────────────────────────── */
     .level-map {
-        list-style: none;
-        margin: 0;
-        padding: 1.25rem 1.5rem;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-        gap: 0.65rem;
+        list-style: none; margin: 0; padding: 1.25rem 1.5rem;
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.65rem;
     }
-
     .level-map li {
-        border-radius: 0.75rem;
-        padding: 0.75rem 0.75rem 0.6rem;
-        border: 2px solid var(--border);
-        background: #fafafa;
-        display: flex;
-        flex-direction: column;
-        gap: 0.3rem;
-        transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
-        min-height: 90px;
+        border-radius: 0.75rem; padding: 0.75rem 0.75rem 0.6rem;
+        border: 2px solid var(--border); background: #fafafa;
+        display: flex; flex-direction: column; gap: 0.3rem;
+        transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; min-height: 90px;
     }
 
-    /* Available */
     .level-map li.level-available {
-        border-color: var(--amber);
-        background: linear-gradient(135deg, var(--amber-soft) 0%, #fff8e6 100%);
+        border-color: var(--amber); background: linear-gradient(135deg, var(--amber-soft) 0%, #fff8e6 100%);
         box-shadow: 0 0 0 3px rgba(217,154,69,.18);
     }
+    .level-map li.level-available:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(217,154,69,.3); }
+    .level-map li.level-available::before { content: '⭐'; font-size: 0.8rem; display: block; margin-bottom: 0.1rem; }
 
-    .level-map li.level-available:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 24px rgba(217,154,69,.3);
-    }
-
-    .level-map li.level-available::before {
-        content: '⭐';
-        font-size: 0.8rem;
-        display: block;
-        margin-bottom: 0.1rem;
-    }
-
-    /* Completed */
     .level-map li.level-done {
-        border-color: var(--pine);
-        background: linear-gradient(135deg, var(--pine-light) 0%, #d8f0e8 100%);
+        border-color: var(--pine); background: linear-gradient(135deg, var(--pine-light) 0%, #d8f0e8 100%);
     }
-
     .level-map li.level-done::before {
-        content: '✓';
-        font-size: 0.75rem;
-        font-weight: 900;
-        color: var(--pine);
-        display: block;
-        margin-bottom: 0.1rem;
+        content: '✓'; font-size: 0.75rem; font-weight: 900; color: var(--pine); display: block; margin-bottom: 0.1rem;
     }
+    .level-map li.level-locked { opacity: 0.55; background: #f5f5f3; cursor: not-allowed; }
+    .level-map li.level-locked::before { content: '🔒'; font-size: 0.9rem; display: block; margin-bottom: 0.1rem; }
 
-    /* Locked */
-    .level-map li.level-locked {
-        opacity: 0.55;
-        background: #f5f5f3;
-        cursor: not-allowed;
-    }
-
-    .level-map li.level-locked::before {
-        content: '🔒';
-        font-size: 0.9rem;
-        display: block;
-        margin-bottom: 0.1rem;
-    }
-
-    .level-map li span {
-        font-size: 0.75rem;
-        font-weight: 700;
-        color: var(--ink);
-        line-height: 1.3;
-    }
-
+    .level-map li span { font-size: 0.75rem; font-weight: 700; color: var(--ink); line-height: 1.3; }
     .level-map li.level-available span { color: #7a4f10; }
     .level-map li.level-done span { color: var(--pine-dark); }
     .level-map li.level-locked span { color: var(--muted); }
-
-    .level-map li small {
-        font-size: 0.72rem;
-        color: var(--muted);
-        line-height: 1.3;
-        display: block;
-    }
-
+    .level-map li small { font-size: 0.72rem; color: var(--muted); line-height: 1.3; display: block; }
     .level-map li form { margin-top: auto; }
 
     .level-btn {
-        width: 100%;
-        padding: 0.35rem 0.5rem;
-        border-radius: 0.5rem;
-        font-family: inherit;
-        font-size: 0.78rem;
-        font-weight: 600;
-        cursor: pointer;
-        border: none;
-        transition: all 0.15s;
+        width: 100%; padding: 0.35rem 0.5rem; border-radius: 0.5rem;
+        font-family: inherit; font-size: 0.78rem; font-weight: 600;
+        cursor: pointer; border: none; transition: all 0.15s;
+        display: block; text-align: center; text-decoration: none;
     }
+    .level-map li.level-available .level-btn { background: var(--amber); color: #fff; }
+    .level-map li.level-available .level-btn:hover { background: #b87d2f; }
+    .level-map li.level-done .level-btn { background: var(--pine-light); color: var(--pine-dark); border: 1px solid var(--pine); }
+    .level-map li.level-done .level-btn:hover { background: var(--pine); color: #fff; }
+    .level-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
-    .level-map li.level-available .level-btn {
-        background: var(--amber);
-        color: #fff;
-    }
-
-    .level-map li.level-available .level-btn:hover {
-        background: #b87d2f;
-    }
-
-    .level-map li.level-done .level-btn {
-        background: var(--pine-light);
-        color: var(--pine-dark);
-        border: 1px solid var(--pine);
-    }
-
-    .level-map li.level-done .level-btn:hover {
-        background: var(--pine);
-        color: #fff;
-    }
-
-    .level-btn:focus-visible {
-        outline: 2px solid var(--amber);
-        outline-offset: 1px;
-    }
-
-    /* ── HISTORY ────────────────────────────────── */
-    .gm-history {
-        max-width: 920px;
-        margin: 0 auto;
-        padding: 0 1.5rem 2rem;
-    }
-
+    /* ── HISTORY ─────────────────────────────────────────────── */
+    .gm-history { padding: 0 1.75rem 2rem; }
     .gm-history-card {
-        background: var(--white);
-        border-radius: 1.25rem;
-        border: 1px solid var(--border);
-        box-shadow: var(--shadow-sm);
-        padding: 1.25rem 1.5rem;
+        background: var(--white); border-radius: 1.25rem; border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm); padding: 1.25rem 1.5rem;
     }
-
-    .gm-history-card h2 {
-        margin: 0 0 0.9rem;
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--ink);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-
-    .gm-history-card ul {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .gm-history-card li {
-        padding: 0.5rem 0;
-        border-bottom: 1px solid var(--border);
-        font-size: 0.88rem;
-        color: var(--muted);
-    }
-
+    .gm-history-card h2 { margin: 0 0 0.9rem; font-size: 1rem; font-weight: 700; color: var(--ink); text-transform: uppercase; letter-spacing: 0.04em; }
+    .gm-history-card ul { list-style: none; padding: 0; margin: 0; }
+    .gm-history-card li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); }
     .gm-history-card li:last-child { border-bottom: none; }
 
-    .gm-nav-bottom {
-        padding: 0 1.5rem 1rem;
-        max-width: 920px;
-        margin: 0 auto;
-    }
-
-    .gm-nav-bottom a {
-        color: var(--pine);
-        font-size: 0.9rem;
-        font-weight: 500;
-        text-decoration: none;
-    }
-
+    .gm-nav-bottom { padding: 0 1.75rem 1rem; }
+    .gm-nav-bottom a { color: var(--pine); font-size: 0.9rem; font-weight: 500; text-decoration: none; }
     .gm-nav-bottom a:hover { text-decoration: underline; }
 
-    @media (max-width: 540px) {
-        .gm-intro, .gm-sections, .gm-history, .gm-nav-bottom { padding-left: 1rem; padding-right: 1rem; }
-        .level-map { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); padding: 1rem; }
-        .gm-topbar { padding: 0.65rem 1rem; }
-    }
-
-    /* ── WORLD HEADERS ──────────────────────────────── */
+    /* ── WORLD HEADERS ───────────────────────────────────────── */
     .level-world-header {
-        grid-column: 1 / -1;
-        background: none;
-        border: none;
-        padding: 0.9rem 0 0.3rem;
-        min-height: auto;
-        opacity: 1;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
+        grid-column: 1 / -1; background: none; border: none; padding: 0.9rem 0 0.3rem;
+        min-height: auto; opacity: 1; display: flex; align-items: center; gap: 0.75rem;
     }
-
     .level-world-header:first-child { padding-top: 0; }
-
     .world-badge {
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        padding: 0.2rem 0.7rem;
-        border-radius: 2rem;
-        background: var(--forest);
-        color: var(--amber);
-        white-space: nowrap;
-        flex-shrink: 0;
+        font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+        padding: 0.2rem 0.7rem; border-radius: 2rem; background: var(--forest);
+        color: var(--amber); white-space: nowrap; flex-shrink: 0;
     }
-
-    .world-name {
-        font-size: 0.84rem;
-        font-weight: 700;
-        color: var(--ink);
-        flex-shrink: 0;
-    }
-
-    .world-progress {
-        margin-left: auto;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--muted);
-        white-space: nowrap;
-        flex-shrink: 0;
-    }
-
-    .level-world-header::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: var(--border);
-        min-width: 1rem;
-    }
-
-    .level-world-header.world-done .world-badge {
-        background: var(--pine);
-        color: #fff;
-    }
-
-    .level-world-header.world-locked .world-badge {
-        background: var(--border);
-        color: var(--muted);
-    }
-
+    .world-name { font-size: 0.84rem; font-weight: 700; color: var(--ink); flex-shrink: 0; }
+    .level-world-header::after { content: ''; flex: 1; height: 1px; background: var(--border); min-width: 1rem; }
+    .level-world-header.world-done .world-badge { background: var(--pine); color: #fff; }
+    .level-world-header.world-locked .world-badge { background: var(--border); color: var(--muted); }
     .level-world-header.world-locked .world-name { color: var(--muted); }
 
-    /* ── WORLD BANNER ───────────────────────────── */
+    /* ── WORLD BANNER ────────────────────────────────────────── */
     .gm-world-banner {
-        height: 110px;
-        width: 100%;
-        background-size: cover;
-        background-position: center top;
-        background-color: var(--pine-light);
-        position: relative;
+        height: 110px; width: 100%; background-size: cover; background-position: center top;
+        background-color: var(--pine-light); position: relative;
     }
     .gm-world-banner::after {
-        content: '';
-        position: absolute;
-        inset: 0;
+        content: ''; position: absolute; inset: 0;
         background: linear-gradient(to bottom, transparent 50%, rgba(255,255,255,.85) 100%);
     }
 
-    @media (max-width: 540px) { .gm-world-banner { height: 80px; } }
-
-    @media (prefers-reduced-motion: reduce) {
-        * { transition: none !important; }
+    /* ── RESPONSIVE ──────────────────────────────────────────── */
+    @media (max-width: 768px) {
+        .gm-layout { grid-template-columns: 1fr; }
+        .gm-sidebar {
+            position: static; height: auto; border-right: none;
+            border-bottom: 1px solid var(--border); padding: 1rem 1rem 0.75rem;
+        }
+        .gm-area-tabs { flex-direction: row; flex-wrap: wrap; gap: 0.4rem; }
+        .gm-area-tab { display: inline-block; padding: 0.4rem 0.9rem; border-radius: 2rem; border: 1.5px solid var(--border); }
+        .gm-sections, .gm-history, .gm-nav-bottom { padding-left: 1rem; padding-right: 1rem; }
+        .level-map { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); padding: 1rem; }
+        .gm-topbar { padding: 0.65rem 1rem; }
+        .gm-world-banner { height: 80px; }
     }
+
+    @media (max-width: 480px) {
+        .gm-topbar h1 { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <header class="gm-topbar">
@@ -461,104 +225,136 @@
     <a href="{{ $returnUrl }}" class="gm-back">← Volver</a>
 </header>
 
-<div class="gm-intro">
-    <p>Completa los niveles en orden para desbloquear el siguiente. Puedes repetir, usar pistas y jugar a tu ritmo.</p>
-    <nav class="gm-area-tabs" aria-label="Áreas educativas">
-        @foreach ($games as $code => $game)
-            <a class="gm-area-tab" href="#{{ $code }}">{{ $game['area'] }}</a>
-        @endforeach
-    </nav>
-</div>
+<div class="gm-layout">
+    <aside class="gm-sidebar">
+        <p class="gm-sidebar-hint">Completa los niveles en orden para desbloquear el siguiente. Puedes repetir, usar pistas y jugar a tu ritmo.</p>
+        <nav class="gm-area-tabs" aria-label="Áreas educativas">
+            @foreach ($games as $code => $game)
+                <a class="gm-area-tab" href="#{{ $code }}" data-target="{{ $code }}">{{ $game['area'] }}</a>
+            @endforeach
+        </nav>
+    </aside>
 
-<div class="gm-sections">
-    @php
-    $worldForGame = [
-        'attention-dogs'  => 'world-attention',
-        'spot-differences'=> 'world-attention',
-        'memory-pairs'    => 'world-memory',
-        'reading-story'   => 'world-reading',
-        'word-search'     => 'world-reading',
-        'word-guess'      => 'world-reading',
-    ];
-    @endphp
-    @foreach ($games as $code => $game)
-        @php
-            $available    = $next[$code] ?? 1;
-            $enabled      = (bool) ($settings->get($code)?->enabled ?? true);
-            $doneCount    = count($completed[$code] ?? []);
-            $worldImgPath = \App\Services\LuminaAssets::path($worldForGame[$code] ?? '', 'full');
-        @endphp
-        <section class="gm-section" id="{{ $code }}">
-            @if ($worldImgPath)
-                <div class="gm-world-banner" role="img" aria-label="Ilustración del mundo de {{ $game['area'] }}"
-                     style="background-image:url('{{ asset($worldImgPath) }}')"></div>
-            @endif
-            <div class="gm-section-header">
-                <div class="gm-section-title">
-                    <h2>{{ $game['area'] }}</h2>
-                    @if ($settings->get($code)?->guidance)
-                        <p>{{ $settings->get($code)->guidance }}</p>
+    <div class="gm-panel">
+        <div class="gm-sections">
+            @php
+            $worldForGame = [
+                'attention-dogs'  => 'world-attention',
+                'spot-differences'=> 'world-attention',
+                'memory-pairs'    => 'world-memory',
+                'reading-story'   => 'world-reading',
+                'word-search'     => 'world-reading',
+                'word-guess'      => 'world-reading',
+            ];
+            @endphp
+            @foreach ($games as $code => $game)
+                @php
+                    $available    = $next[$code] ?? 1;
+                    $enabled      = (bool) ($settings->get($code)?->enabled ?? true);
+                    $doneCount    = count($completed[$code] ?? []);
+                    $worldImgPath = \App\Services\LuminaAssets::path($worldForGame[$code] ?? '', 'full');
+                @endphp
+                <section class="gm-section" id="{{ $code }}">
+                    @if ($worldImgPath)
+                        <div class="gm-world-banner" role="img" aria-label="Ilustración del mundo de {{ $game['area'] }}"
+                             style="background-image:url('{{ asset($worldImgPath) }}')"></div>
                     @endif
-                    @unless ($enabled)
-                        <p class="gm-paused">Juego libre en pausa. Las tareas asignadas siguen disponibles.</p>
-                    @endunless
-                </div>
-            </div>
-            <div class="gm-progress-bar" aria-hidden="true">
-                <div class="gm-progress-track">
-                    <div class="gm-progress-fill" style="width: {{ $doneCount * 2 }}%"></div>
-                </div>
-                <span class="gm-progress-label">{{ $doneCount }} de 50 niveles</span>
-            </div>
-            <ol class="level-map" aria-label="Mapa de niveles de {{ $game['area'] }}">
-                @for ($level = 1; $level <= \App\Services\EducationalLevels::MAX_LEVEL; $level++)
-                    @if (($level - 1) % 10 === 0)
-                        <li class="level-world-header" aria-hidden="true">
-                            <span class="world-badge">Mundo {{ (int)(($level - 1) / 10) + 1 }}</span>
-                            <span class="world-name">{{ (['El Inicio', 'La Aventura', 'El Reto', 'La Prueba', 'La Cima'])[(int)(($level - 1) / 10)] }}</span>
-                        </li>
-                    @endif
-                    @php
-                        $done       = in_array($level, $completed[$code] ?? []);
-                        $playable   = $enabled && ($levelAvailability[$code][$level] ?? true);
-                        $status     = $done ? 'Completado' : (!$playable ? 'En pausa' : ($level === $available ? 'Disponible' : 'Bloqueado'));
-                        $stateClass = $done ? 'level-done' : ($playable && $level === $available ? 'level-available' : 'level-locked');
-                    @endphp
-                    <li data-level="{{ $level }}" data-level-state="{{ $status }}" class="{{ $stateClass }}">
-                        <span>Nivel {{ $level }} · {{ $status }}</span>
-                        <small>{{ \App\Services\InteractiveGameBoards::mode($code, $level) }}</small>
-                        @if ($run = $openRuns[$code][$level] ?? null)
-                            <a class="level-btn" href="{{ route('student.games.show', [$profile, $run]) }}">Continuar nivel {{ $level }}</a>
-                        @elseif ($playable && ($done || $level === $available))
-                            <form method="POST" action="{{ route('student.games.start', $profile) }}">
-                                @csrf
-                                <input type="hidden" name="game" value="{{ $code }}">
-                                <input type="hidden" name="level" value="{{ $level }}">
-                                <button class="level-btn" aria-label="{{ $done ? 'Repetir' : 'Jugar' }} nivel {{ $level }} de {{ $game['area'] }}">{{ $done ? 'Repetir' : 'Jugar' }}</button>
-                            </form>
-                        @endif
-                    </li>
-                @endfor
-            </ol>
-        </section>
-    @endforeach
-</div>
+                    <div class="gm-section-header">
+                        <div class="gm-section-title">
+                            <h2>{{ $game['area'] }}</h2>
+                            @if ($settings->get($code)?->guidance)
+                                <p>{{ $settings->get($code)->guidance }}</p>
+                            @endif
+                            @unless ($enabled)
+                                <p class="gm-paused">Juego libre en pausa. Las tareas asignadas siguen disponibles.</p>
+                            @endunless
+                        </div>
+                    </div>
+                    <div class="gm-progress-bar" aria-hidden="true">
+                        <div class="gm-progress-track">
+                            <div class="gm-progress-fill" style="width: {{ $doneCount * 2 }}%"></div>
+                        </div>
+                        <span class="gm-progress-label">{{ $doneCount }} de 50 niveles</span>
+                    </div>
+                    <ol class="level-map" aria-label="Mapa de niveles de {{ $game['area'] }}">
+                        @for ($level = 1; $level <= \App\Services\EducationalLevels::MAX_LEVEL; $level++)
+                            @if (($level - 1) % 10 === 0)
+                                <li class="level-world-header" aria-hidden="true">
+                                    <span class="world-badge">Mundo {{ (int)(($level - 1) / 10) + 1 }}</span>
+                                    <span class="world-name">{{ (['El Inicio', 'La Aventura', 'El Reto', 'La Prueba', 'La Cima'])[(int)(($level - 1) / 10)] }}</span>
+                                </li>
+                            @endif
+                            @php
+                                $done       = in_array($level, $completed[$code] ?? []);
+                                $playable   = $enabled && ($levelAvailability[$code][$level] ?? true);
+                                $status     = $done ? 'Completado' : (!$playable ? 'En pausa' : ($level === $available ? 'Disponible' : 'Bloqueado'));
+                                $stateClass = $done ? 'level-done' : ($playable && $level === $available ? 'level-available' : 'level-locked');
+                            @endphp
+                            <li data-level="{{ $level }}" data-level-state="{{ $status }}" class="{{ $stateClass }}">
+                                <span>Nivel {{ $level }} · {{ $status }}</span>
+                                <small>{{ \App\Services\InteractiveGameBoards::mode($code, $level) }}</small>
+                                @if ($run = $openRuns[$code][$level] ?? null)
+                                    <a class="level-btn" href="{{ route('student.games.show', [$profile, $run]) }}">Continuar nivel {{ $level }}</a>
+                                @elseif ($playable && ($done || $level === $available))
+                                    <form method="POST" action="{{ route('student.games.start', $profile) }}">
+                                        @csrf
+                                        <input type="hidden" name="game" value="{{ $code }}">
+                                        <input type="hidden" name="level" value="{{ $level }}">
+                                        <button class="level-btn" aria-label="{{ $done ? 'Repetir' : 'Jugar' }} nivel {{ $level }} de {{ $game['area'] }}">{{ $done ? 'Repetir' : 'Jugar' }}</button>
+                                    </form>
+                                @endif
+                            </li>
+                        @endfor
+                    </ol>
+                </section>
+            @endforeach
+        </div>
 
-<div class="gm-history">
-    <div class="gm-history-card">
-        <h2>Intentos anteriores</h2>
-        <ul>
-            @forelse ($progress as $result)
-                <li>{{ $games[$result->activity_code]['area'] }} · Nivel {{ $result->level }} · {{ $result->correct_answers }} aciertos, {{ $result->errors }} errores, {{ $result->hints_used }} ayudas</li>
-            @empty
-                <li>Aún no hay intentos registrados.</li>
-            @endforelse
-        </ul>
-        @include('partials.family-pagination', ['pages' => $progress])
+        <div class="gm-history">
+            <div class="gm-history-card">
+                <h2>Intentos anteriores</h2>
+                <ul>
+                    @forelse ($progress as $result)
+                        <li>{{ $games[$result->activity_code]['area'] }} · Nivel {{ $result->level }} · {{ $result->correct_answers }} aciertos, {{ $result->errors }} errores, {{ $result->hints_used }} ayudas</li>
+                    @empty
+                        <li>Aún no hay intentos registrados.</li>
+                    @endforelse
+                </ul>
+                @include('partials.family-pagination', ['pages' => $progress])
+            </div>
+        </div>
+
+        <div class="gm-nav-bottom">
+            <a href="{{ $returnUrl }}">← Volver al panel</a>
+        </div>
     </div>
 </div>
+<script>
+    (() => {
+        const tabs = Array.from(document.querySelectorAll('.gm-area-tab[data-target]'));
+        const sections = Array.from(document.querySelectorAll('.gm-section'));
+        if (!tabs.length || !sections.length) return;
 
-<div class="gm-nav-bottom">
-    <a href="{{ $returnUrl }}">← Volver al panel</a>
-</div>
+        function showTab(code) {
+            sections.forEach(s => { s.hidden = s.id !== code; });
+            tabs.forEach(t => { t.classList.toggle('gm-area-tab--active', t.dataset.target === code); });
+            try { localStorage.setItem('lumina.gameTab', code); } catch (_) {}
+        }
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', e => {
+                e.preventDefault();
+                showTab(tab.dataset.target);
+            });
+        });
+
+        let initial = null;
+        try { initial = localStorage.getItem('lumina.gameTab'); } catch (_) {}
+        const hash = location.hash.slice(1);
+        const target = (hash && sections.some(s => s.id === hash)) ? hash
+            : (initial && sections.some(s => s.id === initial)) ? initial
+            : sections[0]?.id;
+        if (target) showTab(target);
+    })();
+</script>
 @endsection

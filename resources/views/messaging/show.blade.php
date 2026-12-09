@@ -38,12 +38,15 @@
     }
     .msg-error { padding: 12px 16px; border-radius: 11px; border: 1px solid #f5c5bd; background: #fff4f2; color: #9a2f27; font-weight: 600; }
 
-    /* Compose form */
+    /* Compose form — sticky bottom */
     .msg-compose {
-        background: white; border: 1px solid #E8EDE5; border-radius: 18px;
-        padding: 22px 24px; box-shadow: 0 2px 8px rgba(23,37,34,.06);
+        position: sticky; bottom: 0; z-index: 20;
+        background: rgba(247,246,240,.97); border: 1px solid #D7DED4;
+        border-radius: 18px 18px 0 0; border-bottom: none;
+        padding: 16px 20px 20px; box-shadow: 0 -4px 20px rgba(23,37,34,.08);
+        backdrop-filter: blur(12px);
     }
-    .msg-compose h2 { font-size: 1rem; font-weight: 800; color: #25342F; margin: 0 0 14px; }
+    .msg-compose h2 { font-size: .9rem; font-weight: 800; color: #25342F; margin: 0 0 10px; }
     .msg-field { margin-bottom: 12px; }
     .msg-field label { display: block; font-size: .88rem; font-weight: 700; color: #53635b; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
     .msg-field select,
@@ -128,6 +131,30 @@
         <div class="msg-error" role="alert">{{ $errors->first() }}</div>
     @endif
 
+    <section class="msg-thread" aria-label="Mensajes recientes" id="conversation">
+        @forelse ($messages as $entry)
+            @php
+                $isMine = $entry->sender_id == auth()->id();
+                $senderLabel = $isMine ? 'Tú' : (auth()->user()->isTutor() ? $conversation->professional_name : 'Tutor');
+                $kindLabel = match ($entry->kind) { 'observation' => 'Observación', 'encouragement' => 'Reconocimiento', default => null };
+            @endphp
+            <article class="msg-bubble {{ $isMine ? 'msg-bubble--mine' : 'msg-bubble--other' }}">
+                <div class="msg-bubble-meta">
+                    <strong>{{ $senderLabel }}</strong>
+                    @if ($kindLabel)
+                        <span class="msg-kind-badge msg-kind-badge--{{ $entry->kind }}">{{ $kindLabel }}</span>
+                    @endif
+                    <span>{{ \Illuminate\Support\Carbon::parse($entry->created_at)->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
+                </div>
+                <p class="msg-bubble-body">{{ \Illuminate\Support\Facades\Crypt::decryptString($entry->body) }}</p>
+            </article>
+        @empty
+            <p class="msg-empty-thread">Aún no hay mensajes.</p>
+        @endforelse
+    </section>
+
+    {{ $messages->links() }}
+
     <div class="msg-compose">
         <h2>Enviar mensaje</h2>
         <form method="POST" action="{{ route('educational-messages.send', $conversation->id) }}">
@@ -154,31 +181,6 @@
             </button>
         </form>
     </div>
-
-    <section class="msg-thread" aria-label="Mensajes recientes">
-        <h2>Conversación</h2>
-        @forelse ($messages as $entry)
-            @php
-                $isMine = $entry->sender_id == auth()->id();
-                $senderLabel = $isMine ? 'Tú' : (auth()->user()->isTutor() ? $conversation->professional_name : 'Tutor');
-                $kindLabel = match ($entry->kind) { 'observation' => 'Observación', 'encouragement' => 'Reconocimiento', default => null };
-            @endphp
-            <article class="msg-bubble {{ $isMine ? 'msg-bubble--mine' : 'msg-bubble--other' }}">
-                <div class="msg-bubble-meta">
-                    <strong>{{ $senderLabel }}</strong>
-                    @if ($kindLabel)
-                        <span class="msg-kind-badge msg-kind-badge--{{ $entry->kind }}">{{ $kindLabel }}</span>
-                    @endif
-                    <span>{{ \Illuminate\Support\Carbon::parse($entry->created_at)->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
-                </div>
-                <p class="msg-bubble-body">{{ \Illuminate\Support\Facades\Crypt::decryptString($entry->body) }}</p>
-            </article>
-        @empty
-            <p class="msg-empty-thread">Aún no hay mensajes.</p>
-        @endforelse
-    </section>
-
-    {{ $messages->links() }}
 
     @if (auth()->user()->isTutor())
         <div class="msg-revoke">
