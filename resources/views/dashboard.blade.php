@@ -442,9 +442,6 @@
         <div class="nav-links">
             <a class="nav-link" href="{{ route('inicio') }}">Inicio</a>
             <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
-            @if (\App\Services\StudentAutonomy::available())
-                <a class="nav-link" href="{{ route('student.autonomy') }}">Autonomía a los 18</a>
-            @endif
             <a class="nav-link" href="{{ route('account.security') }}">Seguridad</a>
         </div>
 
@@ -528,14 +525,6 @@
                 <p class="panel-card-desc">
                     Selecciona un perfil para acceder a sus actividades, progreso y configuración.
                 </p>
-
-                @if (\App\Services\StudentAutonomy::available())
-                    <p style="margin-bottom:14px;font-size:.88rem;">
-                        <a href="{{ route('student.autonomy') }}" style="color:var(--pine-dark);font-weight:700;">
-                            → Solicitudes de control del perfil (mayores de 18)
-                        </a>
-                    </p>
-                @endif
 
                 @if ($profiles->isEmpty())
                     <div class="empty-state">
@@ -638,6 +627,21 @@
         </section>
 
     </div>
+
+    @if (\App\Services\StudentAutonomy::available())
+    <div class="panel-card" style="margin-top:0">
+        <h2 class="panel-card-title">Configuración y privacidad</h2>
+        <p class="panel-card-desc">Opciones avanzadas relacionadas con la gestión y privacidad de los perfiles.</p>
+        <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.5rem">
+            <li>
+                <a href="{{ route('student.autonomy') }}" style="display:inline-flex;align-items:center;gap:.45rem;font-size:.93rem;color:var(--pine-dark);font-weight:600;text-decoration:none;padding:.45rem .75rem;border-radius:8px;border:1.5px solid var(--pine-light);background:var(--pine-light);transition:background .15s">
+                    <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M7.5 1.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12Zm0 3v3.75l2.25 1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Solicitudes de autonomía a los 18 años
+                </a>
+            </li>
+        </ul>
+    </div>
+    @endif
 
     @if (\App\Models\EducationalGameAttempt::available())
     <div class="panel-card" style="margin-top:0">
