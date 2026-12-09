@@ -3,154 +3,235 @@
         @once
             @php
                 $foxyStudent = request()->attributes->get('supervised_profile');
-                $foxyAdult = !$foxyStudent && !session()->has('student.supervision');
+                $foxyAdult   = !$foxyStudent && !session()->has('student.supervision');
                 $studentContext = $foxyStudent;
                 if ($foxyAdult && request()->routeIs('student.own', 'student.games.*') && request()->route('childProfile')) {
                     $studentContext = \App\Services\FoxyGuide::ownContext(auth()->user(), (int) request()->route('childProfile'));
                 }
-                $widgetOutfit = $studentContext ? \App\Services\LearningRewards::foxyOutfit($studentContext->id) : null;
-                $chatScope = $foxyAdult && $studentContext ? ['student_profile' => $studentContext->id] : [];
-                $foxyVariants = ['welcome' => 'chat', 'conversation' => 'happy', 'thinking' => 'thinking',
-                    'surprised' => 'surprised', 'playful' => 'playful', 'celebration' => 'motivated', 'rest' => 'calm', 'sleepy' => 'sleepy'];
-                $foxyFaces = array_map(function ($variant) {
-                    $path = \App\Services\LuminaAssets::path('foxy', $variant);
-                    return $path ? asset($path) : null;
-                }, $foxyVariants);
+                $widgetOutfit  = $studentContext ? \App\Services\LearningRewards::foxyOutfit($studentContext->id) : null;
+                $chatScope     = $foxyAdult && $studentContext ? ['student_profile' => $studentContext->id] : [];
+                $triggerImgPath = $widgetOutfit
+                    ? \App\Services\LuminaAssets::path($widgetOutfit)
+                    : \App\Services\LuminaAssets::path('foxy', 'book');
                 $foxyTip = match (true) {
                     request()->routeIs('student.games.*', 'child-profiles.activities.*') => 'Observa antes de responder. Puedes usar una pista.',
-                    request()->routeIs('assigned-questionnaires.*', 'professional.questionnaires.*') => 'Lee cada pregunta con calma. Puedes pedir ayuda si la necesitas.',
+                    request()->routeIs('assigned-questionnaires.*', 'professional.questionnaires.*') => 'Lee cada pregunta con calma.',
                     request()->routeIs('*.progress') => 'Mira tus avances entre sesiones comparables.',
                     $foxyStudent !== null => \App\Services\FoxyGuide::WELCOME[$foxyStudent->ageGroup()],
                     default => '¿Quieres que te explique cómo usar Lúmina?',
                 };
                 $foxyCallReplies = $foxyAdult
-                    ? [
-                        'Estoy trabajando, pero puedes escribirme por aquí.',
-                        'Estoy ayudando a otros. ¿Me dejas un mensaje?',
-                        '¡Se me ocurrió algo! Podemos preparar una práctica por escrito.',
-                        'Puedes dejarme un mensaje cuando quieras.',
-                        'Tomemos un descanso. Aquí estaré cuando te venga bien volver.',
-                    ]
-                    : [
-                        'Estoy explorando. Te dejé unas ideas aquí arriba.',
-                        '¡Mi cola se enredó con el mapa! ¿Probamos otra misión?',
-                        '¡Cada intento cuenta! Puedes usar una pista.',
-                        'Hagamos una pausa. La aventura puede esperar.',
-                        'Me acurruco un rato. Puedes volver cuando te apetezca.',
-                    ];
+                    ? ['Estoy trabajando, pero puedes escribirme por aquí.',
+                       'Estoy ayudando a otros. ¿Me dejas un mensaje?',
+                       '¡Se me ocurrió algo! Podemos preparar una práctica por escrito.',
+                       'Puedes dejarme un mensaje cuando quieras.',
+                       'Tomemos un descanso. Aquí estaré cuando te venga bien.']
+                    : ['Estoy explorando. Te dejé unas ideas aquí arriba.',
+                       '¡Mi cola se enredó con el mapa! ¿Probamos otra misión?',
+                       '¡Cada intento cuenta! Puedes usar una pista.',
+                       'Hagamos una pausa. La aventura puede esperar.',
+                       'Me acurruco un rato. Puedes volver cuando quieras.'];
             @endphp
             <style>
+                /* ── ROOT ── */
                 .foxy-widget {
-                    position: fixed;
-                    bottom: 1.25rem;
-                    left: 1.25rem;
-                    z-index: 200;
-                    width: fit-content;
+                    position: fixed; bottom: 1.25rem; left: 1.25rem; z-index: 200;
+                    display: flex; flex-direction: column-reverse; gap: .55rem;
+                    font-family: 'Inter', system-ui, sans-serif; font-size: 14px;
+                    color: #172522; width: fit-content;
                     max-width: calc(100vw - 2.5rem);
-                    color: #172522;
-                    font-family: 'Inter', system-ui, sans-serif;
                 }
+                .foxy-widget[data-foxy-hidden] { display: none; }
 
-                .foxy-widget summary {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: .3rem;
-                    cursor: pointer;
-                    background: transparent;
-                    padding: 0;
-                    width: max-content;
+                /* ── TRIGGER (floating avatar) ── */
+                .foxy-widget > summary { list-style: none; cursor: pointer; display: block; }
+                .foxy-widget > summary::-webkit-details-marker { display: none; }
+                .foxy-trigger {
+                    display: flex; flex-direction: column; align-items: center; gap: .2rem;
+                    position: relative; width: max-content; user-select: none;
+                    animation: fw-float 4s ease-in-out infinite;
                     transition: transform .18s;
-                    user-select: none;
-                    animation: foxy-float 4s ease-in-out infinite;
-                    list-style: none;
                 }
-                .foxy-widget summary span {
-                    background: white;
-                    color: #176b5b;
-                    font-size: .72rem;
-                    font-weight: 800;
-                    padding: 3px 10px;
-                    border-radius: 999px;
-                    border: 1.5px solid #c8dbd4;
-                    box-shadow: 0 2px 8px rgba(23,37,34,.12);
-                    letter-spacing: .02em;
+                .foxy-trigger-img {
+                    width: 62px; height: 62px; border-radius: 50%;
+                    object-fit: contain; padding: 7px;
+                    background: #e6f4ef;
+                    border: 3px solid #fff;
+                    box-shadow: 0 4px 20px rgba(23,107,91,.32), 0 1px 4px rgba(23,37,34,.12);
+                    display: block; transition: transform .18s;
                 }
+                .foxy-trigger:hover .foxy-trigger-img { transform: scale(1.06); }
+                .foxy-trigger-status {
+                    width: 11px; height: 11px; border-radius: 50%;
+                    background: #22c55e; border: 2.5px solid #fff;
+                    position: absolute; bottom: 24px; right: 0;
+                }
+                .foxy-trigger-label {
+                    font-size: .68rem; font-weight: 800; letter-spacing: .02em;
+                    color: #176b5b; background: #fff; padding: 2px 9px;
+                    border-radius: 999px; border: 1.5px solid #c8dbd4;
+                    box-shadow: 0 1px 4px rgba(23,37,34,.1);
+                }
+                /* hide trigger content when panel is open (use × button to close) */
+                .foxy-widget[open] > summary { visibility: hidden; height: 0; overflow: hidden; pointer-events: none; }
 
-                @keyframes foxy-float {
-                    0%   { transform: translateY(0) rotate(0deg); }
+                @keyframes fw-float {
+                    0%, 100% { transform: translateY(0) rotate(0deg); }
                     30%  { transform: translateY(-6px) rotate(1.5deg); }
                     60%  { transform: translateY(-10px) rotate(-1deg); }
-                    100% { transform: translateY(0) rotate(0deg); }
+                }
+                @keyframes fw-think { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.05) rotate(2deg); } }
+                @keyframes fw-pulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px) rotate(2deg); } }
+                .foxy-widget:not([open])[data-foxy-state="thinking"] .foxy-trigger { animation: fw-think 1.2s ease-in-out infinite; }
+                .foxy-widget:not([open])[data-foxy-state="playful"] .foxy-trigger { animation: fw-pulse 1.6s ease-in-out infinite; }
+
+                /* ── PANEL ── */
+                .foxy-panel {
+                    position: relative; display: flex; flex-direction: column;
+                    background: #fffdf5; border: 1px solid #c8dbd4;
+                    border-radius: 1rem; overflow: hidden;
+                    width: min(23rem, calc(100vw - 2.5rem));
+                    max-height: 72vh;
+                    box-shadow: 0 8px 32px rgba(23,37,34,.16), 0 0 0 1px rgba(23,107,91,.07);
                 }
 
-                @keyframes foxy-think {
-                    0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
-                    50%      { transform: translateY(-4px) rotate(2deg) scale(1.03); }
+                /* ── RESIZE GRIP ── */
+                .foxy-resize-grip {
+                    position: absolute; top: 0; right: 0; z-index: 2;
+                    width: 28px; height: 28px; cursor: nwse-resize;
+                    display: grid; place-items: center; border-radius: 0 1rem 0 0;
+                    color: rgba(255,255,255,.75); opacity: .6;
                 }
-                @keyframes foxy-pulse {
-                    0%, 100% { transform: translateY(0) rotate(0deg); }
-                    50%      { transform: translateY(-8px) rotate(2deg); }
-                }
+                .foxy-resize-grip:hover { opacity: 1; }
+                .foxy-resize-grip svg { pointer-events: none; }
 
-                .foxy-widget summary:hover { transform: translateY(-5px) scale(1.04) !important; }
-                .foxy-widget[open] summary { animation: none; }
-                .foxy-widget[data-foxy-state="thinking"] summary { animation: foxy-think 1.2s ease-in-out infinite; }
-                .foxy-widget[data-foxy-state="playful"] summary { animation: foxy-pulse 1.6s ease-in-out infinite; }
-                .foxy-widget[open][data-foxy-state="thinking"] summary { animation: none; }
-                .foxy-widget summary::-webkit-details-marker { display: none; }
-
-                .foxy-widget-panel {
-                    background: #fffdf5;
-                    border: 1px solid #c8dbd4;
-                    border-radius: .75rem .75rem 0 0;
-                    margin-bottom: 0;
-                    width: min(22rem, calc(100vw - 2.5rem));
-                    max-height: 70vh;
-                    overflow: auto;
-                    box-shadow: 0 -4px 24px rgba(23,37,34,.12), 0 0 0 1px rgba(23,107,91,.1);
-                    display: flex;
-                    flex-direction: column;
-                }
-
+                /* ── HEADER (WhatsApp style) ── */
                 .foxy-panel-header {
-                    display: flex;
-                    align-items: center;
-                    gap: .6rem;
-                    padding: .9rem 1rem .75rem;
+                    display: flex; align-items: center; gap: .65rem;
+                    padding: .75rem 1rem;
                     background: linear-gradient(135deg, #176b5b 0%, #1a7e6b 100%);
-                    color: #fff;
-                    border-radius: .75rem .75rem 0 0;
-                    flex-shrink: 0;
+                    color: #fff; flex-shrink: 0;
                 }
-
-                .foxy-panel-header strong {
-                    font-size: .95rem;
-                    font-weight: 800;
-                    flex: 1;
+                .fw-avatar-wrap { position: relative; flex-shrink: 0; }
+                .fw-avatar {
+                    width: 38px; height: 38px; border-radius: 50%;
+                    object-fit: contain; padding: 3px;
+                    background: rgba(255,255,255,.18);
+                    border: 2px solid rgba(255,255,255,.32);
+                    display: block;
                 }
-
-                .foxy-panel-header small {
-                    font-size: .72rem;
-                    opacity: .75;
-                    font-weight: 500;
+                .fw-avatar-online {
+                    width: 10px; height: 10px; border-radius: 50%;
+                    background: #4ade80; border: 2px solid #176b5b;
+                    position: absolute; bottom: 0; right: -1px;
                 }
-
+                .fw-info { flex: 1; min-width: 0; }
+                .fw-info strong { display: block; font-size: .93rem; font-weight: 800; line-height: 1.2; }
+                .fw-info small { font-size: .71rem; opacity: .75; }
                 .foxy-close-btn {
-                    margin-left: auto;
-                    background: rgba(255,255,255,.15);
-                    border: none; color: #fff;
-                    font-size: 1.1rem; line-height: 1;
-                    cursor: pointer;
-                    width: 1.75rem; height: 1.75rem;
-                    border-radius: 50%;
+                    margin-left: auto; background: rgba(255,255,255,.15); border: none; color: #fff;
+                    font-size: 1.1rem; line-height: 1; cursor: pointer;
+                    width: 1.75rem; height: 1.75rem; border-radius: 50%;
                     display: flex; align-items: center; justify-content: center;
                     padding: 0; flex-shrink: 0; transition: background .15s;
                 }
                 .foxy-close-btn:hover { background: rgba(255,255,255,.3); }
                 .foxy-close-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
 
-                .foxy-widget[data-foxy-hidden] { display: none; }
+                /* ── CHAT AREA ── */
+                .fw-chat {
+                    flex: 1; overflow-y: auto; padding: .75rem 1rem;
+                    display: flex; flex-direction: column; gap: .45rem;
+                    background: #f0ede5; scroll-behavior: smooth;
+                }
+                .fw-msg { display: flex; }
+                .fw-msg--bot { justify-content: flex-start; }
+                .fw-msg--user { justify-content: flex-end; }
+                .fw-bubble {
+                    max-width: 82%; padding: .5rem .78rem;
+                    font-size: .875rem; line-height: 1.5; margin: 0;
+                    word-wrap: break-word; word-break: break-word;
+                    box-shadow: 0 1px 2px rgba(0,0,0,.1);
+                }
+                .fw-msg--bot .fw-bubble {
+                    background: #fff; color: #25342f;
+                    border-radius: 0 .85rem .85rem .85rem;
+                }
+                .fw-msg--user .fw-bubble {
+                    background: #d1f0e0; color: #1a3828;
+                    border-radius: .85rem 0 .85rem .85rem;
+                }
+                .fw-msg[data-msg-status="error"] .fw-bubble { background: #fff3d9; color: #7a4a00; }
+                .fw-msg[data-msg-status="call"] .fw-bubble { background: #fff3d9; border: 1px solid #d99a45; color: #5a3800; }
+                .fw-msg[data-msg-status="thinking"] .fw-bubble {
+                    color: #53635b; font-style: italic;
+                    animation: fw-blink 1.4s ease-in-out infinite;
+                }
+                @keyframes fw-blink { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+                /* ── COMPOSE ── */
+                .fw-compose { flex-shrink: 0; border-top: 1px solid #e0ddd5; background: #fffdf5; }
+
+                .fw-chips {
+                    display: flex; flex-wrap: wrap; gap: .3rem;
+                    padding: .55rem .75rem .35rem;
+                }
+                .fw-chip {
+                    font-family: inherit; font-size: .74rem; font-weight: 600;
+                    padding: .28rem .65rem; border-radius: 2rem;
+                    border: 1.5px solid #c8dbd4; background: #fff; color: #176b5b;
+                    cursor: pointer; transition: all .15s; white-space: nowrap;
+                }
+                .fw-chip:hover { background: #176b5b; color: #fff; border-color: #176b5b; }
+                .fw-chip[aria-pressed="true"] { background: #105446; color: #fff; border-color: #105446; }
+
+                .fw-input-row {
+                    display: flex; align-items: center; gap: .4rem;
+                    padding: .45rem .75rem;
+                }
+                .fw-input-row [data-fw-form] { flex: 1; display: flex; align-items: center; gap: .4rem; margin: 0; }
+                .fw-input {
+                    flex: 1; padding: .48rem .78rem;
+                    border: 1.5px solid #d7ded4; border-radius: 2rem;
+                    font-family: inherit; font-size: .875rem; color: #25342f;
+                    background: #fff; outline: none; transition: border-color .15s;
+                    min-width: 0;
+                }
+                .fw-input:focus { border-color: #176b5b; }
+                .fw-input::placeholder { color: #9bb5aa; }
+                .fw-send-btn {
+                    flex-shrink: 0; width: 2.1rem; height: 2.1rem; border-radius: 50%;
+                    background: #176b5b; color: #fff; border: none;
+                    display: flex; align-items: center; justify-content: center;
+                    cursor: pointer; transition: background .15s, transform .1s;
+                }
+                .fw-send-btn:hover { background: #105446; transform: scale(1.07); }
+                .fw-send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+                .fw-footer {
+                    display: flex; align-items: center; gap: .4rem;
+                    padding: .3rem .75rem .55rem; flex-wrap: wrap;
+                }
+                .fw-call-btn {
+                    font-size: 1.05rem; line-height: 1; background: none; border: none;
+                    cursor: pointer; padding: .2rem .3rem; border-radius: .3rem;
+                    transition: transform .15s;
+                }
+                .fw-call-btn:hover { transform: scale(1.18); }
+                .fw-hist-link {
+                    font-size: .73rem; color: #176b5b; font-weight: 600;
+                    text-decoration: none; padding: .18rem .4rem; border-radius: .3rem;
+                    white-space: nowrap;
+                }
+                .fw-hist-link:hover { text-decoration: underline; }
+                .fw-dismiss-btn {
+                    margin-left: auto; font-size: .72rem; color: #7a9e8e;
+                    background: none; border: none; cursor: pointer; font-family: inherit;
+                    padding: .18rem .3rem; transition: color .15s;
+                }
+                .fw-dismiss-btn:hover { color: #172522; }
+
+                /* ── RESTORE BUTTON ── */
                 .foxy-restore[hidden] { display: none; }
                 .foxy-restore:not([hidden]) {
                     position: fixed; bottom: 1.25rem; left: 1.25rem; z-index: 200;
@@ -158,345 +239,319 @@
                     padding: .45rem .9rem; border-radius: 2rem;
                     background: #176b5b; color: #fff; font-weight: 700; font-size: .82rem;
                     border: none; cursor: pointer; box-shadow: 0 4px 16px rgba(23,107,91,.35);
+                    font-family: 'Inter', system-ui, sans-serif;
                 }
-                /* Resize grip */
-                .foxy-widget-panel { position: relative; }
-                .foxy-resize-grip {
-                    position: absolute; top: 0; right: 0; z-index: 1;
-                    width: 24px; height: 24px; cursor: nwse-resize;
-                    display: grid; place-items: center;
-                    border-radius: 0 .75rem 0 0; opacity: .55;
-                    color: rgba(255,255,255,.8);
-                }
-                .foxy-resize-grip:hover { opacity: 1; }
-                .foxy-resize-grip svg { pointer-events: none; }
 
+                /* ── GAME MODE ── */
                 @media (max-width: 768px) {
-                    .foxy-widget--game summary { animation: none !important; }
-                    .foxy-widget--game:not([open]) summary img { display: none; }
-                    .foxy-widget--game:not([open]) summary:hover { transform: none !important; }
-                    .foxy-widget--game:not([open]) summary span { font-size: .65rem; padding: 2px 8px; }
+                    .foxy-widget--game:not([open]) .foxy-trigger { animation: none !important; }
+                    .foxy-widget--game:not([open]) .foxy-trigger-img { width: 50px; height: 50px; }
+                    .foxy-panel { max-height: 65vh; }
                 }
 
-                .foxy-panel-body {
-                    padding: .9rem 1rem;
-                    flex: 1;
-                    overflow: auto;
+                /* ── DARK MODE ── */
+                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-trigger-img {
+                    background: #1d3330; border-color: #2d4a3d;
                 }
-
-                .foxy-bubble {
-                    background: #fff;
-                    border: 1px solid #d7ded4;
-                    border-radius: 0 .75rem .75rem .75rem;
-                    padding: .65rem .85rem;
-                    font-size: .88rem;
-                    line-height: 1.5;
-                    color: #25342f;
-                    margin-bottom: .75rem;
-                    box-shadow: 0 1px 4px rgba(23,37,34,.06);
-                    transition: opacity .4s ease, transform .3s ease;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-trigger-label {
+                    background: #1d3330; color: #7ecbab; border-color: #3d5c50;
                 }
-                .foxy-bubble.fading { opacity: 0; transform: translateY(4px); }
-
-                .foxy-panel-body form { margin: .75rem 0; }
-
-                .foxy-panel-body label {
-                    display: block;
-                    font-size: .78rem;
-                    font-weight: 600;
-                    color: #53635b;
-                    margin-bottom: .3rem;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-trigger-status {
+                    border-color: #172522;
                 }
-
-                .foxy-panel-body textarea {
-                    display: block;
-                    width: 100%;
-                    padding: .5rem .75rem;
-                    border: 1.5px solid #d7ded4;
-                    border-radius: .5rem;
-                    font-family: inherit;
-                    font-size: .88rem;
-                    color: #25342f;
-                    background: #fff;
-                    resize: vertical;
-                    min-height: 60px;
-                    transition: border-color .15s;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .foxy-panel {
+                    background: #1d3330; border-color: #3d5c50;
                 }
-
-                .foxy-panel-body textarea:focus { outline: none; border-color: #176b5b; }
-
-                .foxy-panel-actions {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: .4rem;
-                    padding: .75rem 1rem;
-                    border-top: 1px solid #e8ede5;
-                    background: #f9f8f2;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-chat {
+                    background: #172522;
                 }
-
-                .foxy-action-btn {
-                    font-family: inherit;
-                    font-size: .78rem;
-                    font-weight: 600;
-                    cursor: pointer;
-                    padding: .3rem .75rem;
-                    border-radius: 2rem;
-                    border: 1.5px solid #c8dbd4;
-                    background: #fff;
-                    color: #176b5b;
-                    transition: all .15s;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-msg--bot .fw-bubble {
+                    background: #243a33; color: #e8f4ef;
                 }
-
-                .foxy-action-btn:hover { background: #176b5b; color: #fff; border-color: #176b5b; }
-                .foxy-action-btn--icon { padding: .3rem .55rem; }
-
-                .foxy-send-btn {
-                    font-family: inherit;
-                    font-size: .82rem;
-                    font-weight: 700;
-                    cursor: pointer;
-                    padding: .4rem 1rem;
-                    border-radius: 2rem;
-                    border: none;
-                    background: #176b5b;
-                    color: #fff;
-                    transition: background .15s;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-msg--user .fw-bubble {
+                    background: #1a4035; color: #c8f0de;
                 }
-
-                .foxy-send-btn:hover { background: #105446; }
-                .foxy-send-btn:disabled { opacity: .5; cursor: not-allowed; }
-
-                .foxy-panel-link {
-                    display: block;
-                    font-size: .8rem;
-                    font-weight: 600;
-                    color: #176b5b;
-                    text-decoration: none;
-                    text-align: center;
-                    padding: .5rem;
-                    border-top: 1px solid #e8ede5;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-compose {
+                    background: #1d3330; border-color: #3d5c50;
                 }
-
-                .foxy-panel-link:hover { text-decoration: underline; }
-
-                [data-widget-thinking] { font-size: .8rem; color: #53635b; padding: .3rem 0; }
-
-                [data-foxy-widget-reply]:not(:empty) {
-                    font-size: .88rem;
-                    color: #25342f;
-                    background: #f3faf7;
-                    border: 1px solid #c8dbd4;
-                    border-radius: .5rem;
-                    padding: .55rem .75rem;
-                    margin-top: .5rem;
-                    line-height: 1.55;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-chip {
+                    background: #243a33; border-color: #3d5c50; color: #7ecbab;
                 }
-                [data-foxy-widget-reply][data-status="error"]:not(:empty) {
-                    background: #fff3d9; border-color: #d99a45; color: #7a4a00;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-chip:hover {
+                    background: #176b5b; color: #fff; border-color: #176b5b;
                 }
-
-                [data-foxy-call-status]:not(:empty) {
-                    font-size: .82rem;
-                    color: #25342f;
-                    background: #fff3d9;
-                    border: 1px solid #d99a45;
-                    border-radius: .5rem;
-                    padding: .4rem .65rem;
-                    margin-top: .5rem;
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-input {
+                    background: #243a33; border-color: #3d5c50; color: #e8f4ef;
                 }
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-input::placeholder { color: #53635b; }
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-hist-link { color: #7ecbab; }
+                :is([data-color-mode=dark], [data-student-theme="night"]) .fw-dismiss-btn { color: #53635b; }
 
+                /* ── REDUCED MOTION ── */
                 @media (prefers-reduced-motion: reduce) {
-                    .foxy-widget summary,
-                    .foxy-widget[data-foxy-state] summary { animation: none !important; transition: none !important; }
-                    .foxy-bubble { transition: none !important; }
+                    .foxy-trigger, .foxy-widget:not([open])[data-foxy-state] .foxy-trigger { animation: none !important; }
+                    .fw-bubble { transition: none !important; }
                 }
             </style>
+
             <details @class(['foxy-widget', 'foxy-widget--game' => request()->routeIs('student.games.show')]) data-foxy-widget data-foxy-state="welcome">
-                <summary><x-foxy-image size="88" variant="book" :outfit="$widgetOutfit" /><span>Foxy</span></summary>
-                <div class="foxy-widget-panel">
-                    <div class="foxy-resize-grip" data-foxy-resize aria-hidden="true" title="Cambiar tamaño">
-                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M9 1 1 9M9 5 5 9M9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+
+                {{-- TRIGGER: single circular Foxy --}}
+                <summary>
+                    <span class="foxy-trigger" aria-label="Abrir chat con Foxy">
+                        @if ($triggerImgPath)
+                            <img class="foxy-trigger-img" src="{{ asset($triggerImgPath) }}" alt="" width="62" height="62">
+                        @else
+                            <x-student-avatar type="fox" size="62" class="foxy-trigger-img" />
+                        @endif
+                        <span class="foxy-trigger-status" aria-hidden="true"></span>
+                        <span class="foxy-trigger-label" aria-hidden="true">Foxy</span>
+                    </span>
+                </summary>
+
+                {{-- PANEL --}}
+                <div class="foxy-panel">
+
+                    {{-- Resize grip --}}
+                    <div class="foxy-resize-grip" data-fw-resize aria-hidden="true" title="Cambiar tamaño">
+                        <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                            <path d="M9 1 1 9M9 5 5 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        </svg>
                     </div>
+
+                    {{-- WhatsApp-style header --}}
                     <div class="foxy-panel-header">
-                        <x-foxy-image size="40" variant="chat" data-foxy-expression style="border-radius:50%;flex-shrink:0" />
-                        @if ($widgetOutfit)<x-foxy-image size="40" :outfit="$widgetOutfit" data-foxy-outfit />@endif
-                        <strong>Foxy</strong>
-                        <small>Asistente Lúmina</small>
+                        <div class="fw-avatar-wrap" aria-hidden="true">
+                            @if ($triggerImgPath)
+                                <img class="fw-avatar" src="{{ asset($triggerImgPath) }}" alt="" width="38" height="38" @if($widgetOutfit) data-foxy-outfit @endif>
+                            @else
+                                <x-student-avatar type="fox" size="38" />
+                            @endif
+                            <span class="fw-avatar-online"></span>
+                        </div>
+                        <div class="fw-info">
+                            <strong>Foxy</strong>
+                            <small>Asistente Lúmina</small>
+                        </div>
                         <button class="foxy-close-btn" type="button" aria-label="Minimizar Foxy">×</button>
                     </div>
-                    <div class="foxy-panel-body">
-                        <div class="foxy-bubble" data-foxy-tip>{{ $foxyTip }}</div>
-                        @if ($foxyAdult || $foxyStudent)
-                            <form method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}">
-                                @csrf
-                                @if ($foxyAdult)
-                                    <label for="widget-foxy-question">Escríbele a Foxy</label>
-                                    <textarea id="widget-foxy-question" name="question" rows="2" minlength="3" maxlength="400" required></textarea>
-                                @else
-                                    <label for="widget-foxy-topic">Elige una pregunta para Foxy</label>
-                                    <select id="widget-foxy-topic" name="topic" required>
-                                        @foreach (\App\Services\FoxyGuide::STUDENT_TOPICS as $key => $label)
-                                            <option value="{{ $key }}">{{ $label }}</option>
-                                        @endforeach
-                                    </select>
-                                @endif
-                                <div style="display:flex;gap:.4rem;margin-top:.4rem;align-items:center">
-                                    <button class="foxy-send-btn" type="submit">Enviar</button>
-                                    <p role="status" data-widget-thinking hidden>Foxy está pensando…</p>
-                                </div>
-                            </form>
-                        @endif
-                        <div data-foxy-widget-reply role="status" aria-live="polite"></div>
-                        <p data-foxy-call-status role="status"></p>
+
+                    {{-- Chat messages --}}
+                    <div class="fw-chat" data-fw-chat aria-live="polite" aria-label="Conversación con Foxy">
+                        <div class="fw-msg fw-msg--bot">
+                            <p class="fw-bubble" data-fw-tip>{{ $foxyTip }}</p>
+                        </div>
                     </div>
-                    <div class="foxy-panel-actions">
-                        <button class="foxy-action-btn foxy-action-btn--icon" type="button" data-foxy-call aria-label="Simular llamada de Foxy" title="Simular llamada">
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M12.3 9.4a9 9 0 0 1-2.8-.45.75.75 0 0 0-.76.18l-1.73 1.73a11.3 11.3 0 0 1-3.87-3.87l1.73-1.73a.75.75 0 0 0 .18-.76 9 9 0 0 1-.45-2.8A.75.75 0 0 0 3.82 1H1.5A.75.75 0 0 0 .75 1.75C.75 7.98 6.02 13.25 12.25 13.25a.75.75 0 0 0 .75-.75V10.15a.75.75 0 0 0-.7-.75Z" fill="currentColor"/></svg>
-                        </button>
-                        @if ($foxyAdult && !request()->routeIs('foxy.*'))
-                            <a class="foxy-action-btn" href="{{ route('foxy.show', $chatScope) }}#conversation">Ver conversación</a>
-                        @elseif ($foxyAdult)
-                            <a class="foxy-action-btn" href="#conversation">Ir a la conversación</a>
+
+                    {{-- Compose --}}
+                    <div class="fw-compose">
+                        @if ($foxyStudent)
+                            <div class="fw-chips" role="group" aria-label="Preguntas rápidas">
+                                @foreach (\App\Services\FoxyGuide::STUDENT_TOPICS as $key => $label)
+                                    <button class="fw-chip" type="button" data-fw-topic="{{ $key }}">{{ $label }}</button>
+                                @endforeach
+                            </div>
                         @endif
-                        <button class="foxy-action-btn" type="button" data-foxy-dismiss style="margin-left:auto;opacity:.7">Ocultar</button>
+
+                        <div class="fw-input-row">
+                            @if ($foxyAdult || $foxyStudent)
+                                <form method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}" data-fw-form>
+                                    @csrf
+                                    @if ($foxyStudent)
+                                        <input type="hidden" name="topic" data-fw-topic-input value="{{ array_key_first(\App\Services\FoxyGuide::STUDENT_TOPICS) }}">
+                                    @else
+                                        <input class="fw-input" type="text" name="question" placeholder="Escríbele a Foxy…" minlength="3" maxlength="400" required autocomplete="off" data-fw-input>
+                                    @endif
+                                    <button class="fw-send-btn" type="submit" aria-label="Enviar mensaje">
+                                        <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+                                            <path d="M13 7.5 2 2l2.5 5.5L2 13 13 7.5Z" fill="currentColor"/>
+                                        </svg>
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+
+                        <div class="fw-footer">
+                            <button class="fw-call-btn" type="button" data-fw-call aria-label="Simular llamada de Foxy" title="Simular llamada">📞</button>
+                            @if ($foxyAdult && !request()->routeIs('foxy.*'))
+                                <a class="fw-hist-link" href="{{ route('foxy.show', $chatScope) }}#conversation">Ver historial ↗</a>
+                            @elseif ($foxyAdult)
+                                <a class="fw-hist-link" href="#conversation">Ver historial ↗</a>
+                            @endif
+                            <button class="fw-dismiss-btn" type="button" data-fw-dismiss>Ocultar</button>
+                        </div>
                     </div>
+
                 </div>
             </details>
-            <button class="foxy-action-btn foxy-restore" type="button" data-foxy-restore hidden>Mostrar a Foxy</button>
+
+            <button class="foxy-restore" type="button" data-foxy-restore hidden>🦊 Foxy</button>
+
             <script>
                 (() => {
-                    const widget = document.querySelector('[data-foxy-widget]');
-                    const tip = widget.querySelector('[data-foxy-tip]');
-                    const faces = {{ \Illuminate\Support\Js::from($foxyFaces) }};
-                    const portrait = widget.querySelector('[data-foxy-expression]');
-                    function setState(state) {
-                        widget.dataset.foxyState = state;
-                        if (portrait && (faces[state] || faces.welcome)) portrait.src = faces[state] || faces.welcome;
-                    }
+                    const widget  = document.querySelector('[data-foxy-widget]');
+                    const chatEl  = widget.querySelector('[data-fw-chat]');
+                    const tipEl   = widget.querySelector('[data-fw-tip]');
+
+                    function setState(state) { widget.dataset.foxyState = state; }
+
                     widget.addEventListener('toggle', () => {
-                        if (!widget.open) setState('rest');
-                        else if (['welcome', 'rest', 'sleepy'].includes(widget.dataset.foxyState)) setState('conversation');
+                        if (!widget.open) { setState('rest'); return; }
+                        if (['welcome', 'rest', 'sleepy'].includes(widget.dataset.foxyState)) setState('conversation');
+                        chatEl.scrollTop = chatEl.scrollHeight;
                     });
+
+                    // Rotate tip text in the welcome bubble
                     const tips = [
-                        tip.textContent,
+                        tipEl.textContent,
                         'Cada práctica cuenta. Puedes avanzar a tu ritmo.',
                         'Una pausa también ayuda a seguir aprendiendo.',
                         'Puedes repetir una actividad para practicar otra estrategia.',
-                        {{ \Illuminate\Support\Js::from($foxyAdult ? 'Pregúntame cómo usar Lúmina.' : 'Si lo necesitas, pide una pista o ayuda a tu tutor.') }},
+                        {!! \Illuminate\Support\Js::from($foxyAdult ? 'Pregúntame cómo usar Lúmina.' : 'Si lo necesitas, pide una pista o ayuda a tu tutor.') !!},
                         'Elige una actividad que te guste.',
                         'Si algo resulta difícil, prueba paso a paso.',
                     ];
-                    let index = 0;
-                    window.setInterval(() => {
-                        if (widget.open) {
-                            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                            const nextText = tips[++index % tips.length];
-                            if (reduced) {
-                                tip.textContent = nextText;
-                            } else {
-                                tip.classList.add('fading');
-                                setTimeout(() => { tip.textContent = nextText; tip.classList.remove('fading'); }, 350);
-                            }
-                        }
+                    let tipIdx = 0;
+                    setInterval(() => {
+                        if (!widget.open) return;
+                        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        const next = tips[++tipIdx % tips.length];
+                        if (reduced) { tipEl.textContent = next; return; }
+                        tipEl.style.opacity = '0';
+                        setTimeout(() => { tipEl.textContent = next; tipEl.style.opacity = ''; }, 300);
                     }, 11000);
+
+                    // Append a message bubble to the chat
+                    function appendMsg(text, role, status) {
+                        const row = document.createElement('div');
+                        row.className = 'fw-msg fw-msg--' + role;
+                        if (status) row.dataset.msgStatus = status;
+                        const p = document.createElement('p');
+                        p.className = 'fw-bubble';
+                        p.textContent = text;
+                        row.appendChild(p);
+                        chatEl.appendChild(row);
+                        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                        return row;
+                    }
+
+                    // Form submit — async chat
+                    const form   = widget.querySelector('[data-fw-form]');
+                    const inputEl = form?.querySelector('[data-fw-input]');
+                    const topicInput   = form?.querySelector('[data-fw-topic-input]');
+                    const sendBtn = form?.querySelector('[type="submit"]');
+                    if (form) {
+                        form.addEventListener('submit', async e => {
+                            e.preventDefault();
+                            if (sendBtn?.disabled) return;
+                            const msgText = inputEl ? inputEl.value.trim()
+                                : (topicInput ? widget.querySelector('[data-fw-topic]:focus, .fw-chip[aria-pressed="true"]')?.textContent?.trim()
+                                   ?? widget.querySelector('[data-fw-topic]')?.textContent?.trim() : '');
+                            if (!msgText || msgText.length < 3) return;
+                            appendMsg(msgText, 'user');
+                            if (inputEl) inputEl.value = '';
+                            const thinkRow = appendMsg('Foxy está pensando…', 'bot', 'thinking');
+                            if (sendBtn) sendBtn.disabled = true;
+                            setState('thinking');
+                            try {
+                                const res = await fetch(form.action, {
+                                    method: 'POST',
+                                    body: new FormData(form),
+                                    headers: { Accept: 'application/json' },
+                                    redirect: 'error',
+                                });
+                                thinkRow.remove();
+                                if (!res.ok) {
+                                    const err = res.status === 429 ? 'Espera un momento antes de volver a preguntar.'
+                                        : res.status === 422 ? 'Revisa lo que escribiste.'
+                                        : 'No se pudo conectar. Comprueba tu sesión.';
+                                    appendMsg(err, 'bot', 'error');
+                                    setState('rest');
+                                    return;
+                                }
+                                const answer = await res.json();
+                                appendMsg(answer.text, 'bot', answer.status);
+                                setState(answer.status === 'offline' ? 'sleepy'
+                                    : ['privacy', 'restricted'].includes(answer.status) ? 'rest' : 'conversation');
+                            } catch {
+                                thinkRow.remove();
+                                appendMsg('La conexión se interrumpió.', 'bot', 'error');
+                                setState('rest');
+                            } finally {
+                                if (sendBtn) sendBtn.disabled = false;
+                            }
+                        });
+
+                        // Student topic chips
+                        widget.querySelectorAll('[data-fw-topic]').forEach(chip => {
+                            chip.addEventListener('click', () => {
+                                widget.querySelectorAll('[data-fw-topic]').forEach(c => c.setAttribute('aria-pressed', 'false'));
+                                chip.setAttribute('aria-pressed', 'true');
+                                if (topicInput) topicInput.value = chip.dataset.fwTopic;
+                                try { form.requestSubmit(sendBtn); } catch { form.submit(); }
+                            });
+                        });
+                    }
+
+                    // Phone / simulated call
                     let calls = 0;
-                    const callBtn = widget.querySelector('[data-foxy-call]');
-                    callBtn.addEventListener('click', () => {
-                        const replies = {{ \Illuminate\Support\Js::from($foxyCallReplies) }};
+                    const callBtn = widget.querySelector('[data-fw-call]');
+                    callBtn?.addEventListener('click', () => {
+                        const replies = {!! \Illuminate\Support\Js::from($foxyCallReplies) !!};
                         const idx = Math.min(calls++, replies.length - 1);
-                        widget.querySelector('[data-foxy-call-status]').textContent = replies[idx];
+                        appendMsg('📞 ' + replies[idx], 'bot', 'call');
                         setState(['surprised', 'playful', 'celebration', 'rest', 'sleepy'][idx]);
                     });
-                    // Close button → collapse panel back to icon
-                    const closeBtn = widget.querySelector('.foxy-close-btn');
-                    if (closeBtn) closeBtn.addEventListener('click', () => { widget.open = false; widget.querySelector('summary').focus(); });
 
-                    // Dismiss button → hide for session
-                    const dismissBtn = widget.querySelector('[data-foxy-dismiss]');
+                    // × Close button
+                    const closeBtn = widget.querySelector('.foxy-close-btn');
+                    closeBtn?.addEventListener('click', () => {
+                        widget.open = false;
+                        widget.querySelector('summary')?.focus();
+                    });
+
+                    // Dismiss / restore
                     const restore = widget.nextElementSibling;
                     function hideWidget(hidden) {
                         widget.toggleAttribute('data-foxy-hidden', hidden);
                         restore.hidden = !hidden;
                         if (hidden) widget.open = false;
                     }
-                    if (dismissBtn) {
-                        dismissBtn.addEventListener('click', () => {
-                            hideWidget(true);
-                            restore.focus();
-                            try { sessionStorage.setItem('lumina.foxyHidden', '1'); } catch (_) {}
-                        });
-                    }
+                    widget.querySelector('[data-fw-dismiss]')?.addEventListener('click', () => {
+                        hideWidget(true);
+                        restore.focus();
+                        try { sessionStorage.setItem('lumina.foxyHidden', '1'); } catch {}
+                    });
                     restore.addEventListener('click', () => {
                         hideWidget(false);
                         widget.open = true;
-                        widget.querySelector('summary').focus();
-                        try { sessionStorage.removeItem('lumina.foxyHidden'); } catch (_) {}
+                        widget.querySelector('summary')?.focus();
+                        try { sessionStorage.removeItem('lumina.foxyHidden'); } catch {}
                     });
-                    try { hideWidget(sessionStorage.getItem('lumina.foxyHidden') === '1'); } catch (_) {}
+                    try { hideWidget(sessionStorage.getItem('lumina.foxyHidden') === '1'); } catch {}
 
-                    // Auto-close on mobile when in game mode to avoid covering controls
+                    // Auto-close in game mode on mobile
                     if (widget.classList.contains('foxy-widget--game') && window.innerWidth <= 768) {
                         widget.open = false;
                     }
 
                     // Resize grip
-                    const grip = widget.querySelector('[data-foxy-resize]');
-                    const panel = widget.querySelector('.foxy-widget-panel');
+                    const grip  = widget.querySelector('[data-fw-resize]');
+                    const panel = widget.querySelector('.foxy-panel');
                     if (grip && panel) {
-                        let startY, startX, startH, startW;
+                        let sY, sX, sH, sW;
                         grip.addEventListener('pointerdown', e => {
                             e.preventDefault();
-                            startY = e.clientY; startX = e.clientX;
-                            startH = panel.offsetHeight; startW = panel.offsetWidth;
+                            sY = e.clientY; sX = e.clientX;
+                            sH = panel.offsetHeight; sW = panel.offsetWidth;
                             grip.setPointerCapture(e.pointerId);
                         });
                         grip.addEventListener('pointermove', e => {
                             if (!grip.hasPointerCapture(e.pointerId)) return;
-                            const h = Math.max(200, startH - (e.clientY - startY));
-                            const w = Math.max(240, Math.min(window.innerWidth - 40, startW + (e.clientX - startX)));
-                            panel.style.maxHeight = h + 'px';
-                            panel.style.width = w + 'px';
+                            panel.style.maxHeight = Math.max(200, sH - (e.clientY - sY)) + 'px';
+                            panel.style.width     = Math.max(260, Math.min(window.innerWidth - 40, sW + (e.clientX - sX))) + 'px';
                         });
                         grip.addEventListener('pointerup', e => grip.releasePointerCapture(e.pointerId));
-                    }
-
-                    const form = widget.querySelector('form');
-                    if (form) {
-                        const button = form.querySelector('button');
-                        const thinking = form.querySelector('[data-widget-thinking]');
-                        const reply = widget.querySelector('[data-foxy-widget-reply]');
-                        form.addEventListener('submit', async event => {
-                            event.preventDefault();
-                            if (button.disabled) return;
-                            button.disabled = true;
-                            thinking.hidden = false;
-                            reply.textContent = '';
-                            delete reply.dataset.status;
-                            setState('thinking');
-                            try {
-                                const result = await fetch(form.action, { method: 'POST', body: new FormData(form),
-                                    headers: { Accept: 'application/json' }, redirect: 'error' });
-                                if (!result.ok) {
-                                    reply.textContent = result.status === 429 ? 'Espera un momento antes de volver a preguntar.'
-                                        : result.status === 422 ? 'Revisa la pregunta antes de enviarla.' : 'No se pudo enviar. Comprueba que tu sesión sigue abierta.';
-                                    reply.dataset.status = 'error';
-                                    setState('rest');
-                                    return;
-                                }
-                                const answer = await result.json();
-                                reply.textContent = answer.text;
-                                reply.dataset.status = answer.status;
-                                setState(answer.status === 'offline' ? 'sleepy' : ['privacy', 'restricted'].includes(answer.status) ? 'rest' : 'conversation');
-                                if (['generated', 'guide'].includes(answer.status)) form.reset();
-                            } catch {
-                                reply.textContent = 'La conexión se interrumpió. Puedes intentar enviar otra vez.';
-                                reply.dataset.status = 'error';
-                                setState('rest');
-                            } finally {
-                                button.disabled = false;
-                                thinking.hidden = true;
-                            }
-                        });
                     }
                 })();
             </script>
