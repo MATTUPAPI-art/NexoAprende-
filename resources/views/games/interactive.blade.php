@@ -6,10 +6,11 @@
     .gi h2 { margin: 0 0 1rem; font-size: clamp(1.05rem, 3vw, 1.3rem); font-weight: 700; color: var(--ink); line-height: 1.4; }
     .gi [hidden] { display: none !important; }
 
-    .gi-differences-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .65rem; }
+    .gi-differences-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 600px) { .gi-differences-gallery { grid-template-columns: 1fr; } }
     .gi-differences-gallery figure { margin: 0; }
-    .gi-differences-gallery figcaption { text-align: center; margin-top: .25rem; }
-    .gi-differences-canvas { position: relative; aspect-ratio: 8 / 5; background: var(--forest); border-radius: .75rem; overflow: hidden; }
+    .gi-differences-gallery figcaption { text-align: center; margin-top: .25rem; font-size: .88rem; color: var(--muted); }
+    .gi-differences-canvas { position: relative; aspect-ratio: 4 / 3; background: var(--forest); border-radius: .75rem; overflow: hidden; }
     .gi-differences-canvas img, .gi-differences-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .gi-differences-canvas img { object-fit: contain; cursor: crosshair; touch-action: pan-y pinch-zoom; }
     .gi-differences-canvas svg { pointer-events: none; }

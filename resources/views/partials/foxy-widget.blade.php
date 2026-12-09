@@ -1,5 +1,5 @@
 @auth
-    @if (auth()->user()->hasVerifiedEmail() && (auth()->user()->isTutor() || auth()->user()->isProfessional()))
+    @if (auth()->user()->hasVerifiedEmail() && (auth()->user()->isTutor() || auth()->user()->isProfessional()) && !request()->routeIs('foxy.*'))
         @once
             @php
                 $foxyStudent = request()->attributes->get('supervised_profile');

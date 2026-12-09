@@ -365,6 +365,13 @@
         }
         .btn-nav-icon:hover { border-color: var(--pine); color: var(--pine-dark); background: var(--pine-light); }
         [data-color-mode=dark] .btn-nav-icon { background: #1d3330; border-color: #3d5c50; }
+        [data-color-mode=dark] .profile-card { background: #1d3330; border-color: #3d5c50; }
+        [data-color-mode=dark] .profile-card--infantil  { --ss: #2a2010; }
+        [data-color-mode=dark] .profile-card--preadolescente { --ss: #0d2a1f; }
+        [data-color-mode=dark] .profile-card--adolescente { --ss: #1a1f30; }
+        [data-color-mode=dark] .next-hint { background: rgba(217,154,69,.12); border-left-color: var(--amber); color: #e8c97b; }
+        [data-color-mode=dark] .pending-badge { opacity: .9; }
+        [data-color-mode=dark] .session-badge { background: rgba(23,107,91,.25); color: var(--pine-light); }
 
         /* ─── GAMES SECTION ─── */
         .games-section-title {

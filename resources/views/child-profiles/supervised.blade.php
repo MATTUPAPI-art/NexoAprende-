@@ -1031,9 +1031,43 @@
             .sp-main {
                 grid-template-columns: 3fr 2fr;
             }
-            .sp-card--achievements { grid-column: 2; grid-row: 2 / 4; }
-            .sp-card--history { grid-column: 1; grid-row: 3; }
-            .sp-card--preferences { grid-column: 1 / -1; }
+            .sp-card--continue,
+            .sp-card--zones,
+            .sp-card--games,
+            .sp-card--activities,
+            .sp-card--history,
+            .sp-card--preferences,
+            .sp-card--rewards,
+            .sp-card--leave,
+            .sp-card--account { grid-column: 1 / -1; }
+        }
+
+        /* ── CONTINUE CARD ──────────────────────── */
+        .sp-continue-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .sp-continue-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin: 0 0 0.25rem;
+        }
+        .sp-continue-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0 0 0.2rem;
+        }
+        .sp-continue-meta {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin: 0;
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1059,6 +1093,37 @@
         color: var(--ink);
     }
     .sp-hero a { color: var(--pine-dark); }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-history-status {
+        background: #2a3f35; color: #c0cfc6;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-history-status--done {
+        background: #1a3a2e; color: #7ecbab;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-exit-dialog {
+        background: #1d3330; color: #f7f6f0;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field select,
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field input[type="password"] {
+        background: #1d3330; color: #f7f6f0; border-color: #486057;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-avatar-card label {
+        background: #1d3330; border-color: #486057; color: #c0cfc6;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-avatar-card input[type="radio"]:checked + label {
+        border-color: var(--accent); background: rgba(23,107,91,.25);
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-classic { border-color: #486057; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-classic-list a {
+        background: rgba(23,107,91,.2); border-color: rgba(23,107,91,.4); color: #7ecbab;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-activity-item {
+        background: #1d3330; border-color: #486057;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-zone-info { background: #243a33; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-account-links a {
+        color: #7ecbab; border-color: #486057;
+    }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-continue-name { color: #f7f6f0; }
     @media (max-width: 480px) {
         .sp-topbar { gap: .5rem; padding-inline: .75rem; flex-wrap: wrap; }
         .sp-topbar-end { gap: .4rem; }
@@ -1161,13 +1226,25 @@
 
     <!-- MAIN -->
     <main class="sp-main">
-        @if ($rewards)
-            @include('partials.student-rewards')
+        <!-- CONTINUAR AVENTURA -->
+        @if ($history->isNotEmpty() && \App\Models\EducationalGameAttempt::available())
+        @php $lastAttempt = $history->first(); @endphp
+        <section class="sp-card sp-card--continue">
+            <h2>Continuar aventura</h2>
+            <div class="sp-continue-wrap">
+                <div>
+                    <p class="sp-continue-label">Última actividad</p>
+                    <p class="sp-continue-name">{{ $catalog[$lastAttempt->activity_code]['name'] ?? $lastAttempt->activity_code }}</p>
+                    <p class="sp-continue-meta">{{ $lastAttempt->created_at?->diffForHumans() }}{{ $lastAttempt->completed ? ' · Completada' : ' · Intento' }}</p>
+                </div>
+                <a href="{{ route('student.games.index', $profile) }}#{{ $lastAttempt->activity_code }}" class="sp-btn sp-btn--secondary">Seguir jugando →</a>
+            </div>
+        </section>
         @endif
 
         <!-- ZONE MAP (infantil) -->
         @if ($ageGroup === 'infantil' && \App\Models\EducationalGameAttempt::available())
-        <section class="sp-card sp-card--activities">
+        <section class="sp-card sp-card--zones">
             <h2>Elige tu mundo de aventuras</h2>
             <div class="sp-zone-grid">
                 <a href="{{ route('student.games.index', $profile) }}{{ isset($catalog['attention-dogs']) ? '#attention-dogs' : (isset($catalog['spot-differences']) ? '#spot-differences' : '') }}" class="sp-zone sp-zone--attention">
@@ -1195,8 +1272,8 @@
         </section>
         @endif
 
-        <!-- ACTIVITIES -->
-        <section class="sp-card sp-card--activities">
+        <!-- JUEGOS ILUSTRADOS -->
+        <section class="sp-card sp-card--games">
             @if ($ageGroup !== 'infantil' && \App\Models\EducationalGameAttempt::available())
             <div class="sp-world-strips" aria-hidden="true">
                 @if ($worldAttention) <div class="sp-world-strip" style="background-image:url('{{ asset($worldAttention) }}')"></div> @endif
@@ -1236,18 +1313,6 @@
                         <span>Lectura</span>
                     </a>
                 @endif
-                @if ($activitiesAvailable)
-                    <a href="{{ route('activity-assignments.index', $profile) }}" class="sp-activity-item sp-activity-item--assigned">
-                        <span>Actividades asignadas ({{ $pendingActivities }} pendientes)</span>
-                        @if ($pendingActivities > 0)<span class="sp-badge">{{ $pendingActivities }}</span>@endif
-                    </a>
-                @endif
-                @if ($questionnairesAvailable)
-                    <a href="{{ route('assigned-questionnaires.index', $profile) }}" class="sp-activity-item sp-activity-item--assigned">
-                        <span>Cuestionarios asignados ({{ $pendingQuestionnaires }} pendientes)</span>
-                        @if ($pendingQuestionnaires > 0)<span class="sp-badge">{{ $pendingQuestionnaires }}</span>@endif
-                    </a>
-                @endif
             </div>
             @if (\App\Models\EducationalGameAttempt::available())
                 <details class="sp-classic">
@@ -1263,6 +1328,27 @@
                 </details>
             @endif
         </section>
+
+        <!-- TAREAS Y CUESTIONARIOS -->
+        @if ($activitiesAvailable || $questionnairesAvailable)
+        <section class="sp-card sp-card--tasks">
+            <h2>Tareas asignadas</h2>
+            <div class="sp-activity-grid">
+                @if ($activitiesAvailable)
+                    <a href="{{ route('activity-assignments.index', $profile) }}" class="sp-activity-item sp-activity-item--assigned">
+                        <span>Actividades asignadas ({{ $pendingActivities }} pendientes)</span>
+                        @if ($pendingActivities > 0)<span class="sp-badge">{{ $pendingActivities }}</span>@endif
+                    </a>
+                @endif
+                @if ($questionnairesAvailable)
+                    <a href="{{ route('assigned-questionnaires.index', $profile) }}" class="sp-activity-item sp-activity-item--assigned">
+                        <span>Cuestionarios asignados ({{ $pendingQuestionnaires }} pendientes)</span>
+                        @if ($pendingQuestionnaires > 0)<span class="sp-badge">{{ $pendingQuestionnaires }}</span>@endif
+                    </a>
+                @endif
+            </div>
+        </section>
+        @endif
 
         <!-- ACHIEVEMENTS -->
         <section class="sp-card sp-card--achievements">
@@ -1349,6 +1435,11 @@
                 <button class="sp-btn sp-btn--secondary">Guardar preferencias</button>
             </form>
         </section>
+        @endif
+
+        <!-- RECOMPENSAS (tienda / vestuarios) -->
+        @if ($rewards)
+            @include('partials.student-rewards')
         @endif
 
         <!-- LEAVE / ACCOUNT -->

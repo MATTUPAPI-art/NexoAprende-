@@ -380,6 +380,9 @@
     [data-color-mode=dark] .gi [data-game-status]:not(:empty) { background: rgba(23,107,91,.2); color: #8dd4b6; }
     [data-color-mode=dark] .gi-scene { border-color: rgba(23,107,91,.3); }
     [data-color-mode=dark] details summary { color: #7a9e8e; }
+    [data-color-mode=dark] .gi-differences-comparison { border-color: rgba(255,255,255,.12); background: #192620; }
+    [data-color-mode=dark] .gi-differences-comparison summary { color: #7a9e8e; }
+    [data-color-mode=dark] figcaption { color: #7a9e8e; }
 </style>
 
 @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
