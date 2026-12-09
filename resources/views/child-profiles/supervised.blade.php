@@ -859,11 +859,150 @@
     }
 
     /* ══════════════════════════════════════════════════
+       REFINEMENTS V6.5
+    ══════════════════════════════════════════════════ */
+
+    /* Hero — avatar glow pulse */
+    @keyframes sp-avatar-glow {
+        0%, 100% { box-shadow: 0 0 0 6px rgba(255,255,255,.1), 0 8px 32px rgba(0,0,0,.2); }
+        50%       { box-shadow: 0 0 0 14px rgba(255,255,255,.18), 0 12px 48px rgba(0,0,0,.28); }
+    }
+    .sp-hero-avatar-ring { animation: sp-avatar-glow 3s ease-in-out infinite; }
+
+    /* Hero layers slightly more visible */
+    .sp-hero-layer { opacity: .22; filter: saturate(.85) brightness(1.05); }
+
+    /* Hero text shadow */
+    .sp-hero-name { text-shadow: 0 2px 16px rgba(0,0,0,.18); }
+
+    /* Stage pill */
+    .sp-stage-pill { background: rgba(255,255,255,.22); border: 1px solid rgba(255,255,255,.4); padding: .22rem .9rem; }
+
+    /* Hero actions */
+    .sp-hero-btn--edit {
+        background: rgba(255,255,255,.18);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    }
+    .sp-hero-btn--prefs { box-shadow: 0 2px 8px rgba(217,154,69,.35); }
+
+    /* Hero stat pills — glass effect */
+    .sp-hero-stat-pill { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+    /* XP bar thicker + shimmer */
+    .sp-xp-track { height: 7px; }
+    @keyframes sp-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+    .sp-xp-fill {
+        background: linear-gradient(90deg, #c88828 0%, var(--amber) 35%, #ffd97d 50%, var(--amber) 65%, #c88828 100%);
+        background-size: 200% auto;
+        animation: sp-shimmer 3s linear infinite;
+    }
+
+    /* Stats strip — interactive */
+    .sp-stat-card {
+        box-shadow: 0 2px 8px rgba(23,37,34,.06);
+        transition: transform .15s var(--ease), box-shadow .15s;
+        cursor: default;
+    }
+    .sp-stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(23,37,34,.12); }
+
+    /* Continue card */
+    .sp-continue-card { box-shadow: 0 12px 36px rgba(23,37,34,.14), 0 0 0 1px rgba(23,37,34,.04); }
+    .sp-continue-eyebrow { color: var(--amber); font-size: .8rem; }
+
+    /* Section cards — accent top border */
+    .sp-section { border-top: 3px solid var(--accent); }
+    [data-stage="infantil"] .sp-section { border-top-color: var(--amber); }
+
+    /* Game cards */
+    .sp-game-card { box-shadow: 0 4px 12px rgba(23,37,34,.08), 0 0 0 1px rgba(23,37,34,.03); }
+    .sp-game-card:hover, .sp-game-card:focus-visible {
+        transform: translateY(-5px) scale(1.01);
+        box-shadow: 0 12px 32px rgba(23,37,34,.16);
+    }
+    .sp-game-info {
+        padding: .7rem 1rem .8rem;
+        background: linear-gradient(to right, var(--accent-soft) 0%, #fff 100%);
+    }
+    [data-stage="adolescente"] .sp-game-info { background: #f7f6f0; }
+
+    /* Task links — left accent strip */
+    .sp-task-link { border-left: 3px solid transparent; }
+    .sp-task-link--pending { border-left-color: var(--amber); }
+    .sp-task-link:hover { border-left-color: var(--accent); }
+
+    /* Achievement badges */
+    .sp-achievement-badge { font-size: .82rem; padding: .32rem .9rem; box-shadow: 0 2px 8px rgba(23,107,91,.2); }
+
+    /* Progress stats */
+    .sp-progress-stat {
+        transition: transform .15s var(--ease);
+        box-shadow: 0 2px 8px rgba(23,37,34,.06);
+    }
+    .sp-progress-stat:hover { transform: translateY(-2px); }
+    .sp-progress-stat strong { font-size: 1.75rem; }
+
+    /* Modals */
+    .sp-modal { box-shadow: 0 24px 72px rgba(23,37,34,.35), 0 0 0 1px rgba(23,37,34,.06); }
+    .sp-modal-body { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .sp-modal-close {
+        width: 2.1rem; height: 2.1rem; font-size: 1.15rem;
+        border: 1px solid var(--border); color: var(--ink);
+    }
+    .sp-modal-close:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+    /* Rewards modal — better stats bar */
+    #sp-rewards-modal .sr-stats {
+        display: flex; gap: .6rem; margin-bottom: 1.25rem;
+        padding: .8rem 1rem; background: var(--accent-soft);
+        border-radius: 1rem; border: 1px solid rgba(23,107,91,.12);
+    }
+    #sp-rewards-modal .sr-stat {
+        flex: 1; text-align: center; padding: .5rem .4rem;
+        background: rgba(255,255,255,.65); border-radius: .75rem; min-width: 0;
+    }
+    #sp-rewards-modal .sr-stat-value {
+        font-size: 1.5rem; font-weight: 800; display: block;
+        color: var(--accent-dark); line-height: 1; margin-bottom: .15rem;
+    }
+    #sp-rewards-modal .sr-stat-label {
+        font-size: .62rem; color: var(--muted); text-transform: uppercase;
+        letter-spacing: .04em; display: block;
+    }
+    #sp-rewards-modal .sr-stat--streak .sr-stat-value { color: var(--amber); }
+
+    /* Reward option cards */
+    #sp-rewards-modal .sr-reward-option {
+        border-radius: 1rem !important;
+        transition: transform .15s, box-shadow .15s, border-color .15s !important;
+        box-shadow: 0 1px 4px rgba(23,37,34,.06) !important;
+    }
+    #sp-rewards-modal .sr-reward-option--equipped {
+        box-shadow: 0 0 0 2px var(--accent), 0 4px 16px rgba(23,107,91,.18) !important;
+    }
+    #sp-rewards-modal label:hover .sr-reward-option {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(23,37,34,.12) !important;
+    }
+
+    /* Avatar picker */
+    .sp-avatar-card label {
+        transition: border-color .15s, transform .15s, box-shadow .15s;
+    }
+    .sp-avatar-card label:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(23,37,34,.1); }
+    .sp-avatar-card input:checked + label {
+        box-shadow: 0 0 0 2px var(--accent), 0 4px 12px rgba(23,107,91,.15);
+    }
+
+    /* ══════════════════════════════════════════════════
        REDUCED MOTION
     ══════════════════════════════════════════════════ */
     @media (prefers-reduced-motion: reduce) {
         *, .sp-section, .sp-continue-card { transition: none !important; animation: none !important; }
         .sp-xp-fill { transition: none !important; }
+        .sp-hero-avatar-ring { animation: none !important; }
     }
     </style>
 </head>
@@ -924,6 +1063,16 @@
     [data-student-frame="marco-dorado"] .sp-hero-avatar-ring {
         border-color: #d99a45; box-shadow: 0 0 0 6px rgba(217,154,69,.25), 0 8px 32px rgba(0,0,0,.2);
     }
+
+    /* V6.5 dark mode additions */
+    [data-color-mode="dark"] .sp-section { border-top-color: rgba(23,107,91,.55); }
+    [data-color-mode="dark"] [data-stage="infantil"] .sp-section { border-top-color: rgba(217,154,69,.55); }
+    [data-color-mode="dark"] .sp-game-info { background: #1d3330; }
+    [data-color-mode="dark"] [data-stage="adolescente"] .sp-game-info { background: #1d3330; }
+    [data-color-mode="dark"] .sp-modal-close:hover { background: #f7f6f0; color: #172522; border-color: #f7f6f0; }
+    [data-color-mode="dark"] #sp-rewards-modal .sr-stat { background: rgba(255,255,255,.08); }
+    [data-color-mode="dark"] #sp-rewards-modal .sr-stats { background: rgba(23,107,91,.2); border-color: rgba(23,107,91,.2); }
+    [data-color-mode="dark"] #sp-rewards-modal .sr-stat-value { color: #9bd7c2; }
 </style>
 
 @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp

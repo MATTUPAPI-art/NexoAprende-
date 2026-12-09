@@ -38,14 +38,14 @@
                 /* ── ROOT ── */
                 .foxy-widget {
                     position: fixed; bottom: 1.25rem; left: 1.25rem; z-index: 200;
-                    display: flex; flex-direction: column-reverse; gap: .55rem;
+                    display: flex; flex-direction: column-reverse; gap: .6rem;
                     font-family: 'Inter', system-ui, sans-serif; font-size: 14px;
                     color: #172522; width: fit-content;
                     max-width: calc(100vw - 2.5rem);
                 }
                 .foxy-widget[data-foxy-hidden] { display: none; }
 
-                /* ── TRIGGER (floating avatar) ── */
+                /* ── TRIGGER ── */
                 .foxy-widget > summary { list-style: none; cursor: pointer; display: block; }
                 .foxy-widget > summary::-webkit-details-marker { display: none; }
                 .foxy-trigger {
@@ -57,10 +57,10 @@
                 .foxy-trigger-img {
                     width: clamp(80px, 12vw, 112px); height: clamp(88px, 13vw, 124px);
                     object-fit: contain; background: transparent;
-                    filter: drop-shadow(0 4px 8px rgba(0,0,0,.24));
-                    display: block; transition: transform .18s;
+                    filter: drop-shadow(0 6px 18px rgba(0,0,0,.28)) drop-shadow(0 2px 4px rgba(0,0,0,.12));
+                    display: block; transition: transform .2s;
                 }
-                .foxy-trigger:hover .foxy-trigger-img { transform: scale(1.06); }
+                .foxy-trigger:hover .foxy-trigger-img { transform: scale(1.07); }
                 .foxy-widget[open] > summary,
                 .foxy-widget:not([open]) > .foxy-panel { display: none; }
 
@@ -77,124 +77,141 @@
                 /* ── PANEL ── */
                 .foxy-panel {
                     position: relative; display: flex; flex-direction: column;
-                    background: #fffdf5; border: 1px solid #c8dbd4;
-                    border-radius: 1rem; overflow: hidden;
+                    background: #fff; border: none;
+                    border-radius: 1.25rem; overflow: hidden;
                     width: min(23rem, calc(100vw - 2.5rem));
-                    height: min(23rem, 55dvh);
+                    height: min(24rem, 58dvh);
                     max-height: calc(100dvh - 5rem);
-                    box-shadow: 0 8px 32px rgba(23,37,34,.16), 0 0 0 1px rgba(23,107,91,.07);
+                    box-shadow: 0 16px 48px rgba(23,37,34,.2), 0 0 0 1px rgba(23,37,34,.06), 0 2px 8px rgba(23,107,91,.06);
                 }
 
                 /* ── RESIZE GRIP ── */
                 .foxy-resize-grip {
                     position: absolute; top: 0; right: 0; z-index: 2;
                     width: 28px; height: 28px; cursor: nesw-resize; touch-action: none;
-                    display: grid; place-items: center; border-radius: 0 1rem 0 0;
-                    color: rgba(255,255,255,.75); opacity: .6;
+                    display: grid; place-items: center; border-radius: 0 1.25rem 0 0;
+                    color: rgba(255,255,255,.75); opacity: .55;
                 }
                 .foxy-resize-grip:hover { opacity: 1; }
                 .foxy-resize-grip svg { pointer-events: none; }
 
-                /* ── HEADER (WhatsApp style) ── */
+                /* ── HEADER ── */
                 .foxy-panel-header {
                     display: flex; align-items: center; gap: .65rem;
-                    padding: .75rem 1rem;
-                    background: linear-gradient(135deg, #176b5b 0%, #1a7e6b 100%);
+                    padding: .9rem 1rem .88rem;
+                    background: linear-gradient(135deg, #0e3f30 0%, #176b5b 55%, #1e8c76 100%);
                     color: #fff; flex-shrink: 0;
+                    border-radius: 1.25rem 1.25rem 0 0;
                 }
                 .fw-avatar-wrap { position: relative; flex-shrink: 0; }
                 .fw-avatar {
-                    width: 38px; height: 38px; border-radius: 50%;
-                    object-fit: contain; padding: 3px;
-                    background: rgba(255,255,255,.18);
-                    border: 2px solid rgba(255,255,255,.32);
+                    width: 40px; height: 40px; border-radius: 50%;
+                    object-fit: contain; padding: 4px;
+                    background: rgba(255,255,255,.2);
+                    border: 2.5px solid rgba(255,255,255,.45);
+                    box-shadow: 0 2px 8px rgba(0,0,0,.18);
                     display: block;
                 }
                 .fw-avatar-online {
-                    width: 10px; height: 10px; border-radius: 50%;
-                    background: #4ade80; border: 2px solid #176b5b;
-                    position: absolute; bottom: 0; right: -1px;
+                    width: 11px; height: 11px; border-radius: 50%;
+                    background: #4ade80; border: 2px solid #0e3f30;
+                    position: absolute; bottom: 1px; right: -1px;
                 }
                 .fw-info { flex: 1; min-width: 0; }
-                .fw-info strong { display: block; font-size: .93rem; font-weight: 800; line-height: 1.2; }
-                .fw-info small { font-size: .71rem; opacity: .75; }
+                .fw-info strong { display: block; font-size: .95rem; font-weight: 800; line-height: 1.2; }
+                .fw-info small { font-size: .71rem; opacity: .72; letter-spacing: .01em; }
                 .foxy-close-btn, .foxy-expand-btn {
-                    background: rgba(255,255,255,.15); border: none; color: #fff;
+                    background: rgba(255,255,255,.12); border: none; color: #fff;
                     font-size: 1rem; line-height: 1; cursor: pointer;
-                    width: 1.75rem; height: 1.75rem; border-radius: 50%;
+                    width: 2rem; height: 2rem; border-radius: 50%;
                     display: flex; align-items: center; justify-content: center;
                     padding: 0; flex-shrink: 0; transition: background .15s;
                 }
                 .foxy-close-btn { margin-left: auto; font-size: 1.1rem; }
-                .foxy-close-btn:hover, .foxy-expand-btn:hover { background: rgba(255,255,255,.3); }
+                .foxy-close-btn:hover, .foxy-expand-btn:hover { background: rgba(255,255,255,.26); }
                 .foxy-close-btn:focus-visible, .foxy-expand-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
 
                 /* Expanded state */
                 .foxy-widget[data-fw-expanded] .foxy-panel {
                     width: min(560px, calc(100vw - 2.5rem)) !important;
-                    height: min(34rem, 70dvh);
+                    height: min(34rem, 72dvh);
                     max-height: calc(100dvh - 5rem);
                 }
 
                 /* ── CHAT AREA ── */
                 .fw-chat {
-                    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .75rem 1rem;
-                    display: flex; flex-direction: column; gap: .45rem;
-                    background: #f0ede5; scroll-behavior: smooth;
+                    flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+                    padding: .9rem 1rem;
+                    display: flex; flex-direction: column; gap: .5rem;
+                    background: #f0ece1; scroll-behavior: smooth;
+                    scrollbar-width: thin; scrollbar-color: #d4cfc5 transparent;
                 }
-                .fw-msg { display: flex; flex-direction: column; gap: .05rem; }
+                .fw-msg { display: flex; flex-direction: column; gap: .06rem; }
                 .fw-msg--bot { align-items: flex-start; }
                 .fw-msg--user { align-items: flex-end; }
                 .fw-bubble {
-                    max-width: 82%; padding: .5rem .78rem;
-                    font-size: .875rem; line-height: 1.5; margin: 0;
+                    max-width: 82%; padding: .55rem .88rem;
+                    font-size: .875rem; line-height: 1.55; margin: 0;
                     word-wrap: break-word; word-break: break-word;
-                    box-shadow: 0 1px 2px rgba(0,0,0,.1);
                 }
                 .fw-msg--bot .fw-bubble {
                     background: #fff; color: #25342f;
-                    border-radius: 0 .85rem .85rem .85rem;
+                    border-radius: 0 1rem 1rem 1rem;
+                    box-shadow: 0 1px 4px rgba(23,37,34,.1), 0 0 0 1px rgba(23,37,34,.04);
                 }
                 .fw-msg--user .fw-bubble {
-                    background: #d1f0e0; color: #1a3828;
-                    border-radius: .85rem 0 .85rem .85rem;
+                    background: linear-gradient(145deg, #1e8c76 0%, #176b5b 100%);
+                    color: #e8fff8;
+                    border-radius: 1rem .15rem 1rem 1rem;
+                    box-shadow: 0 2px 8px rgba(23,107,91,.3);
                 }
-                .fw-msg[data-msg-status="error"] .fw-bubble { background: #fff3d9; color: #7a4a00; }
-                .fw-msg[data-msg-status="call"] .fw-bubble { background: #fff3d9; border: 1px solid #d99a45; color: #5a3800; }
+                .fw-msg[data-msg-status="error"] .fw-bubble {
+                    background: #fff3d9; color: #7a4a00;
+                    border-radius: 0 1rem 1rem 1rem;
+                    box-shadow: 0 1px 3px rgba(217,154,69,.18);
+                }
+                .fw-msg[data-msg-status="call"] .fw-bubble {
+                    background: #fff3d9; border: 1px solid #d99a45; color: #5a3800;
+                    border-radius: 0 1rem 1rem 1rem;
+                }
 
-                /* Typing dots (replaces blinking text) */
+                /* Typing dots */
                 .fw-bubble--typing {
-                    display: flex; gap: .28rem; align-items: center;
-                    padding: .62rem .85rem; background: #fff;
-                    border-radius: 0 .85rem .85rem .85rem;
+                    display: flex; gap: .3rem; align-items: center;
+                    padding: .65rem .9rem; background: #fff;
+                    border-radius: 0 1rem 1rem 1rem;
+                    box-shadow: 0 1px 4px rgba(23,37,34,.1), 0 0 0 1px rgba(23,37,34,.04);
                 }
                 .fw-bubble--typing span {
-                    display: block; width: 7px; height: 7px; border-radius: 50%;
-                    background: #9bb5aa;
+                    display: block; width: 7.5px; height: 7.5px; border-radius: 50%;
+                    background: #96b5a9;
                     animation: fw-dot 1.2s ease-in-out infinite;
                 }
                 .fw-bubble--typing span:nth-child(2) { animation-delay: .18s; }
                 .fw-bubble--typing span:nth-child(3) { animation-delay: .36s; }
                 @keyframes fw-dot {
-                    0%, 70%, 100% { transform: translateY(0); opacity: .35; }
+                    0%, 70%, 100% { transform: translateY(0); opacity: .4; }
                     35% { transform: translateY(-5px); opacity: 1; }
                 }
 
                 /* Timestamps */
                 .fw-time {
-                    font-size: .63rem; color: #9eb8ae; display: block;
-                    padding: .04rem .35rem; max-width: 82%;
+                    font-size: .62rem; color: #97b2a9; display: block;
+                    padding: .04rem .4rem; max-width: 82%;
                 }
-                .fw-msg--user .fw-time { text-align: right; }
+                .fw-msg--user .fw-time { text-align: right; color: rgba(23,107,91,.72); }
 
                 /* ── COMPOSE ── */
-                .fw-compose { display: flex; flex-direction: column; flex-shrink: 0; border-top: 1px solid #e0ddd5; background: #fffdf5; }
+                .fw-compose {
+                    display: flex; flex-direction: column; flex-shrink: 0;
+                    border-top: 1px solid #e5e0d4; background: #fefdf8;
+                }
 
                 .fw-quick-wrap { border: none; }
                 .fw-quick-toggle {
                     list-style: none; cursor: pointer;
-                    font-family: inherit; font-size: .72rem; font-weight: 600;
-                    color: #7a9e8e; padding: .4rem .75rem .15rem;
+                    font-family: inherit; font-size: .71rem; font-weight: 600;
+                    color: #7a9e8e; padding: .42rem .88rem .2rem;
                     display: flex; align-items: center; gap: .3rem;
                     user-select: none;
                 }
@@ -204,58 +221,69 @@
 
                 .fw-chips {
                     display: flex; flex-wrap: wrap; gap: .3rem;
-                    padding: .2rem .75rem .4rem;
+                    padding: .15rem .88rem .48rem;
                 }
                 .fw-chip {
-                    font-family: inherit; font-size: .74rem; font-weight: 600;
-                    padding: .28rem .65rem; border-radius: 2rem;
-                    border: 1.5px solid #c8dbd4; background: #fff; color: #176b5b;
+                    font-family: inherit; font-size: .73rem; font-weight: 600;
+                    padding: .3rem .68rem; border-radius: .6rem;
+                    border: 1.5px solid #c0dbd4; background: #f0f7f4; color: #124f41;
                     cursor: pointer; transition: all .15s; white-space: nowrap;
                 }
-                .fw-chip:hover { background: #176b5b; color: #fff; border-color: #176b5b; }
+                .fw-chip:hover {
+                    background: #176b5b; color: #fff; border-color: #176b5b;
+                    transform: translateY(-1px); box-shadow: 0 2px 6px rgba(23,107,91,.25);
+                }
                 .fw-chip[aria-pressed="true"] { background: #105446; color: #fff; border-color: #105446; }
 
                 .fw-input-row {
                     display: flex; align-items: center; gap: .4rem;
-                    padding: .45rem .75rem;
+                    padding: .5rem .75rem .45rem;
                 }
                 .fw-input-row [data-fw-form] { flex: 1; display: flex; align-items: center; gap: .4rem; margin: 0; }
                 .fw-input {
-                    flex: 1; padding: .48rem .78rem;
-                    border: 1.5px solid #d7ded4; border-radius: 2rem;
-                    font-family: inherit; font-size: 1rem; color: #25342f;
-                    background: #fff; outline: none; transition: border-color .15s;
+                    flex: 1; padding: .52rem .9rem;
+                    border: 1.5px solid #ddd8cc; border-radius: 1.5rem;
+                    font-family: inherit; font-size: .88rem; color: #25342f;
+                    background: #f7f5ee; outline: none;
+                    transition: border-color .15s, background .15s, box-shadow .15s;
                     min-width: 0;
                 }
-                .fw-input:focus { border-color: #176b5b; }
-                .fw-input::placeholder { color: #9bb5aa; }
+                .fw-input:focus { border-color: #176b5b; background: #fff; box-shadow: 0 0 0 3px rgba(23,107,91,.1); }
+                .fw-input::placeholder { color: #a4bab2; }
                 .fw-send-btn {
-                    flex-shrink: 0; width: 2.1rem; height: 2.1rem; border-radius: 50%;
-                    background: #176b5b; color: #fff; border: none;
+                    flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 50%;
+                    background: linear-gradient(135deg, #1e8c76 0%, #176b5b 100%);
+                    color: #fff; border: none;
                     display: flex; align-items: center; justify-content: center;
-                    cursor: pointer; transition: background .15s, transform .1s;
+                    cursor: pointer;
+                    transition: background .15s, transform .15s, box-shadow .15s;
+                    box-shadow: 0 2px 8px rgba(23,107,91,.3);
                 }
-                .fw-send-btn:hover { background: #105446; transform: scale(1.07); }
-                .fw-send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+                .fw-send-btn:hover {
+                    background: linear-gradient(135deg, #25a287 0%, #1a7a68 100%);
+                    transform: scale(1.07); box-shadow: 0 4px 12px rgba(23,107,91,.4);
+                }
+                .fw-send-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
 
                 .fw-footer {
                     display: flex; align-items: center; gap: .4rem;
-                    padding: .3rem .75rem .55rem; flex-wrap: wrap;
+                    padding: .28rem .88rem .52rem; flex-wrap: wrap;
+                    border-top: 1px solid #eae6dd;
                 }
                 .fw-call-btn {
                     font-size: 1.05rem; line-height: 1; background: none; border: none;
-                    cursor: pointer; padding: .2rem .3rem; border-radius: .3rem;
+                    cursor: pointer; padding: .2rem .3rem; border-radius: .4rem;
                     transition: transform .15s;
                 }
-                .fw-call-btn:hover { transform: scale(1.18); }
+                .fw-call-btn:hover { transform: scale(1.18); background: rgba(23,107,91,.08); }
                 .fw-hist-link {
-                    font-size: .73rem; color: #176b5b; font-weight: 600;
-                    text-decoration: none; padding: .18rem .4rem; border-radius: .3rem;
-                    white-space: nowrap;
+                    font-size: .72rem; color: #176b5b; font-weight: 600;
+                    text-decoration: none; padding: .18rem .45rem; border-radius: .3rem;
+                    white-space: nowrap; border: 1px solid transparent; transition: all .15s;
                 }
-                .fw-hist-link:hover { text-decoration: underline; }
+                .fw-hist-link:hover { border-color: rgba(23,107,91,.3); background: rgba(23,107,91,.06); }
                 .fw-dismiss-btn {
-                    margin-left: auto; font-size: .72rem; color: #7a9e8e;
+                    margin-left: auto; font-size: .71rem; color: #9eb8ae;
                     background: none; border: none; cursor: pointer; font-family: inherit;
                     padding: .18rem .3rem; transition: color .15s;
                 }
@@ -267,8 +295,10 @@
                     position: fixed; bottom: 1.25rem; left: 1.25rem; z-index: 200;
                     display: inline-flex; align-items: center; gap: .4rem;
                     padding: .45rem .9rem; border-radius: 2rem;
-                    background: #176b5b; color: #fff; font-weight: 700; font-size: .82rem;
-                    border: none; cursor: pointer; box-shadow: 0 4px 16px rgba(23,107,91,.35);
+                    background: linear-gradient(135deg, #1e8c76 0%, #176b5b 100%);
+                    color: #fff; font-weight: 700; font-size: .82rem;
+                    border: none; cursor: pointer;
+                    box-shadow: 0 4px 16px rgba(23,107,91,.4);
                     font-family: 'Inter', system-ui, sans-serif;
                 }
 
@@ -281,38 +311,42 @@
 
                 /* ── DARK MODE ── */
                 [data-color-mode=dark] .foxy-panel {
-                    background: #1d3330; border-color: #3d5c50;
+                    background: #1d3330;
+                    box-shadow: 0 16px 48px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.04);
                 }
                 [data-color-mode=dark] .fw-chat {
-                    background: #172522;
+                    background: #172522; scrollbar-color: #3d5c50 transparent;
                 }
                 [data-color-mode=dark] .fw-msg--bot .fw-bubble {
                     background: #243a33; color: #e8f4ef;
+                    box-shadow: 0 1px 4px rgba(0,0,0,.2), 0 0 0 1px rgba(255,255,255,.04);
                 }
                 [data-color-mode=dark] .fw-msg--user .fw-bubble {
-                    background: #1a4035; color: #c8f0de;
+                    background: linear-gradient(145deg, #1e8c76 0%, #145e4f 100%);
+                    color: #e0fff5;
                 }
-                [data-color-mode=dark] .fw-compose {
-                    background: #1d3330; border-color: #3d5c50;
+                [data-color-mode=dark] .fw-msg--user .fw-time { color: rgba(180,220,210,.65); }
+                [data-color-mode=dark] .fw-bubble--typing {
+                    background: #243a33;
+                    box-shadow: 0 1px 4px rgba(0,0,0,.2), 0 0 0 1px rgba(255,255,255,.04);
                 }
-                [data-color-mode=dark] .fw-chip {
-                    background: #243a33; border-color: #3d5c50; color: #7ecbab;
-                }
-                [data-color-mode=dark] .fw-chip:hover {
-                    background: #176b5b; color: #fff; border-color: #176b5b;
-                }
-                [data-color-mode=dark] .fw-input {
-                    background: #243a33; border-color: #3d5c50; color: #e8f4ef;
-                }
+                [data-color-mode=dark] .fw-bubble--typing span { background: #5a8878; }
+                [data-color-mode=dark] .fw-time { color: #728f85; }
+                [data-color-mode=dark] .fw-compose { background: #1d3330; border-color: #3d5c50; }
+                [data-color-mode=dark] .fw-footer { border-color: #2d4a40; }
+                [data-color-mode=dark] .fw-chip { background: #243a33; border-color: #3d5c50; color: #7ecbab; }
+                [data-color-mode=dark] .fw-chip:hover { background: #176b5b; color: #fff; border-color: #176b5b; }
+                [data-color-mode=dark] .fw-input { background: #243a33; border-color: #3d5c50; color: #e8f4ef; }
                 [data-color-mode=dark] .fw-input::placeholder { color: #a1b6ad; }
-                [data-color-mode=dark] .fw-input:focus { border-color: #7ecbab; }
+                [data-color-mode=dark] .fw-input:focus { border-color: #7ecbab; background: #2a4a3f; box-shadow: 0 0 0 3px rgba(126,203,171,.12); }
                 [data-color-mode=dark] .fw-hist-link { color: #7ecbab; }
+                [data-color-mode=dark] .fw-hist-link:hover { background: rgba(126,203,171,.08); border-color: rgba(126,203,171,.25); }
                 [data-color-mode=dark] :is(.fw-dismiss-btn, .fw-quick-toggle) { color: #a1b6ad; }
 
                 /* ── REDUCED MOTION ── */
                 @media (prefers-reduced-motion: reduce) {
                     .foxy-trigger, .foxy-widget:not([open])[data-foxy-state] .foxy-trigger { animation: none !important; }
-                    .fw-bubble { transition: none !important; }
+                    .fw-bubble, .fw-chip, .fw-send-btn { transition: none !important; }
                 }
             </style>
 
@@ -377,7 +411,7 @@
                                 <form id="foxy-widget-form" method="POST" action="{{ route($foxyAdult ? 'foxy.chat' : 'foxy.student', $chatScope) }}" data-fw-form data-foxy-transport>
                                     @csrf
                                     <input class="fw-input" type="text" name="question" aria-label="Mensaje para Foxy"
-                                        placeholder="Escr?bele a Foxy?" minlength="3" maxlength="400" required autocomplete="off" data-fw-input>
+                                        placeholder="Pregúntale a Foxy…" minlength="3" maxlength="400" required autocomplete="off" data-fw-input>
                                     <button class="fw-send-btn" type="submit" aria-label="Enviar mensaje">
                                         <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
                                             <path d="M13 7.5 2 2l2.5 5.5L2 13 13 7.5Z" fill="currentColor"/>

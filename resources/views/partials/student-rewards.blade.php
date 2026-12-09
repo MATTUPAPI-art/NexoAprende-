@@ -49,7 +49,7 @@
                     <label style="cursor:pointer">
                         <input type="radio" name="reward" value="{{ \App\Services\LearningRewards::REMOVE_OUTFIT }}" style="position:absolute;opacity:0;width:0;height:0">
                         <div class="sr-reward-option" style="border:2px solid var(--border);border-radius:.75rem;padding:.5rem;text-align:center;font-size:.7rem;color:var(--muted)">
-                            Quitar vestuario de Foxy ? volver al original
+                            Quitar vestuario de Foxy → volver al original
                         </div>
                     </label>
                 @endif
