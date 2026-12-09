@@ -71,6 +71,9 @@ class LearningRewards
             $day->subDay();
         }
         $preferences = DB::table('student_reward_preferences')->where('child_profile_id', $profile)->first();
+        $equipped = self::decodePreferences($preferences);
+        $displayName = $equipped['_display_name'] ?? null;
+        unset($equipped['_display_name']);
         $unlocks = (clone $events)->where('event_key', 'like', 'reward:%')->pluck('event_key')
             ->map(fn ($key) => substr($key, strlen('reward:')))->all();
         $nextCost = collect(array_diff_key(self::REWARDS, array_flip($unlocks)))->min(2);
@@ -80,8 +83,40 @@ class LearningRewards
             'earned' => (int) (clone $events)->where('points', '>', 0)->sum('points'),
             'unlocks' => $unlocks, 'next_cost' => $nextCost,
             'theme' => $preferences?->theme ?? 'system',
-            'equipped' => json_decode($preferences?->equipped ?? '{}', true, flags: JSON_THROW_ON_ERROR),
+            'equipped' => $equipped, 'display_name' => $displayName,
         ];
+    }
+
+    public static function foxyOutfit(int $profile): ?string
+    {
+        if (!self::available()) {
+            return null;
+        }
+        $preferences = DB::table('student_reward_preferences')->where('child_profile_id', $profile)->first();
+        $outfit = self::decodePreferences($preferences)['foxy_outfit'] ?? null;
+
+        return is_string($outfit) && (self::REWARDS[$outfit][0] ?? null) === 'foxy_outfit' ? $outfit : null;
+    }
+
+    public static function updateDisplayName(int $profile, ?string $displayName): void
+    {
+        $preferences = DB::table('student_reward_preferences')->where('child_profile_id', $profile)->first();
+        self::savePreferences($profile, $preferences?->theme ?? 'system', self::decodePreferences($preferences), $displayName);
+    }
+
+    private static function decodePreferences(?object $preferences): array
+    {
+        return json_decode($preferences?->equipped ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private static function savePreferences(int $profile, string $theme, array $equipped, ?string $displayName): void
+    {
+        unset($equipped['_display_name']);
+        if ($displayName !== null) {
+            $equipped['_display_name'] = $displayName;
+        }
+        DB::table('student_reward_preferences')->updateOrInsert(['child_profile_id' => $profile],
+            ['theme' => $theme, 'equipped' => json_encode((object) $equipped, JSON_THROW_ON_ERROR)]);
     }
 
     public static function customize(ChildProfile $profile, string $theme, ?string $reward): void
@@ -106,8 +141,7 @@ class LearningRewards
                     $equipped[$category] = $reward;
                 }
             }
-            DB::table('student_reward_preferences')->updateOrInsert(['child_profile_id' => $profile->id],
-                ['theme' => $theme, 'equipped' => json_encode($equipped, JSON_THROW_ON_ERROR)]);
+            self::savePreferences($profile->id, $theme, $equipped, $state['display_name']);
         });
     }
 }

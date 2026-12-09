@@ -162,6 +162,7 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa
     Route::post('/ayuda', [\App\Http\Controllers\FoxyController::class, 'help'])->middleware('throttle:8,1,foxy')->name('foxy.help');
     Route::post('/ayuda/conversacion', [\App\Http\Controllers\FoxyController::class, 'chat'])->middleware('throttle:6,1,foxy-chat')->block(45, 5)->name('foxy.chat');
     Route::delete('/ayuda/conversacion', [\App\Http\Controllers\FoxyController::class, 'reset'])->block(45, 5)->name('foxy.reset');
+    Route::post('/ayuda/estudiante', [\App\Http\Controllers\FoxyController::class, 'student'])->middleware('throttle:12,1,foxy-student')->name('foxy.student');
     Route::controller(\App\Http\Controllers\EducationalGameController::class)->prefix('perfiles/{childProfile}/juegos')->whereNumber('childProfile')->group(function (): void {
         Route::get('/', 'index')->name('student.games.index');
         Route::post('/', 'start')->middleware('throttle:30,1,game-start')->name('student.games.start');

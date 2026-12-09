@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -24,7 +25,7 @@ class SupervisedStudentController extends Controller
         abort_unless($request->user()->isTutor(), 403);
         $profile = $request->user()->childProfiles()->findOrFail($childProfile);
         abort_if($profile->autonomous_at, 403);
-        $request->session()->forget(['auth.password_confirmed_at', 'url.intended', 'google_link', 'state', 'foxy.conversation']);
+        $request->session()->forget(['auth.password_confirmed_at', 'url.intended', 'google_link', 'state', 'foxy.conversation', 'foxy.profile_conversations', 'foxy.redirects']);
         $request->session()->regenerate(true);
         $request->session()->put('student.supervision', ['tutor' => $request->user()->id, 'profile' => $profile->id]);
         Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));
@@ -100,8 +101,16 @@ class SupervisedStudentController extends Controller
         $input = $request->validate([
             'student_avatar' => ['required', 'string', Rule::in(array_keys(StudentExperience::AVATARS))],
             'student_display' => ['required', 'string', Rule::in(array_keys(StudentExperience::DISPLAYS))],
+            'student_display_name' => ['sometimes', 'nullable', 'string', 'max:32', 'regex:/^[\p{L}\p{M}\p{N}]+(?:[ .\x{2019}\x{27}-][\p{L}\p{M}\p{N}]+)*$/uD'],
         ]);
-        $profile->newQuery()->whereKey($profile->id)->where('user_id', $request->user()->id)->update($input);
+        DB::transaction(function () use ($profile, $request, $input): void {
+            $locked = ChildProfile::lockOwned($profile->id, $request->user()->id);
+            $locked->forceFill(['student_avatar' => $input['student_avatar'], 'student_display' => $input['student_display']])->save();
+            if (array_key_exists('student_display_name', $input)) {
+                abort_unless(LearningRewards::available(), 404);
+                LearningRewards::updateDisplayName($locked->id, $input['student_display_name']);
+            }
+        });
 
         return ($childProfile === null ? redirect()->route('student.supervised') : redirect()->route('student.own', $profile))
             ->with('success', 'Preferencias guardadas.');

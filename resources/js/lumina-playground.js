@@ -4,6 +4,11 @@ export function scoreBounce(launch) {
     return launch.bounces === 1 ? 1 : launch.bounces === 6 ? 2 : 0;
 }
 
+export function bounceAward(launch) {
+    const delta = scoreBounce(launch);
+    return delta ? { kind: 'launch', id: launch.id, value: launch.bounces === 1 ? 1 : 3, delta } : null;
+}
+
 const categories = {
     planets: ['planet-green', 'planet-purple', 'planet-orange'],
     animals: ['cat', 'rabbit', 'bear'],
@@ -32,48 +37,68 @@ function setup(root) {
         return [item.id, image];
     }));
     let width = 1, height = 1, objects = [], grabbed = null, alien = null;
-    let score = 0, record = 0, waiting = 0, tick = 0;
+    let score = 0, record = 0, waiting = 0, serial = 0;
     let time = 0, paused = false, ended = false, accessible = false;
+    let started = false, requestedAccessible = assisted.checked, activeCategory = category.value;
+    const contacts = new Set();
     let inView = false;
-    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }).observe(canvas);
+    new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; }).observe(root);
     try { record = Math.max(0, Number(localStorage.getItem(recordKey)) || 0); } catch { /* storage may be blocked */ }
 
-    function points(amount) {
-        score += amount;
+    function updateScore(award = null) {
+        if (award) score += award.delta;
         if (score > record) {
             record = score;
             try { localStorage.setItem(recordKey, String(record)); } catch { /* keep an in-memory record */ }
         }
         output.value = score;
         recordOutput.value = record;
+        if (award) root.dispatchEvent(new CustomEvent('lumina:playground-score', { bubbles: true, detail: { ...award, score } }));
+    }
+
+    function syncControls() {
+        launch.disabled = paused || ended || objects.every(item => item.launch);
+        capture.disabled = paused || ended || !alien;
+    }
+
+    function recordBounce(item) {
+        const award = bounceAward(item.launch);
+        if (award) updateScore(award);
     }
 
     function reset() {
         score = 0;
         waiting = 3 + Math.random() * 5;
-        tick = 0;
+        started = false;
         ended = false;
         alien = null;
         grabbed = null;
         rules.open = false;
         status.textContent = '';
-        points(0);
-        capture.disabled = true;
-        launch.disabled = paused;
-        fit();
+        updateScore();
+        fit(true);
+        syncControls();
     }
 
-    function fit() {
-        if (accessible || !ctx) return;
+    function fit(rebuild = false) {
         const bounds = canvas.getBoundingClientRect();
-        if (!bounds.width || !bounds.height) return;
-        width = bounds.width;
-        height = bounds.height;
-        const scale = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = width * scale;
-        canvas.height = height * scale;
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
-        objects = categories[category.value].map((id, index) => {
+        const oldWidth = width;
+        const oldHeight = height;
+        width = bounds.width || Math.max(1, canvas.parentElement.clientWidth);
+        height = bounds.height || (window.matchMedia('(max-width: 600px)').matches ? 300 : 420);
+        if (!accessible && ctx) {
+            const scale = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * scale;
+            canvas.height = height * scale;
+            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        }
+        for (const item of [...objects, ...(alien ? [alien] : [])]) {
+            item.x = Math.min(width - item.r, Math.max(item.r, item.x * width / oldWidth));
+            item.y = Math.min(height - item.r, Math.max(item.r, item.y * height / oldHeight));
+        }
+        if (!rebuild) return;
+        contacts.clear();
+        objects = categories[activeCategory].map((id, index) => {
             const item = catalog.find(entry => entry.id === id);
             return { ...item, r: Math.min(item.r, width / 9), x: width * (index + 1) / 4, y: height * .5,
                 vx: (index - 1) * .8, vy: index % 2 ? -.7 : .7, launch: null };
@@ -82,37 +107,40 @@ function setup(root) {
     }
 
     function mode() {
-        accessible = !ctx || motion.matches || assisted.checked;
+        accessible = !ctx || motion.matches || requestedAccessible;
         assisted.checked = accessible;
         assisted.disabled = motion.matches || !ctx;
         canvas.hidden = accessible;
         controls.hidden = !accessible;
-        reset();
+        grabbed = null;
+        fit();
+        syncControls();
     }
 
     function finish() {
         ended = true;
         alien = null;
         status.textContent = 'Flojera llegó a seis rebotes. Ronda terminada con ' + score + ' puntos.';
-        launch.disabled = true;
-        capture.disabled = true;
+        syncControls();
         rules.open = true;
     }
 
     function catchAlien() {
         if (!alien || paused || ended) return;
+        const id = alien.id;
         alien = null;
         waiting = 2 + Math.random() * 6;
-        capture.disabled = true;
         status.textContent = 'Atrapaste a Flojera. Ganaste 5 puntos.';
-        points(5);
+        updateScore({ kind: 'catch', id, value: 5, delta: 5 });
+        syncControls();
     }
 
     function floatAlien() {
         const direction = Math.random() > .5 ? 1 : -1;
-        alien = { x: direction > 0 ? 20 : width - 20, y: 30 + Math.random() * Math.max(0, height - 60),
+        alien = { id: ++serial, x: direction > 0 ? 20 : width - 20, y: 30 + Math.random() * Math.max(0, height - 60),
             vx: direction * 4.6, vy: (Math.random() - .5) * 8, r: 16, bounces: 0 };
         status.textContent = '¡Apareció Flojera! Atrápalo antes de su sexto rebote.';
+        syncControls();
     }
 
     function walls(item, factor) {
@@ -127,10 +155,11 @@ function setup(root) {
         return hitX || hitY;
     }
 
-    function collide(a, b) {
+    function collide(a, b, key) {
         const dx = b.x - a.x, dy = b.y - a.y;
         const distance = Math.hypot(dx, dy);
         const gap = a.r + b.r - distance;
+        if (gap < -2) contacts.delete(key);
         if (gap <= 0 || !distance || a === grabbed?.item || b === grabbed?.item) return;
         const ux = dx / distance, uy = dy / distance;
         a.x -= ux * gap / 2; a.y -= uy * gap / 2;
@@ -139,7 +168,11 @@ function setup(root) {
         if (impact > 0) {
             a.vx -= impact * ux; a.vy -= impact * uy;
             b.vx += impact * ux; b.vy += impact * uy;
-            points(scoreBounce(a.launch) + scoreBounce(b.launch));
+            if (!contacts.has(key)) {
+                recordBounce(a);
+                recordBounce(b);
+                contacts.add(key);
+            }
         }
     }
 
@@ -147,16 +180,21 @@ function setup(root) {
         time += unit;
         for (const [index, item] of objects.entries()) {
             if (item === grabbed?.item) continue;
-            item.vx *= item.launch ? .998 : .982;
-            item.vy *= item.launch ? .998 : .982;
+            const drag = Math.pow(item.launch ? .998 : .982, unit);
+            item.vx *= drag;
+            item.vy *= drag;
             item.vy += Math.sin(time / (65 + index * 11) + index) * .028 * unit;
             item.vx += Math.cos(time / 130 + index) * .024 * unit;
             item.x += item.vx * unit;
             item.y += item.vy * unit;
-            if (walls(item, .9)) points(scoreBounce(item.launch));
-            if (item.launch && Math.hypot(item.vx, item.vy) < .65) item.launch = null;
+            if (walls(item, .9)) recordBounce(item);
+            if (item.launch && Math.hypot(item.vx, item.vy) < .65) {
+                item.launch = null;
+                syncControls();
+            }
         }
-        for (let i = 0; i < objects.length; i++) for (let j = i + 1; j < objects.length; j++) collide(objects[i], objects[j]);
+        for (let i = 0; i < objects.length; i++) for (let j = i + 1; j < objects.length; j++) collide(objects[i], objects[j], i * objects.length + j);
+        if (!started) return;
         if (!alien && (waiting -= unit / 60) <= 0) floatAlien();
         if (!alien) return;
         alien.x += alien.vx * unit;
@@ -165,6 +203,7 @@ function setup(root) {
             alien.bounces++;
             alien.vy += (Math.random() - .5) * 1.5;
             if (alien.bounces === 6) finish();
+            else if (accessible) status.textContent = 'Flojera lleva ' + alien.bounces + ' de 6 rebotes.';
         }
     }
 
@@ -207,7 +246,7 @@ function setup(root) {
         return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
     }
     canvas.addEventListener('pointerdown', event => {
-        if (paused || ended || !event.isPrimary || event.button !== 0) return;
+        if (accessible || paused || ended || grabbed || !event.isPrimary || event.button !== 0) return;
         const p = point(event);
         if (alien && Math.hypot(p.x - alien.x, p.y - alien.y) <= alien.r + 8) {
             catchAlien();
@@ -235,50 +274,58 @@ function setup(root) {
         const speed = Math.hypot(vx, vy);
         const scale = event.timeStamp - age < 180 && speed >= 1.2 ? Math.min(1, 24 / speed) : 0;
         item.vx = vx * scale; item.vy = vy * scale;
-        item.launch = scale ? { bounces: 0 } : null;
-    });
-    canvas.addEventListener('lostpointercapture', () => { grabbed = null; });
-
-    launch.addEventListener('click', () => {
-        if (paused || ended) return;
-        const flight = { bounces: 0 };
-        tick++;
-        const rebounds = tick % 3 === 0 ? 6 : 1;
-        for (let i = 0; i < rebounds; i++) points(scoreBounce(flight));
-        status.textContent = 'Lanzamiento con ' + rebounds + (rebounds === 1 ? ' rebote.' : ' rebotes.');
-        if (alien && ++alien.bounces === 6) finish();
-        else if (alien) status.textContent += ' Flojera rebotó ' + alien.bounces + ' de 6 veces.';
-        else if (tick % 2 === 0) {
-            alien = { bounces: 0 };
-            capture.disabled = false;
-            status.textContent += ' Apareció Flojera.';
+        if (scale) {
+            started = true;
+            item.launch = { id: ++serial, bounces: 0 };
         }
     });
-    capture.addEventListener('click', catchAlien);
-    pause.addEventListener('click', () => {
+    canvas.addEventListener('lostpointercapture', event => { if (grabbed?.id === event.pointerId) grabbed = null; });
+
+    launch.addEventListener('click', () => {
+        if (!accessible || paused || ended) return;
+        const item = objects.find(body => !body.launch);
+        if (!item) return;
+        started = true;
+        item.vx = item.x < width / 2 ? -18 : 18;
+        item.vy = item.y < height / 2 ? -7 : 7;
+        item.launch = { id: ++serial, bounces: 0 };
+        status.textContent = 'Objeto lanzado.';
+        syncControls();
+    });
+    capture.addEventListener('click', () => { if (accessible) catchAlien(); });
+    controls.addEventListener('keydown', event => { if (event.repeat) event.preventDefault(); });
+    if (pause) pause.addEventListener('click', () => {
         paused = !paused;
         grabbed = null;
-        pause.textContent = paused ? 'Reanudar' : 'Pausar';
+        pause.textContent = paused ? 'Reanudar' : '⏸ Pausar';
         pause.setAttribute('aria-pressed', String(paused));
-        launch.disabled = paused || ended;
-        capture.disabled = paused || !alien;
+        syncControls();
     });
     root.querySelector('[data-pg-reset]').addEventListener('click', reset);
-    category.addEventListener('change', reset);
-    assisted.addEventListener('change', mode);
-    motion.addEventListener('change', () => { assisted.checked = motion.matches; mode(); });
-    window.addEventListener('resize', () => { if (!accessible) fit(); });
+    category.addEventListener('change', () => {
+        if (category.value === activeCategory) return;
+        activeCategory = category.value;
+        fit(true);
+        syncControls();
+    });
+    assisted.addEventListener('change', () => { requestedAccessible = assisted.checked; mode(); });
+    motion.addEventListener('change', mode);
+    window.addEventListener('resize', () => fit());
     let last = 0;
     function frame(now) {
         const unit = Math.min(2, (now - (last || now)) / 16.667);
         last = now;
-        if (!accessible && inView) {
-            if (!paused && !ended) advance(unit);
-            draw();
+        if (inView) {
+            if (!paused && !ended && unit > 0) {
+                const steps = Math.ceil(unit);
+                for (let i = 0; i < steps && !ended; i++) advance(unit / steps);
+            }
+            if (!accessible) draw();
         }
         requestAnimationFrame(frame);
     }
     mode();
+    reset();
     requestAnimationFrame(frame);
 }
 

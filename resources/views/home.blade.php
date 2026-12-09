@@ -1016,7 +1016,6 @@ $pgSpace = \App\Services\LuminaAssets::path('space');
                 <option value="animals">🦊 Animales</option>
                 <option value="balls">⚽ Pelotas</option>
             </select>
-            <button type="button" class="pg-btn" data-pg-pause aria-pressed="false">⏸ Pausar</button>
             <button type="button" class="pg-btn" data-pg-reset>↺ Nueva ronda</button>
         </div>
         <div class="pg-hud-right">
@@ -1030,8 +1029,8 @@ $pgSpace = \App\Services\LuminaAssets::path('space');
             </div>
         </div>
     </div>
+    <p role="status" data-pg-status class="pg-status-card container" aria-live="polite"></p>
     <div class="pg-canvas-wrap">
-        <p role="status" data-pg-status class="pg-status-card" aria-live="polite"></p>
         <div data-pg-alternative hidden class="pg-alt-panel">
             <button type="button" class="pg-btn pg-btn--launch" data-pg-launch>🚀 Lanzar</button>
             <button type="button" class="pg-btn pg-btn--catch" data-pg-catch disabled>🌀 Atrapar a Flojera</button>
@@ -1040,10 +1039,10 @@ $pgSpace = \App\Services\LuminaAssets::path('space');
         <canvas id="lumina-playground" class="pg-canvas" role="img" aria-label="Personajes Lúmina animados interactivamente"></canvas>
     </div>
     <div class="pg-footer container">
-        <label class="pg-label-sm"><input type="checkbox" data-pg-static> Sin animación</label>
         <details data-pg-rules class="pg-rules">
             <summary>Reglas de la ronda</summary>
             <p>El primer rebote vale 1 punto. Seis rebotes suma 2 más. Atrapar a Flojera vale 5. Si Flojera rebota seis veces, la ronda termina.</p>
+            <label class="pg-label-sm" style="margin-top:.5rem;display:inline-flex;align-items:center;gap:.35rem"><input type="checkbox" data-pg-static> Modo accesible (sin animación)</label>
         </details>
         <p class="pg-hint" aria-hidden="true">Arrastra · Lanza · Colisiones reales</p>
     </div>
@@ -1106,25 +1105,19 @@ $pgSpace = \App\Services\LuminaAssets::path('space');
     .pg-score-pill--rec .pg-score-val { color: rgba(255,255,255,.8); }
     .pg-canvas-wrap { position: relative; }
     .pg-status-card {
-        position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(.92);
-        padding: 18px 26px; border-radius: 18px; z-index: 10;
+        box-sizing: border-box; min-height: 3rem;
+        padding: .5rem 1rem; border-radius: 18px;
         background: rgba(10,22,18,.9); border: 1px solid rgba(217,154,69,.4);
         color: white; font-size: .95rem; font-weight: 700; text-align: center;
-        max-width: 300px; width: max-content;
-        pointer-events: none; transition: opacity .25s, transform .25s;
-        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-        line-height: 1.5; margin: 0;
+        line-height: 1.5;
     }
-    .pg-status-card:empty { opacity: 0; }
-    .pg-status-card:not(:empty) { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    .pg-status-card:empty { visibility: hidden; }
     .pg-alt-panel {
         position: absolute; top: 12px; right: 12px; z-index: 10;
         display: flex; gap: 8px;
     }
     .pg-alt-panel[hidden] { display: none; }
     .pg-canvas-wrap:has(.pg-canvas[hidden]) .pg-alt-panel { position: static; flex-wrap: wrap; justify-content: center; padding: .5rem; }
-    .pg-canvas-wrap:has(.pg-canvas[hidden]) .pg-status-card { position: static; width: auto; margin-inline: auto; transform: none; }
-    .pg-canvas-wrap:has(.pg-canvas[hidden]) .pg-status-card:empty { display: none; }
     .pg-btn--launch { background: rgba(217,154,69,.25); border-color: rgba(217,154,69,.4); }
     .pg-btn--catch { background: rgba(23,107,91,.25); border-color: rgba(23,107,91,.4); }
     .pg-canvas {
@@ -1160,8 +1153,38 @@ $pgSpace = \App\Services\LuminaAssets::path('space');
         .pg-status-card { transition: none; }
         .pg-hint { padding-top: 1rem; color: rgba(255,255,255,.5); }
     }
+    .pg-score-pop {
+        position: fixed; pointer-events: none; z-index: 9000;
+        font-size: 1.1rem; font-weight: 800; color: #ffd090;
+        text-shadow: 0 2px 6px rgba(0,0,0,.55);
+        animation: pg-pop .9s cubic-bezier(.22,.61,.36,1) forwards;
+    }
+    @keyframes pg-pop {
+        0%   { opacity: 1; transform: translateY(0) scale(1); }
+        60%  { opacity: .9; transform: translateY(-32px) scale(1.15); }
+        100% { opacity: 0; transform: translateY(-58px) scale(.9); }
+    }
+    @media (prefers-reduced-motion: reduce) { .pg-score-pop { display: none; } }
 </style>
 @vite('resources/js/lumina-playground.js')
+<script>
+(function () {
+    const pill = document.querySelector('[data-pg-score]');
+    if (!pill) return;
+    document.addEventListener('lumina:playground-score', function (e) {
+        const { value, kind } = e.detail;
+        const label = kind === 'catch' ? '+' + value + ' 🌀' : '+' + value;
+        const pop = document.createElement('span');
+        pop.className = 'pg-score-pop';
+        pop.textContent = label;
+        const rect = pill.getBoundingClientRect();
+        pop.style.left = (rect.left + rect.width / 2 - 16) + 'px';
+        pop.style.top = (rect.top + window.scrollY - 8) + 'px';
+        document.body.appendChild(pop);
+        setTimeout(function () { pop.remove(); }, 950);
+    });
+}());
+</script>
 
 <!-- ══════════ CONFIANZA ══════════ -->
 <section class="section section--white">

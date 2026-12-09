@@ -41,7 +41,7 @@ class SupervisedStudent
         }
 
         $allowed = match (true) {
-            $request->routeIs('private-consent.state', 'student.preferences', 'student.rewards') => true,
+            $request->routeIs('private-consent.state', 'student.preferences', 'student.rewards', 'foxy.student') => true,
             $request->routeIs('student.games.*', 'child-profiles.progress', 'child-profiles.activities.*', 'assigned-questionnaires.index', 'activity-assignments.index',
                 'child-profiles.professionals.presentation', 'child-profiles.professionals.photo') =>
                 (string) $request->route('childProfile') === (string) $profile->id,

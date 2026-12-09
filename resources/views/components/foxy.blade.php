@@ -1,4 +1,4 @@
-@props(['message', 'state' => 'welcome', 'guide' => false, 'accessory' => null, 'outfit' => null])
+@props(['message', 'state' => 'welcome', 'guide' => false, 'accessory' => null, 'outfit' => null, 'profile' => null])
 
 <aside class="card foxy" data-foxy-state="{{ $state }}" data-foxy-accessory="{{ $accessory }}" aria-label="Foxy">
     <p><x-foxy-image size="38" :variant="match ($state) { 'celebration', 'hint' => 'motivated', 'rest' => 'calm', default => 'book' }" :outfit="$outfit" /> <strong>Foxy</strong>
@@ -13,6 +13,6 @@
     </p>
     <p>{{ $message }}</p>
     @if ($guide)
-        <a href="{{ route('foxy.show') }}">Abrir ayuda de Lúmina</a>
+        <a href="{{ route('foxy.show', $profile ? ['student_profile' => $profile->id] : []) }}">Abrir ayuda de Lúmina</a>
     @endif
 </aside>

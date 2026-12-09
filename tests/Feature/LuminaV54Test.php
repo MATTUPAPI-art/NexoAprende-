@@ -79,6 +79,32 @@ class LuminaV54Test extends TestCase
         $this->get(route('student.supervised'))->assertOk()->assertSee('5 puntos')->assertSee('Foxy')->assertDontSee('Escríbele a Foxy');
     }
 
+    public function test_student_display_name_is_cosmetic_and_survives_reward_changes(): void
+    {
+        $tutor = User::factory()->tutor()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Nombre administrativo ficticio', 'age' => 9]);
+        $sibling = $tutor->childProfiles()->create(['name' => 'Otro perfil ficticio', 'age' => 7]);
+        LearningRewards::earn($profile->id, 'alias-fixture', 15);
+        $input = ['student_avatar' => 'robot', 'student_display' => 'default', 'student_display_name' => 'Luna Azul',
+            'name' => 'Nombre manipulado', 'age' => 18, 'user_id' => $sibling->id];
+        $this->actingAs($tutor)->put(route('student.preferences'), $input)->assertNotFound();
+        $this->post(route('student.start', $profile))->assertRedirect();
+        $this->put(route('student.preferences'), $input)->assertRedirect(route('student.supervised'));
+        $this->get(route('student.supervised'))->assertOk()->assertSee('Luna Azul');
+        $this->put(route('student.rewards'), ['theme' => 'night', 'reward' => 'foxy-outfit-artist'])->assertRedirect();
+        $summary = LearningRewards::summary($profile->id);
+        $this->assertSame('Luna Azul', $summary['display_name']);
+        $this->assertSame(['foxy_outfit' => 'foxy-outfit-artist'], $summary['equipped']);
+        $this->assertSame(0, $summary['balance']);
+        $this->assertNull(LearningRewards::summary($sibling->id)['display_name']);
+        $this->assertDatabaseHas('child_profiles', ['id' => $profile->id, 'name' => 'Nombre administrativo ficticio', 'age' => 9,
+            'user_id' => $tutor->id, 'student_avatar' => 'robot']);
+        $this->putJson(route('student.preferences'), array_replace($input, ['student_display_name' => '<script>']))->assertUnprocessable();
+        $this->put(route('student.preferences'), array_replace($input, ['student_display_name' => '']))->assertRedirect();
+        $this->assertNull(LearningRewards::summary($profile->id)['display_name']);
+        $this->assertSame($summary['equipped'], LearningRewards::summary($profile->id)['equipped']);
+    }
+
     public function test_foxy_outfits_charge_once_and_remain_equipped_for_only_the_active_profile(): void
     {
         $tutor = User::factory()->tutor()->create();

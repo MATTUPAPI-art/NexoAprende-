@@ -425,6 +425,7 @@
 <div class="fc-page">
 
     @php
+        $chatScope = $foxyProfile ? ['student_profile' => $foxyProfile->id] : [];
         $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full');
         $foxyExpressions = [];
         foreach (['happy','thinking','surprised','motivated','playful','grumpy','calm','sleepy'] as $ex) {
@@ -442,9 +443,10 @@
         <a class="fc-brand" href="{{ route('inicio') }}">@if($luminaLogo)<img class="fc-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif Lúmina</a>
         <span class="fc-title">
             <span class="fc-title-avatar"><x-foxy-image size="28" :variant="$guideExpression" data-foxy-expression="guide" /></span>
+            @if ($foxyOutfit)<x-foxy-image size="28" :outfit="$foxyOutfit" data-foxy-outfit />@endif
             Foxy · Ayuda educativa
         </span>
-        <a class="fc-back" href="{{ route('dashboard') }}">← Panel</a>
+        <a class="fc-back" href="{{ $foxyProfile ? route('student.own', $foxyProfile) : route('dashboard') }}">← Panel</a>
     </header>
 
     {{-- CHAT PANEL --}}
@@ -458,7 +460,7 @@
 
             {{-- Welcome bubble --}}
             <div class="fc-bubble fc-bubble--bot">
-                <div class="fc-avatar"><x-foxy-image size="30" variant="happy" /></div>
+                <div class="fc-avatar"><x-foxy-image size="30" variant="happy" :outfit="$foxyOutfit" /></div>
                 <div>
                     <span class="fc-bubble-label">Foxy</span>
                     <div class="fc-bubble-body">¡Hola! Pregúntame por Lúmina o por algo que quieras aprender.</div>
@@ -486,7 +488,7 @@
                         </div>
                     </div>
                     <div class="fc-bubble fc-bubble--bot">
-                        <div class="fc-avatar"><x-foxy-image size="30" variant="happy" /></div>
+                        <div class="fc-avatar"><x-foxy-image size="30" variant="happy" :outfit="$foxyOutfit" /></div>
                         <div>
                             <span class="fc-bubble-label">Foxy</span>
                             <div class="fc-bubble-body" data-foxy-generated>{{ $turn['answer'] }}</div>
@@ -519,7 +521,7 @@
 
         {{-- Compose area --}}
         <div class="fc-compose-wrap">
-            <form class="fc-compose" id="foxy-chat-form" method="POST" action="{{ route('foxy.chat') }}" data-foxy-chat>
+            <form class="fc-compose" id="foxy-chat-form" method="POST" action="{{ route('foxy.chat', $chatScope) }}" data-foxy-chat>
                 @csrf
                 <textarea
                     id="foxy-question"
@@ -552,7 +554,7 @@
                         @endforeach
                     </select>
                 @endif
-                <form method="POST" action="{{ route('foxy.reset') }}" style="margin:0;display:contents">
+                <form method="POST" action="{{ route('foxy.reset', $chatScope) }}" style="margin:0;display:contents">
                     @csrf
                     @method('DELETE')
                     <button class="fc-btn-reset" type="submit" title="Comenzar una conversación nueva">Nueva conversación</button>
@@ -567,7 +569,7 @@
 
         <div class="fc-aside-card">
             <h2>Ayudas locales rápidas</h2>
-            <form method="POST" action="{{ route('foxy.help') }}">
+            <form method="POST" action="{{ route('foxy.help', $chatScope) }}">
                 @csrf
                 <label for="scenario">Tema</label>
                 <select id="scenario" name="scenario" required>

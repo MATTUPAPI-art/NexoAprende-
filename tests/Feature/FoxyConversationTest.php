@@ -12,6 +12,38 @@ class FoxyConversationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_widget_uses_stage_bound_tips_and_keeps_outfits_and_chat_scoped(): void
+    {
+        Http::preventStrayRequests();
+        config(['foxy.ollama' => false]);
+        $tutor = User::factory()->tutor()->create();
+        $child = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 7]);
+        $sibling = $tutor->childProfiles()->create(['name' => 'Otro perfil ficticio', 'age' => 16]);
+        $adult = $tutor->childProfiles()->create(['name' => 'Perfil autónomo ficticio', 'age' => 18]);
+        $adult->forceFill(['autonomous_at' => now()])->save();
+        foreach ([$child, $adult] as $profile) {
+            \App\Services\LearningRewards::earn($profile->id, 'fixture-outfit', 15);
+            \App\Services\LearningRewards::customize($profile, 'system', 'foxy-outfit-astronaut');
+        }
+        $this->actingAs($tutor)->postJson(route('foxy.chat'), ['question' => 'Sugiere una actividad breve de lectura.'])->assertOk()->assertJsonPath('status', 'offline');
+        $this->get(route('foxy.show', ['student_profile' => $adult->id]))->assertOk()->assertSee('foxy/outfits/astronaut.png');
+        $this->get(route('student.own', $adult))->assertOk()->assertSee('data-foxy-outfit', false);
+        $this->get(route('foxy.show', ['student_profile' => $child->id]))->assertNotFound();
+        $this->get(route('foxy.show'))->assertOk()->assertDontSee('foxy/outfits/astronaut.png');
+        $this->postJson(route('foxy.student'), ['topic' => 'rest'])->assertForbidden();
+        $this->post(route('student.start', $child))->assertRedirect();
+        $this->get(route('student.supervised'))->assertOk()->assertSee('data-foxy-outfit', false)->assertDontSee('id="widget-foxy-question"', false);
+        $this->postJson(route('foxy.student'), ['topic' => 'rest'])->assertOk()->assertJsonFragment(['text' => 'Sí. Suelta la pantalla, descansa y vuelve cuando estés listo.']);
+        $this->postJson(route('foxy.student'), ['topic' => 'rest', 'question' => 'Texto libre'])->assertUnprocessable();
+        $this->postJson(route('foxy.student'), ['topic' => 'start', 'student_profile' => $sibling->id])->assertUnprocessable();
+        $this->postJson(route('foxy.chat'), ['question' => 'Sugiere una lectura'])->assertForbidden();
+        $this->post(route('student.leave'), ['password' => 'password'])->assertRedirect();
+        $this->post(route('student.start', $sibling))->assertRedirect();
+        $this->get(route('student.supervised'))->assertOk()->assertDontSee('data-foxy-outfit', false);
+        $this->postJson(route('foxy.student'), ['topic' => 'rest'])->assertJsonFragment(['text' => 'Haz una pausa y retoma el objetivo cuando te sea útil. El tiempo no define tu avance.']);
+        Http::assertNothingSent();
+    }
+
     public function test_adult_can_send_written_questions_get_context_and_reset(): void
     {
         config(['foxy.ollama' => true, 'foxy.model' => 'llama3.2:3b']);

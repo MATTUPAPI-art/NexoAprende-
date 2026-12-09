@@ -577,7 +577,7 @@
             margin-bottom: 0.4rem;
         }
 
-        .sp-field select, .sp-field input[type="password"] {
+        .sp-field select, .sp-field input[type="password"], .sp-field input[type="text"] {
             width: 100%;
             padding: 0.65rem 0.9rem;
             border: 2px solid var(--border);
@@ -1104,6 +1104,7 @@
         background: #1d3330; color: #f7f6f0;
     }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field select,
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field input[type="text"],
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-field input[type="password"] {
         background: #1d3330; color: #f7f6f0; border-color: #486057;
     }
@@ -1193,7 +1194,7 @@
 
         <div class="sp-hero-info">
             <p class="sp-stage">{{ $stage[0] ?? 'Exploradores' }}</p>
-            <h1>{{ $profile->name }}</h1>
+            <h1>{{ $rewards['display_name'] ?? $profile->name }}</h1>
             <p class="sp-stage-desc">{{ $stage[1] ?? '' }}</p>
             <p class="sp-hero-stats">
                 <span class="sp-hero-stat">{{ (int) $completed->total }} actividades</span>
@@ -1219,7 +1220,7 @@
             @endif
         </div>
 
-        <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" :accessory="$rewards['equipped']['foxy'] ?? null" :outfit="$rewards['equipped']['foxy_outfit'] ?? null" />
+        <x-foxy :message="\App\Services\FoxyGuide::WELCOME[$profile->ageGroup()]" :guide="!$supervised" :profile="$profile" :accessory="$rewards['equipped']['foxy'] ?? null" :outfit="$rewards['equipped']['foxy_outfit'] ?? null" />
         @if ($supervised)
             @foreach ($linkedProfessionals as $linkedProfessional)
                 <p><a href="{{ route('child-profiles.professionals.presentation', [$profile, $linkedProfessional]) }}">{{ $linkedProfessional->user->name }} · Profesional vinculado</a></p>
@@ -1288,11 +1289,6 @@
             <h2>{{ $ageGroup === 'infantil' ? 'Todas las actividades' : ($ageGroup === 'adolescente' ? 'Mis áreas de práctica' : 'Misiones y actividades') }}</h2>
             <div class="sp-activity-grid">
                 @if (\App\Models\EducationalGameAttempt::available())
-                    <p>Sugerencias para {{ strtolower($stageTitle ?? \App\Services\StudentExperience::STAGES[$ageGroup][0]) }}.
-                        @foreach (\App\Services\StudentExperience::FEATURED_GAMES[$ageGroup] as $featuredGame)
-                            <a href="{{ route('student.games.index', $profile) }}#{{ $featuredGame }}">{{ $catalog[$featuredGame]['area'] }}</a>
-                        @endforeach
-                    </p>
                     <a href="{{ route('student.games.index', $profile) }}" class="sp-activity-item sp-activity-item--featured">
                         <span class="sp-activity-icon" aria-hidden="true">🗺</span>
                         <span>Juegos por niveles</span>
@@ -1399,6 +1395,15 @@
             <form method="POST" action="{{ $supervised ? route('student.preferences') : route('student.own.preferences', $profile) }}">
                 @csrf
                 @method('PUT')
+                @if ($rewards)
+                    <div class="sp-field">
+                        <label for="student-display-name">Nombre visible o apodo</label>
+                        <input id="student-display-name" name="student_display_name" type="text" maxlength="32"
+                            value="{{ old('student_display_name', $rewards['display_name']) }}" aria-describedby="student-display-name-help">
+                        <small id="student-display-name-help">Solo se muestra en este panel. Deja el campo vacío para usar el nombre del perfil.</small>
+                        @error('student_display_name')<p class="sp-error" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                @endif
                 <div class="sp-field">
                     <fieldset>
                         <legend>Avatar</legend>

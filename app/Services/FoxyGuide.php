@@ -2,11 +2,31 @@
 
 namespace App\Services;
 
+use App\Models\ChildProfile;
+use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 class FoxyGuide
 {
+    public const STUDENT_TOPICS = ['start' => '¿Cómo empiezo?', 'stuck' => '¿Qué hago si me cuesta?', 'rest' => '¿Puedo tomar una pausa?'];
+
+    private const STUDENT_TIPS = [
+        'infantil' => ['start' => 'Elige un juego y mira el primer ejemplo.', 'stuck' => 'Mira con calma, prueba una pista y pide ayuda a tu tutor si quieres.', 'rest' => 'Sí. Suelta la pantalla, descansa y vuelve cuando estés listo.'],
+        'preadolescente' => ['start' => 'Elige una misión, lee la consigna y prueba el primer desafío.', 'stuck' => 'Divide el reto en pasos. Usa una pista y prueba otra estrategia.', 'rest' => 'Puedes pausar la actividad y retomar tu partida guardada.'],
+        'adolescente' => ['start' => 'Elige un objetivo concreto y practica una actividad a tu ritmo.', 'stuck' => 'Identifica qué paso necesitas practicar y ensaya otra estrategia con una pista.', 'rest' => 'Haz una pausa y retoma el objetivo cuando te sea útil. El tiempo no define tu avance.'],
+    ];
+
+    public static function studentTip(ChildProfile $profile, string $topic): string
+    {
+        return self::STUDENT_TIPS[$profile->ageGroup()][$topic];
+    }
+
+    public static function ownContext(User $user, int $profile): ?ChildProfile
+    {
+        return $user->isTutor() && StudentAutonomy::available()
+            ? $user->childProfiles()->whereNotNull('autonomous_at')->find($profile) : null;
+    }
     public const WELCOME = [
         'infantil' => 'Elige algo para jugar. Si necesitas una pausa, puedes volver después.',
         'preadolescente' => '¿Listo para una misión? También puedes continuar donde lo dejaste.',
