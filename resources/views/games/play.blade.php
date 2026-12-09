@@ -61,9 +61,9 @@
 
     /* ── MAIN ───────────────────────────────────── */
     .gp-main {
-        max-width: 1100px;
+        max-width: 1280px;
         margin: 0 auto;
-        padding: 2rem 1.5rem 3rem;
+        padding: 2rem 1.75rem 3rem;
     }
 
     /* ── PROGRESS BAR ───────────────────────────── */
@@ -338,6 +338,47 @@
     @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
     }
+
+    /* ── DARK MODE ──────────────────────────────────── */
+    [data-color-mode=dark] body { background: #111c18; color: #dde8e3; }
+    [data-color-mode=dark] .gp-card { background: #192620; border-color: rgba(255,255,255,.08); }
+    [data-color-mode=dark] .gp-card-body { color: #dde8e3; }
+    [data-color-mode=dark] .gp-question,
+    [data-color-mode=dark] fieldset legend,
+    [data-color-mode=dark] .gp-result h2 { color: #dde8e3; }
+    [data-color-mode=dark] .gp-progress-track { background: rgba(255,255,255,.12); }
+    [data-color-mode=dark] .gp-progress-label { color: #7a9e8e; }
+    [data-color-mode=dark] .gp-result-stats,
+    [data-color-mode=dark] .gp-result-hint { color: #7a9e8e; }
+    [data-color-mode=dark] .gp-option label {
+        background: #1e2e28; border-color: rgba(255,255,255,.12); color: #dde8e3;
+    }
+    [data-color-mode=dark] .gp-option label:hover {
+        background: rgba(23,107,91,.25); border-color: var(--pine);
+    }
+    [data-color-mode=dark] .gp-option label:has(input[type="radio"]:checked) {
+        background: rgba(23,107,91,.25); border-color: var(--pine);
+    }
+    [data-color-mode=dark] .gp-cell {
+        background: #1e2e28; border-color: rgba(255,255,255,.12); color: #dde8e3;
+    }
+    [data-color-mode=dark] .gp-cell:hover { background: rgba(23,107,91,.25); border-color: var(--pine); }
+    [data-color-mode=dark] .gp-preview-text { background: rgba(217,154,69,.12); border-color: rgba(217,154,69,.3); color: #dde8e3; }
+    [data-color-mode=dark] .gp-hint-wrap .foxy { background: rgba(217,154,69,.1); }
+    [data-color-mode=dark] .gi-field button,
+    [data-color-mode=dark] .gi-keys button,
+    [data-color-mode=dark] .gi-tiles button {
+        background: #1e2e28; border-color: rgba(255,255,255,.12); color: #b5ccbf;
+    }
+    [data-color-mode=dark] .gi-field button:hover:not(:disabled),
+    [data-color-mode=dark] .gi-keys button:hover,
+    [data-color-mode=dark] .gi-tiles button:hover {
+        background: rgba(23,107,91,.25); border-color: var(--pine);
+    }
+    [data-color-mode=dark] .gi [data-game-paused] { background: rgba(217,154,69,.1); border-color: rgba(217,154,69,.25); }
+    [data-color-mode=dark] .gi [data-game-status]:not(:empty) { background: rgba(23,107,91,.2); color: #8dd4b6; }
+    [data-color-mode=dark] .gi-scene { border-color: rgba(23,107,91,.3); }
+    [data-color-mode=dark] details summary { color: #7a9e8e; }
 </style>
 
 <header class="gp-topbar">

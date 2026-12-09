@@ -880,29 +880,33 @@
             color: var(--forest);
         }
 
-        /* ── HAMBURGER (todos los tamaños) ─────── */
-        .sp-hamburger {
-            display: flex; flex-direction: column; gap: 4px;
-            background: none; border: none; cursor: pointer;
-            padding: .35rem; border-radius: .4rem;
-            color: rgba(255,255,255,.85); flex-shrink: 0;
+        /* ── HAMBURGER (solo móvil) ─────────────── */
+        .sp-hamburger { display: none; }
+
+        @media (max-width: 768px) {
+            .sp-hamburger {
+                display: flex; flex-direction: column; gap: 4px;
+                background: none; border: none; cursor: pointer;
+                padding: .35rem; border-radius: .4rem;
+                color: rgba(255,255,255,.85); flex-shrink: 0;
+            }
+            .sp-hamburger span {
+                display: block; width: 20px; height: 2px;
+                background: currentColor; border-radius: 2px;
+                transition: transform .2s, opacity .2s;
+            }
+            .sp-hamburger[aria-expanded="true"] span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
+            .sp-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+            .sp-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
+            .sp-nav {
+                display: none; position: absolute; top: 100%; left: 0; right: 0;
+                background: var(--forest); padding: .5rem 1.25rem 1rem; flex-direction: column;
+                gap: 0; border-top: 1px solid rgba(255,255,255,.12);
+                z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+            }
+            .sp-nav.is-open { display: flex; }
+            .sp-nav a { padding: .65rem .75rem; border-radius: .4rem; font-size: .95rem; }
         }
-        .sp-hamburger span {
-            display: block; width: 20px; height: 2px;
-            background: currentColor; border-radius: 2px;
-            transition: transform .2s, opacity .2s;
-        }
-        .sp-hamburger[aria-expanded="true"] span:nth-child(1) { transform: rotate(45deg) translate(4px, 4px); }
-        .sp-hamburger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-        .sp-hamburger[aria-expanded="true"] span:nth-child(3) { transform: rotate(-45deg) translate(4px, -4px); }
-        .sp-nav {
-            display: none; position: absolute; top: 100%; left: 0; right: 0;
-            background: var(--forest); padding: .5rem 1.25rem 1rem; flex-direction: column;
-            gap: 0; border-top: 1px solid rgba(255,255,255,.12);
-            z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,.18);
-        }
-        .sp-nav.is-open { display: flex; }
-        .sp-nav a { padding: .65rem .75rem; border-radius: .4rem; font-size: .95rem; }
 
         /* ── THEME TOGGLE ───────────────────────── */
         .sp-theme-btn {

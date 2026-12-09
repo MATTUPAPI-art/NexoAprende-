@@ -124,6 +124,22 @@
                     font-weight: 500;
                 }
 
+                .foxy-close-btn {
+                    margin-left: auto;
+                    background: rgba(255,255,255,.15);
+                    border: none; color: #fff;
+                    font-size: 1.1rem; line-height: 1;
+                    cursor: pointer;
+                    width: 1.75rem; height: 1.75rem;
+                    border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center;
+                    padding: 0; flex-shrink: 0; transition: background .15s;
+                }
+                .foxy-close-btn:hover { background: rgba(255,255,255,.3); }
+                .foxy-close-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
+
+                .foxy-widget[data-foxy-hidden] { display: none; }
+
                 .foxy-panel-body {
                     padding: .9rem 1rem;
                     flex: 1;
@@ -253,6 +269,7 @@
                         @endif
                         <strong>Foxy</strong>
                         <small>Asistente Lúmina</small>
+                        <button class="foxy-close-btn" type="button" aria-label="Minimizar Foxy">×</button>
                     </div>
                     <div class="foxy-panel-body">
                         <div class="foxy-bubble" data-foxy-tip>{{ $foxyTip }}</div>
@@ -276,6 +293,7 @@
                         @elseif ($foxyAdult)
                             <a class="foxy-action-btn" href="#conversation">Ir a la conversación</a>
                         @endif
+                        <button class="foxy-action-btn" type="button" data-foxy-dismiss style="margin-left:auto;opacity:.7">Ocultar</button>
                     </div>
                 </div>
             </details>
@@ -314,6 +332,20 @@
                         widget.dataset.foxyState = calls >= 4 ? 'annoyed' : 'playful';
                         if (calls >= 4) callBtn.textContent = '(Foxy ocupado…)';
                     });
+                    // Close button → collapse panel back to icon
+                    const closeBtn = widget.querySelector('.foxy-close-btn');
+                    if (closeBtn) closeBtn.addEventListener('click', () => { widget.open = false; });
+
+                    // Dismiss button → hide for session
+                    const dismissBtn = widget.querySelector('[data-foxy-dismiss]');
+                    if (dismissBtn) {
+                        dismissBtn.addEventListener('click', () => {
+                            widget.setAttribute('data-foxy-hidden', '');
+                            try { sessionStorage.setItem('lumina.foxyHidden', '1'); } catch (_) {}
+                        });
+                    }
+                    try { if (sessionStorage.getItem('lumina.foxyHidden')) widget.setAttribute('data-foxy-hidden', ''); } catch (_) {}
+
                     const form = widget.querySelector('form');
                     if (form) {
                         form.addEventListener('submit', () => {
