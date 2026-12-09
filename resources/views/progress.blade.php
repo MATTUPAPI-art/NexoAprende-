@@ -20,7 +20,7 @@
             --text: #25342F;
             --muted: #53635b;
             --border: #D7DED4;
-            --success: #198754;
+            --success: #146c43;
             --success-soft: #effbf4;
             --warning: #6b541f;
             --warning-soft: #fff9e9;
@@ -31,7 +31,7 @@
             --background: #111c19; --surface: #1a2b25; --text: #e8f0ec;
             --muted: #9ab5aa; --border: #263d34; --primary: #2a9d84;
             --primary-dark: #1e7a66; --primary-soft: #132d26;
-            --success-soft: #1a3028; --warning-soft: #2a2010;
+            --success-soft: #1a3028; --warning-soft: #2a2010; --warning: #f3ca8c;
         }
         [data-color-mode=dark] body { background: var(--background); color: var(--text); }
         [data-color-mode=dark] .summary-card,
@@ -41,6 +41,10 @@
         [data-color-mode=dark] .bar-chart-card { background: var(--surface); border-color: var(--border); }
         [data-color-mode=dark] .insight-card--positive { background: #1a3028; border-color: #2e5c48; }
         [data-color-mode=dark] .bar-chart-bar { box-shadow: inset 0 -3px 0 rgba(0,0,0,.3); }
+        [data-color-mode=dark] :is(.profile-stage, .summary-card strong, .insight-label, .activity-area) { color: #9bd7c2; }
+        [data-color-mode=dark] .activity-metrics div { background: #203830; }
+        [data-color-mode=dark] .history-card td { color: var(--text); }
+        [data-color-mode=dark] .back-button { background: #176b5b; }
 
         * {
             box-sizing: border-box;

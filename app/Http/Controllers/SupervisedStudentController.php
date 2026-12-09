@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityAssignment;
 use App\Models\ChildProfile;
+use App\Models\EducationalGameAttempt;
 use App\Models\ProfessionalConsent;
 use App\Models\QuestionnaireAssignment;
 use App\Services\ActivityCatalog;
@@ -45,6 +46,15 @@ class SupervisedStudentController extends Controller
         $preferencesAvailable = ChildProfile::supportsStudentPreferences();
         $catalog = ActivityCatalog::ITEMS;
         $history = $profile?->activityResults()->latest('id')->simplePaginate(12);
+        $openAdventure = null;
+        $lastAdventure = null;
+        if ($profile && EducationalGameAttempt::available()) {
+            $openAdventure = EducationalGameAttempt::openFreeRuns($profile->id)->whereIn('game', array_keys($catalog))
+                ->first(['id', 'game', 'level', 'created_at']);
+            if (!$openAdventure) {
+                $lastAdventure = $profile->activityResults()->whereIn('activity_code', array_keys($catalog))->latest('id')->first();
+            }
+        }
         $completed = $profile?->activityResults()->where('completed', true)
             ->selectRaw('count(*) as total, count(distinct activity_code) as variety')->first();
         $weekly = $profile ? StudentExperience::completedRoutine($profile) : 0;
@@ -68,7 +78,7 @@ class SupervisedStudentController extends Controller
             ->with('user:id,name')->get() : collect();
 
         return view('child-profiles.supervised', compact('profile', 'supervised', 'activitiesAvailable', 'questionnairesAvailable',
-            'preferencesAvailable', 'catalog', 'history', 'completed', 'weekly', 'pendingActivities', 'pendingQuestionnaires', 'achievements', 'rewards', 'linkedProfessionals'));
+            'preferencesAvailable', 'catalog', 'history', 'openAdventure', 'lastAdventure', 'completed', 'weekly', 'pendingActivities', 'pendingQuestionnaires', 'achievements', 'rewards', 'linkedProfessionals'));
     }
 
     public function own(Request $request, int $childProfile): View

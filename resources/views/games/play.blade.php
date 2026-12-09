@@ -393,6 +393,7 @@
 </header>
 
 <main class="gp-main">
+    @include('partials.foxy-widget')
     @if ($instructions && !$result)<p class="gp-result-hint">{{ $instructions }}</p>@endif
 
     @if ($result)

@@ -12,7 +12,7 @@
         @if ($hasPhoto)
             <img src="{{ route('professional.profile.photo.show') }}" width="112" height="112" alt="Tu fotografía profesional" style="object-fit:cover;border-radius:50%">
         @else
-            <p role="alert" style="color:#b45309;font-weight:600">Sin fotografía · no aparecerás como disponible hasta agregar una.</p>
+            <p role="alert" class="profile-photo-warning">Sin fotografía · no aparecerás como disponible hasta agregar una.</p>
         @endif
         <p>La fotografía es necesaria para completar el perfil y aparecer como disponible. Usa PNG, JPG o WebP de hasta 5 MB.</p>
         <form method="POST" enctype="multipart/form-data" action="{{ route('professional.profile.photo.store') }}">

@@ -418,7 +418,7 @@
     [data-color-mode=dark] .fc-compose-footer select { background: var(--white); color: var(--ink); border-color: var(--border); }
     [data-color-mode=dark] .fc-back { border-color: var(--border); color: var(--muted); }
     [data-color-mode=dark] .fc-back:hover { background: var(--pine-light); color: var(--pine); border-color: var(--border); }
-    [data-color-mode=dark] .fc-btn-reset { border-color: var(--border); color: var(--muted); }
+    [data-color-mode=dark] .fc-btn-reset { background: var(--white); border-color: var(--border); color: #c0cfc6; }
     [data-color-mode=dark] .fc-btn-reset:hover { border-color: var(--pine); color: var(--pine); }
 </style>
 
@@ -489,7 +489,7 @@
                         <div class="fc-avatar"><x-foxy-image size="30" variant="happy" /></div>
                         <div>
                             <span class="fc-bubble-label">Foxy</span>
-                            <div class="fc-bubble-body">{{ $turn['answer'] }}</div>
+                            <div class="fc-bubble-body" data-foxy-generated>{{ $turn['answer'] }}</div>
                         </div>
                     </div>
                 @endforeach

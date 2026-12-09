@@ -7,6 +7,13 @@ test('maps a responsive 8:5 image using its whole normalized canvas', () => {
     assert.deepEqual(scenePoint(80, 90, bounds, 1200, 750), { x: .25, y: .4 });
 });
 
+test('centers an 8:5 scene inside the 4:3 board and rejects the added bands', () => {
+    const bounds = { left: 0, top: 0, width: 360, height: 270 };
+    assert.deepEqual(scenePoint(90, 135, bounds, 1200, 750), { x: .25, y: .5 });
+    assert.equal(scenePoint(180, 22, bounds, 1200, 750), null);
+    assert.equal(scenePoint(180, 248, bounds, 1200, 750), null);
+});
+
 test('captures a tap once and cancels drags or interrupted pointers', () => {
     const image = new EventTarget();
     const captured = [];

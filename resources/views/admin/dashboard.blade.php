@@ -250,6 +250,8 @@
     [data-color-mode=dark] .admin-count-chip { background: rgba(23,107,91,.2); color: #7ecbab; border-color: rgba(23,107,91,.4); }
     [data-color-mode=dark] .admin-list li { background: #172522; border-color: #2e4740; }
     [data-color-mode=dark] .admin-list .user-meta { color: #dde8e3; }
+    .security-layout { --admin-positive: #146c43; --admin-negative: #9a2f27; --admin-muted: #53635b; --admin-link: #176b5b; }
+    [data-color-mode=dark] .security-layout { --admin-positive: #9bd7c2; --admin-negative: #ffb7ae; --admin-muted: #b6c9c0; --admin-link: #9bd7c2; }
     [data-color-mode=dark] .review-item { background: rgba(217,154,69,.08); border-color: rgba(217,154,69,.25); }
     [data-color-mode=dark] .review-meta { color: #dde8e3; }
     [data-color-mode=dark] .incident-list li { background: #172522; border-color: #2e4740; color: #dde8e3; }
@@ -324,8 +326,8 @@
                         <strong>{{ $user->name }}</strong>
                         · {{ $user->email }}
                         · <span style="text-transform:capitalize">{{ $user->role }}</span>
-                        · <span style="color:{{ $user->isSuspended() ? '#9a2f27' : '#146c43' }};font-weight:700">{{ $user->isSuspended() ? 'Suspendida' : 'Activa' }}</span>
-                        <span style="color:#53635b;font-size:.82rem"> · #{{ $user->id }}</span>
+                        · <span style="color:{{ $user->isSuspended() ? 'var(--admin-negative)' : 'var(--admin-positive)' }};font-weight:700">{{ $user->isSuspended() ? 'Suspendida' : 'Activa' }}</span>
+                        <span style="color:var(--admin-muted);font-size:.82rem"> · #{{ $user->id }}</span>
                     </p>
                     @if ($available && !$user->isAdministrator())
                         <div class="user-actions">
@@ -375,7 +377,7 @@
                     </div>
                 </div>
             @empty
-                <p style="color:#53635b;font-size:.95rem;margin:0">No hay solicitudes pendientes.</p>
+                <p style="color:var(--admin-muted);font-size:.95rem;margin:0">No hay solicitudes pendientes.</p>
             @endforelse
             @include('partials.family-pagination', ['pages' => $reviews->withQueryString()])
         </section>
@@ -384,7 +386,7 @@
             <h2>Catálogo educativo</h2>
             @if (\App\Models\EducationalLevelRevision::available())
                 <p style="margin-bottom:16px">
-                    <a href="{{ route('admin.levels') }}" style="color:#176B5B;font-weight:700">
+                    <a href="{{ route('admin.levels') }}" style="color:var(--admin-link);font-weight:700">
                         Administrar niveles y revisiones →
                     </a>
                 </p>
@@ -407,7 +409,7 @@
         @if (\App\Services\StudentAutonomy::available())
             <section class="card">
                 <h2>Autonomía a los 18 años</h2>
-                <p style="color:#53635b;font-size:.93rem;margin-bottom:16px">Habilita el traspaso únicamente tras verificar la edad, la identidad y la titularidad fuera de esta pantalla. Ambas cuentas deberán confirmar.</p>
+                <p style="color:var(--admin-muted);font-size:.93rem;margin-bottom:16px">Habilita el traspaso únicamente tras verificar la edad, la identidad y la titularidad fuera de esta pantalla. Ambas cuentas deberán confirmar.</p>
                 <form method="POST" action="{{ route('admin.autonomy.offer') }}">
                     @csrf
                     <label for="autonomy-profile">Referencia del perfil</label>

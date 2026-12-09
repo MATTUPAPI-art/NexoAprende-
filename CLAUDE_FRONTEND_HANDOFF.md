@@ -1,5 +1,9 @@
 # Traspaso de frontend para Lúmina
 
+## Validación V6.2
+
+Mantén la caja de Diferencias a 4:3 con `object-fit: contain`. La transformación SVG debe coincidir con la imagen 8:5 a escala uniforme y centrada. No uses las bandas de la caja como coordenadas del tablero. El widget Foxy ocupa espacio en el flujo y se abre por encima del tablero solo en el orden de lectura, sin superposición. Conserva el control `[data-foxy-restore]` y el marcador `[data-foxy-generated]`, que identifica únicamente respuestas generadas conservadas en el historial de adultos.
+
 ## Recursos y estados Vol. 4
 
 El manifiesto conserva las variantes `book` y `chat` de `foxy`. El widget usa `data-foxy-state` y actualiza `data-foxy-expression`. Las imágenes de los vestuarios se identifican por `foxy-outfit-*`. El formulario existente usa `student.rewards` o `student.own.rewards` y el valor `foxy-outfit-none` para quitar el vestuario sin perderlo. La categoría cosmética persistente es `foxy_outfit`.

@@ -25,8 +25,10 @@ const theme = process.env.LUMINA_QA_THEME ?? 'light';
 if (!['light', 'dark'].includes(theme)) throw new Error('Tema de QA no admitido.');
 const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
 const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
-const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v61', String(width), theme) : null;
+const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v62', String(width), theme) : null;
 const pages = [];
+const contrastReports = [];
+const axeSource = process.env.LUMINA_QA_AXE ? readFileSync(process.env.LUMINA_QA_AXE, 'utf8') : null;
 if (output) mkdirSync(output, { recursive: true });
 const password = randomBytes(16).toString('hex');
 const recovery = randomBytes(12).toString('hex');
@@ -36,7 +38,8 @@ const env = { ...process.env, APP_ENV: 'demo', APP_URL: url, APP_DEBUG: 'false',
     DB_CONNECTION: 'sqlite', DB_DATABASE: db, DB_URL: '', SESSION_DRIVER: 'database', SESSION_CONNECTION: 'sqlite',
     SESSION_COOKIE: 'lumina_browser_qa', SESSION_SECURE_COOKIE: 'false', SESSION_DOMAIN: '', CACHE_STORE: 'array', MAIL_MAILER: 'array',
     HASH_DRIVER: 'bcrypt', BCRYPT_ROUNDS: '4',
-    FOXY_OLLAMA_ENABLED: process.env.LUMINA_CHROME_OLLAMA === '1' ? 'true' : 'false', LUMINA_SMOKE_PASSWORD: password,
+    FOXY_OLLAMA_ENABLED: process.env.LUMINA_CHROME_OLLAMA === '1' ? 'true' : 'false',
+    FOXY_OLLAMA_MODEL: process.env.LUMINA_CHROME_OLLAMA_MODEL ?? 'llama3.2:3b', LUMINA_SMOKE_PASSWORD: password,
     LUMINA_SMOKE_RECOVERY: recovery, LUMINA_SMOKE_ADMIN_RECOVERY: adminRecovery };
 const setup = spawnSync('php', [], { env, encoding: 'utf8', input: `<?php
 require 'vendor/autoload.php';
@@ -71,6 +74,11 @@ $draft = $identity->questionnaires()->create(['title'=>'Plantilla ficticia de Ch
 $draft->questions()->create(['question_text'=>'¿Qué aprendiste de la historia?', 'question_type'=>'written', 'position'=>1]);
 $publishing = $app->make(App\\Services\\QuestionnairePublishing::class);
 $app->make(App\\Services\\ProfessionalTemplates::class)->publish($identity,$draft->id,$publishing->fingerprint($draft->fresh()->load('questions.options')),false);
+$delivered = $identity->questionnaires()->create(['title'=>'Cuestionario ficticio publicado','visibility'=>'assigned','is_active'=>true]);
+$delivered->questions()->create(['question_text'=>'¿Qué parte de la lectura recuerdas?', 'question_type'=>'written','position'=>1,'is_required'=>true]);
+$delivered->load('questions.options');
+[$version] = $publishing->publish($delivered, $professional->id, $delivered->draftManifest(), $delivered->publicationRevision(null));
+$delivered->assignments()->create(['child_profile_id'=>$profile->id,'questionnaire_version_id'=>$version->id,'assigned_at'=>now()]);
 ` });
 if (setup.status !== 0) throw new Error(`Base ficticia no preparada (${setup.status}).`);
 const server = spawn('php', ['-S', `127.0.0.1:${web}`, resolve('vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')],
@@ -134,7 +142,30 @@ try {
     }
     async function capture(name, anchor = null) {
         await until(() => evaluate('document.documentElement.dataset.colorMode === ' + JSON.stringify(theme)), 'No se conservó el tema en ' + name);
+        const header = { '03-tutor': '.topbar', '04-estudiante': '.sp-topbar', '09-profesional': '.topbar', '13-administracion': '.admin-bar' }[name];
+        if (header) {
+            await until(() => evaluate(`(async () => {
+                const bar = document.querySelector(${JSON.stringify(header)});
+                if (!bar) return false;
+                scrollTo({top: 240, behavior: 'instant'});
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const top = bar.getBoundingClientRect().top;
+                const visible = scrollY > 0 && top >= 0 && top < 2 && bar.getBoundingClientRect().bottom > 0;
+                scrollTo({top: 0, behavior: 'instant'});
+                return visible;
+            })()`), 'La navegación superior dejó de estar visible en ' + name);
+        }
         if (!output) return;
+        if (axeSource) {
+            if (!await evaluate('typeof axe !== "undefined"')) await cdp('Runtime.evaluate', { expression: axeSource });
+            const result = await evaluate(`axe.run({ runOnly: ['color-contrast'], resultTypes: ['violations', 'incomplete'] }).then(result => ({
+                violations: result.violations.flatMap(rule => rule.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))),
+                incomplete: result.incomplete.flatMap(rule => rule.nodes.map(node => node.target))
+            }))`);
+            if (!result) throw new Error('axe no produjo un resultado para ' + name);
+            contrastReports.push({ name, ...result });
+            writeFileSync(join(output, 'contrast.json'), JSON.stringify(contrastReports, null, 2));
+        }
         await evaluate('Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1500))]).then(() => true)');
         const frame = await until(() => evaluate(`(async () => {
             const anchor = ${JSON.stringify(anchor)};
@@ -362,6 +393,30 @@ try {
     }
     await startRound('spot-differences', '[data-differences-scene]');
     await until(() => evaluate('document.querySelectorAll("[data-differences-scene]").length === 2 && [...document.querySelectorAll("[data-differences-scene]")].every(image => image.naturalWidth === 1200)'), 'Diferencias debe cargar los dos WebP.');
+    const adventure = await evaluate('location.pathname');
+    await returnToMap();
+    await evaluate('document.querySelector(".gm-back").click()');
+    await until(() => evaluate(`document.querySelector('.sp-card--continue a')?.pathname === ${JSON.stringify(adventure)} && document.querySelector('.sp-main > .sp-card')?.classList.contains('sp-card--continue')`), 'Continuar aventura no ofrece el intento vigente como primera sección.');
+    const orderedSections = await evaluate(`(() => {
+        const cards = [...document.querySelectorAll('.sp-main > .sp-card')];
+        const order = ['continue', 'games', 'tasks', 'history', 'preferences', 'rewards', 'leave'];
+        const positions = order.map(name => cards.findIndex(card => card.classList.contains('sp-card--' + name)));
+        return positions.every((value, index) => value >= 0 && (index === 0 || value > positions[index - 1]));
+    })()`);
+    if (!orderedSections) throw new Error('El panel estudiantil perdió el orden de sus secciones.');
+    await evaluate(`document.querySelector('.sp-card--continue a').click()`);
+    await until(() => evaluate(`location.pathname === ${JSON.stringify(adventure)} && !!document.querySelector('[data-differences-scene]')`), 'Continuar aventura no restauró la partida.');
+    const unobstructed = `document.querySelector('[data-foxy-widget]').getBoundingClientRect().bottom <= document.querySelector('[data-game-board]').getBoundingClientRect().top`;
+    await until(() => evaluate(`${unobstructed} && !document.querySelector('[data-foxy-widget]').open && (innerWidth > 768 || getComputedStyle(document.querySelector('[data-foxy-widget] summary img')).display === 'none')`), 'Foxy tapó el tablero o no se minimizó en móvil.');
+    await evaluate(`document.querySelector('[data-foxy-widget] summary').click()`);
+    await until(() => evaluate(unobstructed), 'Foxy abierto tapó el tablero.');
+    await evaluate(`document.querySelector('[data-foxy-dismiss]').click(); document.querySelector('[data-foxy-restore]').click(); document.querySelector('.foxy-close-btn').click()`);
+    await until(() => evaluate(`Array.from(document.querySelectorAll('[data-differences-scene]')).every(image => {
+        const box = image.getBoundingClientRect(); const overlay = image.nextElementSibling.getScreenCTM(); const scale = box.width / image.naturalWidth;
+        return Math.abs(box.width / box.height - 4 / 3) < .01 && getComputedStyle(image).objectFit === 'contain'
+            && Math.abs(overlay.a - scale) < .005 && Math.abs(overlay.d - scale) < .005 && Math.abs(overlay.e - box.left) < 1
+            && Math.abs(overlay.f - (box.top + (box.height - image.naturalHeight * scale) / 2)) < 1;
+    })`), 'La imagen 4:3 y su capa SVG no están alineadas.');
     await capture('06-diferencias', '.gi-differences-gallery');
     if (!visualOnly || touchDifferences) {
         const laboratory = configuredPairs.find(pair => pair.stage === 'preadolescente');
@@ -370,7 +425,7 @@ try {
             const polygon = region['polygon_' + scene];
             const x = polygon.reduce((sum, point) => sum + point[0], 0) / polygon.length;
             const y = polygon.reduce((sum, point) => sum + point[1], 0) / polygon.length;
-            return evaluate('(async () => { const image = document.querySelector(\'[data-differences-scene="' + scene + '"]\'); image.parentElement.style.aspectRatio = "1"; image.scrollIntoView({block:"center",behavior:"instant"}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = image.getBoundingClientRect(); const scale = Math.min(b.width / 1200, b.height / 750); const x = b.left + (b.width-1200*scale)/2 + ' + x + '*1200*scale; const y = b.top + (b.height-750*scale)/2 + ' + y + '*750*scale; return {x,y,hit: document.elementFromPoint(x,y) === image}; })()');
+            return evaluate('(async () => { const image = document.querySelector(\'[data-differences-scene="' + scene + '"]\'); image.scrollIntoView({block:"center",behavior:"instant"}); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const b = image.getBoundingClientRect(); const scale = Math.min(b.width / 1200, b.height / 750); const x = b.left + (b.width-1200*scale)/2 + ' + x + '*1200*scale; const y = b.top + (b.height-750*scale)/2 + ' + y + '*750*scale; return {x,y,hit: document.elementFromPoint(x,y) === image}; })()');
         }
         const mouseHit = await picturePosition('b', mouseTarget);
         if (!mouseHit?.hit) throw new Error('La escena B quedó cubierta en la ubicación de prueba.');
@@ -467,6 +522,13 @@ try {
         await until(() => evaluate('document.body.dataset.studentTheme === "system"'), 'El perfil no volvió a seguir el tema global.');
     }
     await capture('07-personalizacion', '#recompensas');
+    await evaluate(`document.querySelector('.sp-hamburger').click(); document.querySelector('#sp-nav a[href$="/cuestionarios"]').click()`);
+    await until(() => evaluate(`!!document.querySelector('a[href$="/asignaciones/cuestionarios/1"]') && document.body.innerText.includes('Cuestionario ficticio publicado')`), 'No llegó el cuestionario publicado al perfil autorizado.');
+    await evaluate(`document.querySelector('a[href$="/asignaciones/cuestionarios/1"]').click()`);
+    await until(() => evaluate(`!!document.querySelector('input[name^="answers"]')`), 'No abrió el cuestionario asignado.');
+    await evaluate(`const answer = document.querySelector('input[name^="answers"]'); answer.value = 'Respuesta ficticia de validación'; answer.form.requestSubmit()`);
+    await until(() => evaluate(`document.body.innerText.includes('Respuesta ficticia de validación') && !document.querySelector('input[name^="answers"]')`), 'No persistió la respuesta al cuestionario.');
+    await capture('07d-cuestionario-respondido');
     await cdp('Page.navigate', { url: `${url}/autonomia` });
     await until(() => evaluate('!!document.querySelector("a[href$=\\"/modo-supervisado/salida\\"]")'), 'La sección restringida no mostró la recuperación.');
     await evaluate('document.querySelector("a[href$=\\"/modo-supervisado/salida\\"]").click()');
@@ -482,7 +544,7 @@ try {
         await until(() => evaluate('!!document.querySelector("[data-foxy-generated]")'), 'No llegó la respuesta generada con Ollama.', 240);
         await capture('08-foxy', '#conversation');
         await evaluate('document.querySelector("form input[name=_method][value=DELETE]").form.requestSubmit()');
-        await until(() => evaluate('!!document.querySelector("#foxy-question") && !document.querySelector(".foxy-transcript")'), 'No se reinició la conversación.');
+        await until(() => evaluate('!!document.querySelector("#foxy-question") && !document.querySelector("[data-foxy-generated]")'), 'No se reinició la conversación.');
     } else {
         await until(() => evaluate(`!!document.querySelector('[data-foxy-response="offline"]') && document.querySelector('[data-foxy-expression="guide"]').src.endsWith('sleepy.png')`), 'No apareció la alternativa sin Ollama con la expresión de descanso.');
         await capture('08-foxy', '#conversation');
@@ -504,7 +566,7 @@ try {
         await startProfile(1, 'preadolescente');
         await until(() => evaluate(`!!document.querySelector('.sp-hero .foxy img[src$="astronaut.png"]')
             && document.querySelector('input[value="foxy-outfit-astronaut"]').closest('label').innerText.includes('Equipado')
-            && Number(document.querySelector('#recompensas .sr-stat-value').textContent.trim()) === 10`), 'El vestuario, su canje o el saldo se perdieron al volver a entrar.');
+            && Number(document.querySelector('#recompensas .sr-stat-value').textContent.trim()) === 12`), 'El vestuario, su canje o el saldo se perdieron al volver a entrar.');
         await leaveProfile();
         await startProfile(2, 'infantil');
         await capture('07b-infantil');
@@ -557,6 +619,13 @@ try {
     await until(() => evaluate(`!!document.querySelector('a[href$="/panel-profesional/cuestionarios"]')`), 'No se encontró la entrada a cuestionarios.');
     await evaluate(`document.querySelector('a[href$="/panel-profesional/cuestionarios"]').click()`);
     await until(() => evaluate(`!!document.querySelector('a[href$="/cuestionarios/crear"]')`), 'El panel de cuestionarios no permitió acceder a la creación.');
+    await evaluate(`document.querySelector('a[href$="/cuestionarios/2/respuestas"]').click()`);
+    await until(() => evaluate(`!!document.querySelector('a[href$="/panel-profesional/respuestas/1"]')`), 'El profesional no encontró la entrega publicada.');
+    await evaluate(`document.querySelector('a[href$="/panel-profesional/respuestas/1"]').click()`);
+    await until(() => evaluate(`document.body.innerText.includes('Respuesta ficticia de validación') && document.body.innerText.includes('Cuestionario ficticio publicado')`), 'El profesional autorizado no pudo consultar la respuesta.');
+    await capture('12c-resultado-publicado');
+    await cdp('Page.navigate', { url: url + '/panel-profesional/cuestionarios' });
+    await until(() => evaluate(`!!document.querySelector('a[href$="/cuestionarios/crear"]')`), 'No se volvió al panel de cuestionarios.');
     await evaluate(`document.querySelector('a[href$="/cuestionarios/crear"]').click()`);
     await until(() => evaluate(`!!document.querySelector('input[name=title]')`), 'No se mostró el formulario de cuestionario.');
     await evaluate(`document.querySelector('input[name=title]').value = 'Cuestionario ficticio en Chrome'; document.querySelector('input[name=title]').form.requestSubmit()`);
@@ -581,6 +650,8 @@ try {
     await evaluate('document.querySelector(\'a[href$="/administracion/niveles"]\').click()');
     await until(() => evaluate('!!document.querySelector(\'select[name="game"]\') && location.pathname === "/administracion/niveles"'), 'No abrió la gestión de niveles.');
     await capture('14-niveles');
+    await evaluate(`document.querySelector('a[href$="/administracion"]').click()`);
+    await until(() => evaluate(`location.pathname === '/administracion' && !!document.querySelector('.admin-bar')`), 'No se volvió al panel administrativo.');
     await cdp('Page.navigate', { url: `${url}/panel-profesional/perfiles/1/progreso` });
     await until(() => evaluate('document.body.innerText.includes("403") || document.body.innerText.includes("Acceso no permitido")'), 'Administración accedió al progreso profesional.');
     console.log(`Chrome ${width} px ${theme}: ${visualOnly ? 'recorrido visual con datos ficticios' : 'regresión de juegos'}, cuatro roles, universo, persistencia del tema, seguimiento, mensajería, MFA, editor, respuestas, niveles y Foxy (${env.FOXY_OLLAMA_ENABLED === 'true' ? 'respuesta real' : 'alternativa local'}).`);

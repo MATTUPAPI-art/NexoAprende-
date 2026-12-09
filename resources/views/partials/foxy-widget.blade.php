@@ -35,10 +35,9 @@
             @endphp
             <style>
                 .foxy-widget {
-                    position: fixed;
-                    bottom: max(1.25rem, env(safe-area-inset-bottom));
-                    left: 1.25rem;
-                    z-index: 120;
+                    width: fit-content;
+                    max-width: 100%;
+                    margin: .75rem 1rem;
                     color: #172522;
                     font-family: 'Inter', system-ui, sans-serif;
                 }
@@ -143,6 +142,13 @@
                 .foxy-close-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
 
                 .foxy-widget[data-foxy-hidden] { display: none; }
+                .foxy-restore[hidden] { display: none; }
+                .foxy-restore:not([hidden]) { display: inline-flex; margin: .75rem 1rem; }
+                @media (max-width: 768px) {
+                    .foxy-widget--game:not([open]) summary { animation: none; min-height: 44px; justify-content: center; }
+                    .foxy-widget--game:not([open]) summary img { display: none; }
+                    .foxy-widget--game:not([open]) summary:hover { transform: none !important; }
+                }
 
                 .foxy-panel-body {
                     padding: .9rem 1rem;
@@ -262,7 +268,7 @@
                     .foxy-bubble { transition: none !important; }
                 }
             </style>
-            <details class="foxy-widget" data-foxy-widget data-foxy-state="welcome">
+            <details @class(['foxy-widget', 'foxy-widget--game' => request()->routeIs('student.games.show')]) data-foxy-widget data-foxy-state="welcome">
                 <summary><x-foxy-image size="88" variant="book" /><span>Foxy</span></summary>
                 <div class="foxy-widget-panel">
                     <div class="foxy-panel-header">
@@ -297,6 +303,7 @@
                     </div>
                 </div>
             </details>
+            <button class="foxy-action-btn foxy-restore" type="button" data-foxy-restore hidden>Mostrar a Foxy</button>
             <script>
                 (() => {
                     const widget = document.querySelector('[data-foxy-widget]');
@@ -343,17 +350,30 @@
                     });
                     // Close button → collapse panel back to icon
                     const closeBtn = widget.querySelector('.foxy-close-btn');
-                    if (closeBtn) closeBtn.addEventListener('click', () => { widget.open = false; });
+                    if (closeBtn) closeBtn.addEventListener('click', () => { widget.open = false; widget.querySelector('summary').focus(); });
 
                     // Dismiss button → hide for session
                     const dismissBtn = widget.querySelector('[data-foxy-dismiss]');
+                    const restore = widget.nextElementSibling;
+                    function hideWidget(hidden) {
+                        widget.toggleAttribute('data-foxy-hidden', hidden);
+                        restore.hidden = !hidden;
+                        if (hidden) widget.open = false;
+                    }
                     if (dismissBtn) {
                         dismissBtn.addEventListener('click', () => {
-                            widget.setAttribute('data-foxy-hidden', '');
+                            hideWidget(true);
+                            restore.focus();
                             try { sessionStorage.setItem('lumina.foxyHidden', '1'); } catch (_) {}
                         });
                     }
-                    try { if (sessionStorage.getItem('lumina.foxyHidden')) widget.setAttribute('data-foxy-hidden', ''); } catch (_) {}
+                    restore.addEventListener('click', () => {
+                        hideWidget(false);
+                        widget.open = true;
+                        widget.querySelector('summary').focus();
+                        try { sessionStorage.removeItem('lumina.foxyHidden'); } catch (_) {}
+                    });
+                    try { hideWidget(sessionStorage.getItem('lumina.foxyHidden') === '1'); } catch (_) {}
 
                     const form = widget.querySelector('form');
                     if (form) {

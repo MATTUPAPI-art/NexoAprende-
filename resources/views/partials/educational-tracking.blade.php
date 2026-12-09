@@ -1,6 +1,9 @@
 <style>
     .et-section { --et-pine:#176B5B; --et-amber:#D99A45; --et-ink:#25342F; --et-muted:#53635b; --et-cream:#F7F6F0; --et-border:#D7DED4; }
     [data-color-mode=dark] .et-section { --et-ink:#e8f0ec; --et-muted:#c0cfc6; --et-border:#486057; --et-cream:#203830; color:var(--et-ink); color-scheme:dark; }
+    .et-section { --et-correct: #176b5b; --et-error: #855900; }
+    [data-color-mode=dark] .et-section { --et-correct: #9bd7c2; --et-error: #f3ca8c; }
+    [data-color-mode=dark] .et-notice-row a { color: var(--et-correct); }
     [data-color-mode=dark] .et-section :is(.et-filters, .et-level-details summary, .et-level-item, .et-chart-wrap, .et-session-item, .et-period-item) { background:var(--et-cream); border-color:var(--et-border); }
     [data-color-mode=dark] .et-filters :is(input[type=number], input[type=date], select) { background:#172522; color:var(--et-ink); }
     [data-color-mode=dark] .et-level-details summary { color:#9bd7c2; }
@@ -159,7 +162,7 @@
     @if ($tracking['motivation'])
         <div class="et-motivation">
             <span class="et-stat-chip">{{ $tracking['motivation']['earned'] }} puntos ganados</span>
-            <span class="et-stat-chip--et-amber et-stat-chip" style="background:#FFF3D9;color:#9a6700;border-color:#f0dea8">Racha {{ $tracking['motivation']['streak'] }} días</span>
+            <span class="et-stat-chip--et-amber et-stat-chip" style="background:#FFF3D9;color:#855900;border-color:#f0dea8">Racha {{ $tracking['motivation']['streak'] }} días</span>
         </div>
     @endif
 
@@ -229,7 +232,7 @@
                     <polyline points="{{ $correctPoints }}" fill="none" stroke="#176B5B" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
                     <polyline points="{{ $errorPoints }}" fill="none" stroke="#D99A45" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5 3"/>
                 </svg>
-                <div style="display:flex;gap:12px;font-size:.78rem;color:#53635b;margin-top:4px">
+                <div style="display:flex;gap:12px;font-size:.78rem;color:var(--et-muted);margin-top:4px">
                     <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:3px;background:#176B5B;border-radius:2px;display:inline-block"></span>Aciertos</span>
                     <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:3px;background:#D99A45;border-radius:2px;display:inline-block"></span>Errores</span>
                 </div>
@@ -241,38 +244,38 @@
                     <span class="et-session-time">{{ $session->created_at->timezone('America/La_Paz')->format('d/m/Y H:i') }}</span>
                     <div class="et-meter-wrap">
                         <div class="et-meter-track" aria-hidden="true"><div class="et-meter-fill et-meter-fill--correct" style="width:{{ $max > 0 ? round($session->correct_answers / $max * 100) : 0 }}%"></div></div>
-                        <span style="color:#176B5B;font-weight:700">{{ $session->correct_answers }} ac.</span>
+                        <span style="color:var(--et-correct);font-weight:700">{{ $session->correct_answers }} ac.</span>
                     </div>
                     <div class="et-meter-wrap">
                         <div class="et-meter-track" aria-hidden="true"><div class="et-meter-fill et-meter-fill--error" style="width:{{ $max > 0 ? round($session->errors / $max * 100) : 0 }}%"></div></div>
-                        <span style="color:#9a6700;font-weight:700">{{ $session->errors }} err.</span>
+                        <span style="color:var(--et-error);font-weight:700">{{ $session->errors }} err.</span>
                     </div>
                 </li>
             @endforeach
         </ul>
     @else
-        <p style="color:#53635b;font-size:.93rem">Aún no hay sesiones que coincidan con los filtros.</p>
+        <p style="color:var(--et-muted);font-size:.93rem">Aún no hay sesiones que coincidan con los filtros.</p>
     @endif
 
     @if ($tracking['periods'])
         @php $anchor = $tracking['periods']['anchor']; @endphp
         <h3 class="et-section-title">Comparación entre periodos</h3>
-        <p style="color:#53635b;font-size:.88rem;margin-bottom:10px">{{ $tracking['catalog'][$anchor->activity_code]['area'] ?? $anchor->activity_code }} · Nivel {{ $anchor->level }} · Sesiones de la misma etapa y versión. La duración incluye pausas.</p>
+        <p style="color:var(--et-muted);font-size:.88rem;margin-bottom:10px">{{ $tracking['catalog'][$anchor->activity_code]['area'] ?? $anchor->activity_code }} · Nivel {{ $anchor->level }} · Sesiones de la misma etapa y versión. La duración incluye pausas.</p>
         <ul class="et-period-list">
             @foreach ($tracking['periods']['windows'] as $period)
                 @php $data = $period['result']; @endphp
                 <li class="et-period-item">
-                    <strong>{{ $period['label'] }}</strong> <span style="color:#53635b;font-size:.82rem">({{ $period['dates'] }})</span> —
+                    <strong>{{ $period['label'] }}</strong> <span style="color:var(--et-muted);font-size:.82rem">({{ $period['dates'] }})</span> —
                     @if ($data->sessions)
                         {{ $data->sessions }} sesiones · {{ round($data->correct / $data->sessions, 1) }} ac. y {{ round($data->errors / $data->sessions, 1) }} err./ses. · {{ round($data->seconds) }} s medio
                     @else
-                        <span style="color:#53635b">Sin sesiones comparables</span>
+                        <span style="color:var(--et-muted)">Sin sesiones comparables</span>
                     @endif
                 </li>
             @endforeach
         </ul>
     @elseif ($tracking['professional'])
-        <p style="color:#53635b;font-size:.88rem;margin-top:12px">Para comparar periodos, elige un intervalo de hasta 366 días que incluya partidas del motor de niveles.</p>
+        <p style="color:var(--et-muted);font-size:.88rem;margin-top:12px">Para comparar periodos, elige un intervalo de hasta 366 días que incluya partidas del motor de niveles.</p>
     @endif
 
     @if ($tracking['levels']->isNotEmpty())

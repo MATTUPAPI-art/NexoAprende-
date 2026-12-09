@@ -1079,8 +1079,10 @@ textarea:focus-visible {
 }
 
 [data-color-mode=dark] .tab.active {
-    color: var(--primary);
+    color: #9bd7c2;
 }
+[data-color-mode=dark] :is(.save-status, .visibility-status) { color: #9bd7c2; }
+[data-color-mode=dark] .save-status[data-state="error"] { color: #ffb7ae; }
 
 [data-color-mode=dark] :is(
     .questionnaire-title,

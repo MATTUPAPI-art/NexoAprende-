@@ -36,7 +36,7 @@
         [data-color-mode=dark] .stat-icon--profiles { background: #1a4a3a; }
         [data-color-mode=dark] .stat-icon--acts { background: #3a2800; }
         [data-color-mode=dark] .stat-icon--areas { background: #1e2a4a; }
-        [data-color-mode=dark] .stage-desc { background: rgba(255,255,255,.07); }
+        [data-color-mode=dark] .stage-desc { background: rgba(255,255,255,.07); color: #c0cfc6; }
         [data-color-mode=dark] .btn-secondary { background: #1d3330; border-color: #3d5c50; color: var(--ink); }
         [data-color-mode=dark] .btn-secondary:hover { border-color: var(--pine); color: var(--pine-light); }
         [data-color-mode=dark] .btn-add-profile { border-color: #3d5c50; color: var(--muted); }
@@ -319,6 +319,7 @@
             border: 1px solid var(--sc); color: white; background: var(--sc);
         }
         .btn-primary:hover { border-color: var(--sd); background: var(--sd); }
+        .profile-card--infantil :is(.btn-enter, .btn-primary) { background: var(--sd); border-color: var(--sd); }
 
         .btn-secondary {
             border: 1px solid var(--border); color: var(--ink); background: white;

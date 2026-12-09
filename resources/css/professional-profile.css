@@ -1,4 +1,7 @@
 .professional-profile .card { margin-block: 1rem 1.5rem; }
+.professional-profile .profile-photo-warning { color: #9a4508; font-weight: 600; }
+[data-color-mode=dark] .professional-profile .profile-photo-warning { color: #f3ca8c; }
+[data-color-mode=dark] .profile-fields input[type=number] { background: #172522; }
 .professional-profile input[type=file] { max-inline-size: 100%; min-inline-size: 0; }
 .profile-fields, .public-id-row { display: grid; gap: .75rem; }
 .public-id-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }

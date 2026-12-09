@@ -501,7 +501,7 @@
         .footer-links { display: flex; flex-wrap: wrap; gap: 12px 20px; }
         .footer-links a { color: var(--muted); font-size: .88rem; transition: color .15s; }
         .footer-links a:hover { color: var(--pine-dark); }
-        .footer-copy { color: var(--muted-light); font-size: .83rem; }
+        .footer-copy { color: var(--muted); font-size: .83rem; }
 
         /* ───── RESPONSIVE ───── */
         @media (max-width: 1000px) {

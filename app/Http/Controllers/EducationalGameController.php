@@ -29,8 +29,7 @@ class EducationalGameController extends Controller
         $progress = $profile->activityResults()->whereNotNull('game_version')->latest('id')->simplePaginate(12);
 
         $levelAvailability = EducationalLevelRevision::mapFor($profile->ageGroup());
-        $openRuns = EducationalGameAttempt::where('child_profile_id', $profile->id)->whereNull('activity_assignment_id')
-            ->whereNull('finished_at')->where('created_at', '>=', now()->subDay())->latest('id')->get(['id', 'game', 'level'])
+        $openRuns = EducationalGameAttempt::openFreeRuns($profile->id)->get(['id', 'game', 'level'])
             ->groupBy('game')->map(fn ($runs) => $runs->unique('level')->pluck('id', 'level'));
         $returnUrl = $request->attributes->has('supervised_profile') ? route('student.supervised')
             : ($profile->autonomous_at ? route('student.own', $profile) : route('dashboard'));

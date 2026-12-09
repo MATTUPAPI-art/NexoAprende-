@@ -1,5 +1,16 @@
 # Estado de Lúmina — 09/12/2026
 
+## V6.2 · Consolidación final
+
+- Se conservan `6b4eba5`, `0f2acfe` y `ca32465`, con el orden de las secciones estudiantiles, la mayor presencia de los videos y la configuración de autonomía del tutor. **Continuar aventura** retoma un intento libre vigente del perfil autorizado y vuelve al mapa cuando solo hay historial.
+- Foxy se despliega en el flujo de la página. En el juego móvil arranca con un control compacto, permite abrirse sin cubrir el tablero y se puede restaurar si se oculta. La conversación completa sigue reservada a adultos autorizados.
+- Diferencias conserva las imágenes 8:5 completas en el contenedor 4:3. Chrome compara la transformación de la capa SVG con la imagen y comprueba toque, teclado y persistencia. La suite JS cubre el rechazo de las bandas añadidas.
+- La demo publica y asigna un cuestionario ficticio. El estudiante lo responde en modo supervisado y el profesional autorizado consulta la versión y la respuesta. Foxy se comprobó con una respuesta real de Ollama `llama3.2:3b` y por separado con el modo alternativo.
+- Se mantienen 70 entradas del manifiesto (68 imágenes y 2 videos), seis juegos, 300 niveles, 900 configuraciones y 32 migraciones aplicadas en desarrollo, con cero pendientes.
+- Suite completa en SQLite aislado con 292 pruebas PHP y 3 698 aserciones. Pasaron 38 pruebas JavaScript y Vite compiló 78 módulos. Chrome verificó los cuatro roles y las tres etapas a 360 y 1440 px, en claro y oscuro.
+- Axe-core 4.10.3 comprobó el criterio de contraste de texto en 84 vistas, sin infracciones confirmadas después de las correcciones. Quedaron 744 observaciones inconclusas, incluidas repeticiones entre escenarios. La revisión visual de muestras abarcó Inicio, Diferencias y los paneles. Las capturas y los informes están en `storage/app/qa/lumina-v62` y quedan fuera de Git.
+- Pendientes de validación manual: medir los contrastes inconclusos en fondos variables y repetir el lanzamiento y el toque de Diferencias en un dispositivo físico.
+
 ## V6.1 · Consolidación y entrega
 
 - El checkpoint conserva `cef0821` y la integración visual de `9bfb35d`. El logo se usa en las cabeceras y las seis portadas en el mapa y el panel estudiantil. El chat de Foxy conserva la expresión del estado devuelto por el servidor y usa el tema compartido.

@@ -129,6 +129,21 @@ class EducationalGameTest extends TestCase
         }
     }
 
+    public function test_student_dashboard_resumes_an_open_free_attempt_for_the_active_profile(): void
+    {
+        $tutor = User::factory()->tutor()->create();
+        $profile = $tutor->childProfiles()->create(['name' => 'Perfil ficticio', 'age' => 10]);
+        $sibling = $tutor->childProfiles()->create(['name' => 'Otro perfil ficticio', 'age' => 10]);
+        $this->actingAs($tutor)->post(route('student.games.start', $sibling), ['game' => 'memory-pairs', 'level' => 1])->assertRedirect();
+        $this->post(route('student.games.start', $profile), ['game' => 'attention-dogs', 'level' => 1])->assertRedirect();
+        $run = EducationalGameAttempt::where('child_profile_id', $profile->id)->sole();
+        $this->post(route('student.start', $profile))->assertRedirect();
+        $this->get(route('student.supervised'))->assertOk()->assertSee('Retomar partida')
+            ->assertSee(route('student.games.show', [$profile, $run]));
+        $this->travel(25)->hours();
+        $this->get(route('student.supervised'))->assertOk()->assertDontSee('Retomar partida');
+    }
+
     public function test_level_assignment_requires_its_engine_and_revocation_blocks_open_attempts(): void
     {
         $tutor = User::factory()->create();

@@ -334,6 +334,9 @@
         }
 
         [data-color-mode=dark] body { background: var(--background); }
+        [data-color-mode=dark] a:not(.button) { color: #9bd7c2; }
+        [data-color-mode=dark] .eyebrow { color: #9bd7c2; }
+        [data-color-mode=dark] .button-primary { background: #176b5b; }
 
         [data-color-mode=dark] .topbar {
             background: rgba(17,28,25,.96);

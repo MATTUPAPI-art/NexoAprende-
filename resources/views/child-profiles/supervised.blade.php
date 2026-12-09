@@ -63,7 +63,7 @@
 
         [data-stage="infantil"] {
             --accent:       #D99A45;
-            --accent-dark:  #b87d2f;
+            --accent-dark:  #875617;
             --accent-soft:  #FFF3D9;
             --hero-from:    #ffedc0;
             --hero-to:      #F7F6F0;
@@ -888,6 +888,7 @@
         [data-stage="infantil"] .sr-stat--streak .sr-stat-value {
             font-size: 1.9rem;
         }
+        [data-stage="infantil"] .sp-activity-item--featured { color: #172522; }
 
         /* Hero infantil más festivo */
         [data-stage="infantil"] .sp-stage {
@@ -1119,11 +1120,14 @@
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-activity-item {
         background: #1d3330; border-color: #486057;
     }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-activity-item--featured { color: #f7f6f0; }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-zone-info { background: #243a33; }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-account-links a {
         color: #7ecbab; border-color: #486057;
     }
     :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sp-continue-name { color: #f7f6f0; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) :is(.sp-progress-link a, .sp-avatar-card input:checked + label > span, .sr-stat-value) { color: #9bd7c2; }
+    :is([data-student-theme="night"], [data-color-mode="dark"] [data-student-theme="system"]) .sr-stat { background: #1d3330; }
     @media (max-width: 480px) {
         .sp-topbar { gap: .5rem; padding-inline: .75rem; flex-wrap: wrap; }
         .sp-topbar-end { gap: .4rem; }
@@ -1227,17 +1231,17 @@
     <!-- MAIN -->
     <main class="sp-main">
         <!-- CONTINUAR AVENTURA -->
-        @if ($history->isNotEmpty() && \App\Models\EducationalGameAttempt::available())
-        @php $lastAttempt = $history->first(); @endphp
+        @if ($openAdventure || $lastAdventure)
+        @php $adventure = $openAdventure?->game ?? $lastAdventure->activity_code; @endphp
         <section class="sp-card sp-card--continue">
             <h2>Continuar aventura</h2>
             <div class="sp-continue-wrap">
                 <div>
-                    <p class="sp-continue-label">Última actividad</p>
-                    <p class="sp-continue-name">{{ $catalog[$lastAttempt->activity_code]['name'] ?? $lastAttempt->activity_code }}</p>
-                    <p class="sp-continue-meta">{{ $lastAttempt->created_at?->diffForHumans() }}{{ $lastAttempt->completed ? ' · Completada' : ' · Intento' }}</p>
+                    <p class="sp-continue-label">{{ $openAdventure ? 'Partida en curso' : 'Última actividad' }}</p>
+                    <p class="sp-continue-name">{{ $catalog[$adventure]['name'] }}</p>
+                    <p class="sp-continue-meta">{{ ($openAdventure ?? $lastAdventure)->created_at?->diffForHumans() }}{{ $openAdventure ? ' · Nivel '.$openAdventure->level : ($lastAdventure->completed ? ' · Completada' : ' · Intento') }}</p>
                 </div>
-                <a href="{{ route('student.games.index', $profile) }}#{{ $lastAttempt->activity_code }}" class="sp-btn sp-btn--secondary">Seguir jugando →</a>
+                <a href="{{ $openAdventure ? route('student.games.show', [$profile, $openAdventure]) : route('student.games.index', $profile).'#'.$adventure }}" class="sp-btn sp-btn--secondary">{{ $openAdventure ? 'Retomar partida' : 'Seguir jugando' }} →</a>
             </div>
         </section>
         @endif

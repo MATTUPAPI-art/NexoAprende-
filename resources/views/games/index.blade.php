@@ -37,7 +37,7 @@
     .gm-brand { font-size: 1.1rem; font-weight: 800; color: var(--amber); letter-spacing: -0.02em; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; }
     .gm-brand-logo { width: 26px; height: 26px; object-fit: contain; border-radius: 5px; flex-shrink: 0; }
     .gm-topbar h1 { font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,.8); margin: 0; }
-    .gm-back {
+    .lumina-auth .gm-back {
         margin-left: auto; font-size: 0.88rem; color: rgba(255,255,255,.75);
         text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 2rem;
         border: 1px solid rgba(255,255,255,.2); transition: all 0.15s;
@@ -160,7 +160,7 @@
     .level-map > li.level-done + li:not(.level-world-header)::before { background: var(--pine); opacity: 0.6; }
 
     /* ── STATE: LOCKED ── */
-    .level-map > li.level-locked { opacity: 0.42; cursor: default; }
+    .level-map > li.level-locked { cursor: default; }
 
     /* Level number text */
     .level-map > li:not(.level-world-header) > span {

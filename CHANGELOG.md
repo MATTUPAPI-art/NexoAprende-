@@ -1,5 +1,11 @@
 # Historial técnico de Lúmina
 
+## V6.2 · Consolidación final
+
+- Foxy se abre sin superponerse al contenido y se muestra inicialmente minimizado en juegos móviles, con recuperación tras ocultarlo.
+- Continuar aventura reanuda la partida vigente del perfil y conserva el acceso al mapa desde el historial.
+- Validación del tablero 4:3 de Diferencias, corrección de contrastes detectados y demo reproducible de cuestionarios publicados, Ollama y su alternativa local.
+
 ## V6.1 · Consolidación y entrega
 
 - Se conserva la integración visual de `9bfb35d`, con logo, seis portadas y navegación superior estudiantil.

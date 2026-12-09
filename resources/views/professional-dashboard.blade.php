@@ -19,7 +19,7 @@
             --amber-soft:   #FFF3D9;
             --ink:          #25342F;
             --muted:        #53635b;
-            --success:      #16805d;
+            --success:      #147457;
             --success-soft: #e8f7f1;
             --warn:         #9a6700;
             --warn-soft:    #fff8df;
@@ -341,7 +341,10 @@
         [data-color-mode=dark] .privacy-note { background: #1a3028; }
         [data-color-mode=dark] .info-dl div { border-color: #2e4740; }
         [data-color-mode=dark] .empty-state { border-color: #2e4740; }
-        [data-color-mode=dark] .pending-note { background: #2a2010; }
+        [data-color-mode=dark] .pending-note { background: #2a2010; color: #f3ca8c; }
+        [data-color-mode=dark] :is(.q-cta h2, .privacy-note) { color: #b6e0d2; }
+        .consent-link { color: var(--pine-dark); font-weight: 700; }
+        [data-color-mode=dark] .consent-link { color: #9bd7c2; }
         [data-color-mode=dark] .act-bar-track { background: #2e4740; }
         [data-color-mode=dark] .alert-success { background: #1a3028; border-color: #2e5c48; color: #7ecbab; }
         [data-color-mode=dark] .verify-badge--ok { background: #1a3028; color: #7ecbab; }
@@ -577,7 +580,7 @@
 
             @if ($consentsAvailable)
                 <p style="margin-bottom:16px;font-size:.88rem;">
-                    <a href="{{ route('professional.invitations') }}" style="color:var(--pine-dark);font-weight:700;">
+                    <a href="{{ route('professional.invitations') }}" class="consent-link">
                         → Revisar solicitudes de acompañamiento
                     </a>
                 </p>
