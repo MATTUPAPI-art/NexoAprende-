@@ -230,6 +230,43 @@
     @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
     }
+
+    /* ─── DARK MODE ─── */
+    [data-color-mode=dark] body.lumina-auth { background: #111c18; color: #dde8e3; }
+    [data-color-mode=dark] .admin-bar { background: rgba(23,37,34,.96); border-color: #2e4740; }
+    [data-color-mode=dark] .admin-brand { color: #dde8e3; }
+    [data-color-mode=dark] .admin-label { background: #1a3028; border-color: #2e5c48; color: #7ecbab; }
+    [data-color-mode=dark] .admin-nav-link { color: #9ab5aa; }
+    [data-color-mode=dark] .admin-nav-link:hover { color: #a1dec9; background: rgba(23,107,91,.12); }
+    [data-color-mode=dark] .admin-btn-sec { background: #1d3330; border-color: #2e4740; color: #dde8e3; }
+    [data-color-mode=dark] .admin-btn-sec:hover { border-color: #176B5B; color: #7ecbab; background: #132d26; }
+    [data-color-mode=dark] .admin-page-header { border-color: #2e4740; }
+    [data-color-mode=dark] .admin-page-header h1 { color: #dde8e3; }
+    [data-color-mode=dark] .admin-success { background: #1a3028; border-color: #2e5c48; color: #7ecbab; }
+    [data-color-mode=dark] .admin-error { background: #2d1710; border-color: #7a2a1e; color: #f4a79e; }
+    [data-color-mode=dark] .admin-notice { background: rgba(217,154,69,.12); border-left-color: #D99A45; color: #e8c97b; }
+    [data-color-mode=dark] .lumina-auth .security-layout .card { background: #1d3330; border-color: #2e4740; }
+    [data-color-mode=dark] .lumina-auth .security-layout .card h2 { color: #dde8e3; border-color: #2e4740; }
+    [data-color-mode=dark] .admin-count-chip { background: rgba(23,107,91,.2); color: #7ecbab; border-color: rgba(23,107,91,.4); }
+    [data-color-mode=dark] .admin-list li { background: #172522; border-color: #2e4740; }
+    [data-color-mode=dark] .admin-list .user-meta { color: #dde8e3; }
+    [data-color-mode=dark] .review-item { background: rgba(217,154,69,.08); border-color: rgba(217,154,69,.25); }
+    [data-color-mode=dark] .review-meta { color: #dde8e3; }
+    [data-color-mode=dark] .incident-list li { background: #172522; border-color: #2e4740; color: #dde8e3; }
+    [data-color-mode=dark] .audit-list li { background: #172522; border-color: #2e4740; color: #9ab5aa; }
+    [data-color-mode=dark] .lumina-auth .security-layout fieldset { border-color: #2e4740; }
+    [data-color-mode=dark] .lumina-auth .security-layout fieldset legend { color: #dde8e3; }
+    [data-color-mode=dark] .lumina-auth .security-layout fieldset input[type=text],
+    [data-color-mode=dark] .lumina-auth .security-layout fieldset input[type=number] { background: #172522; border-color: #2e4740; color: #dde8e3; }
+    [data-color-mode=dark] .lumina-auth .security-layout > .card > form input:not([type=checkbox]):not([type=hidden]),
+    [data-color-mode=dark] .lumina-auth .security-layout > .card > form select { background: #172522; border-color: #2e4740; color: #dde8e3; }
+    [data-color-mode=dark] .lumina-auth .security-layout details > form { background: #172522; border-color: #2e4740; }
+    [data-color-mode=dark] .lumina-auth .security-layout details input,
+    [data-color-mode=dark] .lumina-auth .security-layout details select { background: #172522; border-color: #2e4740; color: #dde8e3; }
+    [data-color-mode=dark] .lumina-auth .button-secondary { background: #1d3330; border-color: #2e4740; color: #7ecbab; }
+    [data-color-mode=dark] .lumina-auth .button-secondary:hover { background: #132d26; border-color: #176B5B; }
+    [data-color-mode=dark] .admin-security-link { background: #1d3330; border-color: #2e4740; color: #dde8e3; }
+    [data-color-mode=dark] .admin-security-link:hover { border-color: #176B5B; color: #7ecbab; background: #132d26; }
 </style>
 
 <header class="admin-bar">

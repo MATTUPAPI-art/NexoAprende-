@@ -10,7 +10,7 @@
         .lumina-auth .presentation { position: relative; overflow: hidden; }
         .login-video {
             position: absolute; inset: 0; width: 100%; height: 100%;
-            object-fit: cover; opacity: .18; pointer-events: none; z-index: 0;
+            object-fit: cover; opacity: .28; pointer-events: none; z-index: 0;
         }
         .lumina-auth .presentation > *:not(.login-video) { position: relative; z-index: 1; }
         .login-video-pause {

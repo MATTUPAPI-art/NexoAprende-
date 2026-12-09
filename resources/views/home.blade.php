@@ -598,7 +598,7 @@
         /* ───── HERO VIDEO ───── */
         .hero-video {
             position: absolute; inset: 0; width: 100%; height: 100%;
-            object-fit: cover; opacity: .1; z-index: 0; pointer-events: none;
+            object-fit: cover; opacity: .22; z-index: 0; pointer-events: none; mix-blend-mode: screen;
         }
         .hero-pause-btn {
             position: absolute; bottom: 90px; right: 1.5rem; z-index: 5;
