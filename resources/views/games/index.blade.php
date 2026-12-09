@@ -308,13 +308,14 @@
         background: rgba(255,255,255,.12);
     }
     [data-color-mode=dark] .level-map > li:not(.level-world-header) > span { color: #b5ccbf; }
-    [data-color-mode=dark] .level-map > li.level-locked > span { color: #4a6456; }
+    [data-color-mode=dark] .level-map > li.level-locked { opacity: 1; }
+    [data-color-mode=dark] .level-map > li.level-locked > span { color: #a0b1a9; }
     [data-color-mode=dark] .level-map > li.level-available > span,
     [data-color-mode=dark] .level-map > li.level-done > span { color: #fff; }
     /* World headers */
     [data-color-mode=dark] .world-name { color: #b5ccbf; }
     [data-color-mode=dark] .level-world-header::after { background: rgba(255,255,255,.1); }
-    [data-color-mode=dark] .level-world-header.world-locked .world-name { color: #4a6456; }
+    [data-color-mode=dark] .level-world-header.world-locked .world-name { color: #a0b1a9; }
     /* History */
     [data-color-mode=dark] .gm-history-card { background: #192620; border-color: rgba(255,255,255,.07); }
     [data-color-mode=dark] .gm-history-card h2 { color: #dde8e3; }

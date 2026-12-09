@@ -1,13 +1,14 @@
 # Demo universitaria y comprobación integral
 
-## Capturas V5.9.1
+## Entrega V6.1 · Recorrido reproducible en Chrome
 
-Ejecuta `npm run build` antes de abrir Chrome. El recorrido visual usa una base SQLite y perfiles ficticios independientes de desarrollo. Las capturas y el inventario `routes.json` van a `storage/app/qa/lumina-v591/<ancho>/<tema>`.
+Ejecuta `npm run build` antes de abrir Chrome. Cada ejecución visual crea un SQLite temporal con 32 migraciones, tres perfiles ficticios de 7, 9 y 16 años y cuentas de tutor, profesional y administración. El perfil de 9 años empieza con saldo educativo ficticio para probar el canje y un vínculo que permite mensajería. Las capturas y el inventario `routes.json` van a `storage/app/qa/lumina-v61/<ancho>/<tema>`.
 
 ```powershell
 $env:LUMINA_QA_CAPTURE = '1'
 $env:LUMINA_QA_VISUAL = '1'
 foreach ($qaWidth in '360','768','1440') {
+    $env:LUMINA_QA_TOUCH_DIFFERENCES = if ($qaWidth -eq '360') { '1' } else { '0' }
     foreach ($qaTheme in 'light','dark') {
         $env:LUMINA_QA_WIDTH = $qaWidth
         $env:LUMINA_QA_THEME = $qaTheme
@@ -18,6 +19,8 @@ foreach ($qaWidth in '360','768','1440') {
 ```
 
 Usa `LUMINA_QA_VISUAL=0` para la regresión interactiva extensa. `LUMINA_QA_ANIMATED=1` añade el lanzamiento con ratón en el universo. `LUMINA_QA_TOUCH_DIFFERENCES=1` prueba el toque emulado en Diferencias.
+
+Para la defensa, empieza por el universo público, entra como tutor y abre el perfil Aventureros. En **Personalización**, canjea un vestuario, sal del modo supervisado con la contraseña del tutor y cierra sesión. Vuelve a entrar para comprobar el vestuario equipado y el saldo. Abre el mapa para revisar las seis portadas y el regreso al panel. Repite la entrada con Exploradores y Desafíos. En la parte profesional y administrativa, demuestra el acceso con MFA y el aislamiento de la información por rol.
 
 ## Recorrido V5.9 con datos ficticios
 
@@ -40,7 +43,7 @@ Provisiona la configuración privada de Diferencias según [el traspaso](CLAUDE_
 | Profesional | Entra con `profesional@lumina.example` y completa MFA. Consulta un perfil consentido, filtra el seguimiento, abre la mensajería y revisa el catálogo y un cuestionario. |
 | Administrador | Entra con `administracion@lumina.example` y completa MFA. Abre cuentas, catálogo y editor de niveles. Comprueba que la ruta de seguimiento profesional devuelve acceso denegado. |
 
-Para repetir la captura automatizada elige 360, 768 o 1440 en `LUMINA_QA_WIDTH`, activa `LUMINA_QA_CAPTURE=1` y ejecuta `node tests/Browser/student-demo.mjs`. El script crea una base SQLite temporal con cuentas ficticias y guarda los PNG en `storage/app/qa/lumina-v57/`. La carpeta permanece local.
+Para repetir una captura automatizada, elige 360, 768 o 1440 en `LUMINA_QA_WIDTH`, activa `LUMINA_QA_CAPTURE=1` y ejecuta `node tests/Browser/student-demo.mjs`. El script crea una base SQLite temporal con cuentas ficticias y guarda los PNG en `storage/app/qa/lumina-v61/`. La carpeta permanece local.
 
 La consolidación verificó los tres anchos en Chrome y guardó 14 capturas por ancho. El ensayo usó tacto emulado. Completa la validación manual en un dispositivo táctil y con lector de pantalla, además de los recorridos con los proveedores externos del despliegue.
 

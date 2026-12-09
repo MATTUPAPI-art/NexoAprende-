@@ -1,5 +1,15 @@
 # Estado de Lúmina — 09/12/2026
 
+## V6.1 · Consolidación y entrega
+
+- El checkpoint conserva `cef0821` y la integración visual de `9bfb35d`. El logo se usa en las cabeceras y las seis portadas en el mapa y el panel estudiantil. El chat de Foxy conserva la expresión del estado devuelto por el servidor y usa el tema compartido.
+- Se verificaron los 70 registros del manifiesto, con 68 imágenes de dimensiones coincidentes y los dos videos comprobados en Chrome. Se mantienen los seis juegos, 300 niveles, 900 configuraciones y las 32 migraciones. PostgreSQL de desarrollo registra 32 aplicadas y cero pendientes.
+- La [demo de entrega](DEMO_Y_QA_FINAL.md) prepara tres perfiles ficticios y comprueba el regreso al panel desde la salida supervisada. El vestuario canjeado, su equipamiento y el saldo se conservan al cerrar sesión y volver a entrar. El juego público no modifica el saldo educativo.
+- Pasaron 291 pruebas PHP con 3 690 aserciones, 37 pruebas JavaScript y la compilación de 78 módulos. La regresión de Chrome a 768 px recorrió los seis juegos, y a 1440 px se comprobó un lanzamiento animado que registró un rebote.
+- Se restauró el enlace directo a la conversación de Foxy y se corrigió el contraste del aviso de chat y de los niveles bloqueados en modo oscuro.
+- Chrome completó los seis recorridos visuales con datos ficticios y generó 114 PNG bajo `storage/app/qa/lumina-v61`. En móvil emulado se verificó el toque de Diferencias y su persistencia tras recargar. Las capturas quedan fuera del repositorio.
+- Pendientes manuales: repetir el lanzamiento y la selección de Diferencias en una pantalla táctil física y comprobar el chat con Ollama conectado. La entrega verificó el modo local de Foxy.
+
 ## V6.1 · Integración funcional Vol. 4
 
 - Base de trabajo `a5eb393` (V6.0). El manifiesto conserva sus 47 entradas anteriores y registra los 23 recursos de Vol. 4, con dimensiones comprobadas. El universo carga el fondo espacial y el sprite de Flojera mediante el manifiesto. Se conservan la física, el récord local y las reglas de puntuación.

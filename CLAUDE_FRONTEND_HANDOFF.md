@@ -4,7 +4,7 @@
 
 El manifiesto conserva las variantes `book` y `chat` de `foxy`. El widget usa `data-foxy-state` y actualiza `data-foxy-expression`. Las imágenes de los vestuarios se identifican por `foxy-outfit-*`. El formulario existente usa `student.rewards` o `student.own.rewards` y el valor `foxy-outfit-none` para quitar el vestuario sin perderlo. La categoría cosmética persistente es `foxy_outfit`.
 
-`flojera/full` se carga en el Canvas y `space/full` se dibuja como fondo del universo. Mantén los controles de pausa y el modo sin animación. `lumina-logo/full` y las seis portadas `game-cover-*` están registrados para la integración visual. Conserva los títulos de los juegos en el HTML y comprueba el contraste y los bordes de los recortes en ambos temas.
+`flojera/full` se carga en el Canvas y `space/full` se dibuja como fondo del universo. Mantén los controles de pausa y el modo sin animación. `lumina-logo/full` se integra en las cabeceras y las seis portadas `game-cover-*` se muestran en el panel estudiantil y el mapa. Conserva los títulos de los juegos en el HTML y comprueba el contraste y los bordes de los recortes en ambos temas.
 
 En Diferencias conserva `object-fit: contain`, `touch-action: pan-y pinch-zoom` y las marcas SVG sin eventos de puntero. La selección accesible por texto y la validación servidor de `locate` siguen siendo parte del mismo intento.
 

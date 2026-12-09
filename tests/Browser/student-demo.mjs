@@ -25,7 +25,7 @@ const theme = process.env.LUMINA_QA_THEME ?? 'light';
 if (!['light', 'dark'].includes(theme)) throw new Error('Tema de QA no admitido.');
 const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
 const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
-const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v591', String(width), theme) : null;
+const output = process.env.LUMINA_QA_CAPTURE === '1' ? resolve('storage/app/qa/lumina-v61', String(width), theme) : null;
 const pages = [];
 if (output) mkdirSync(output, { recursive: true });
 const password = randomBytes(16).toString('hex');
@@ -45,8 +45,11 @@ $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
 $db = Illuminate\\Support\\Facades\\DB::connection();
 if (!$app->environment('demo') || $db->getDriverName() !== 'sqlite' || realpath($db->getDatabaseName()) !== realpath(getenv('DB_DATABASE'))) exit(10);
 if (Illuminate\\Support\\Facades\\Artisan::call('migrate', ['--force' => true]) !== 0) exit(11);
+if ($db->table('migrations')->count() !== 32) exit(12);
 $tutor = App\\Models\\User::factory()->create(['name' => 'Tutor ficticio de QA', 'email' => 'browser@lumina.example', 'password' => getenv('LUMINA_SMOKE_PASSWORD')]);
 $profile = $tutor->childProfiles()->create(['name' => 'Perfil Chrome Ficticio', 'age' => 9]);
+$tutor->childProfiles()->create(['name' => 'Exploración ficticia', 'age' => 7]);
+$tutor->childProfiles()->create(['name' => 'Desafío ficticio', 'age' => 16]);
 ${visualOnly ? `$profile->activityResults()->create(['activity_code' => 'attention-dogs', 'correct_answers' => 4, 'errors' => 1,
     'attempts' => 5, 'duration_seconds' => 20, 'level' => 1, 'completed' => true]);
 App\\Services\\LearningRewards::earn($profile->id, 'qa:objetivo-ficticio', 35);` : ''}
@@ -106,6 +109,24 @@ try {
         socket.send(JSON.stringify({ id, method, params }));
     });
     const evaluate = async expression => (await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }))?.result?.value;
+    async function startProfile(id, stage) {
+        const form = JSON.stringify(`form[action$="/perfiles/${id}/modo-supervisado"]`);
+        await until(() => evaluate(`!!document.querySelector(${form})`), 'No apareció el perfil ficticio ' + stage);
+        await evaluate(`document.querySelector(${form}).requestSubmit()`);
+        await until(() => evaluate(`document.readyState === "complete" && document.body.dataset.stage === ${JSON.stringify(stage)}`), 'No se abrió el perfil ' + stage);
+    }
+    async function leaveProfile() {
+        await evaluate('document.querySelector("[data-exit-modal]").click()');
+        await until(() => evaluate('!!document.querySelector("dialog[open] input[name=password]")'), 'No se abrió la salida supervisada desde la barra superior.');
+        await evaluate(`const input = document.querySelector('dialog[open] input[name=password]'); input.value=${JSON.stringify(password)}; input.form.requestSubmit();`);
+        await until(() => evaluate('location.pathname === "/panel" && !!document.querySelector("form[action$=modo-supervisado]")'), 'La salida no regresó al panel familiar.');
+    }
+    async function loginTutor() {
+        await cdp('Page.navigate', { url: `${url}/login` });
+        await until(() => evaluate('!!document.querySelector("input[name=email]")'), 'No se abrió el acceso del tutor ficticio.');
+        await evaluate(`document.querySelector('input[name=email]').value='browser@lumina.example'; document.querySelector('input[name=password]').value=${JSON.stringify(password)}; document.querySelector('input[name=email]').form.requestSubmit();`);
+        await until(() => evaluate('location.pathname === "/panel" && !!document.querySelector("form[action$=modo-supervisado]")'), 'El tutor ficticio no regresó al panel.');
+    }
     async function reloadPage() {
         const started = await evaluate('performance.timeOrigin');
         await cdp('Page.reload');
@@ -114,16 +135,24 @@ try {
     async function capture(name, anchor = null) {
         await until(() => evaluate('document.documentElement.dataset.colorMode === ' + JSON.stringify(theme)), 'No se conservó el tema en ' + name);
         if (!output) return;
-        await evaluate(anchor ? 'document.querySelector(' + JSON.stringify(anchor) + ')?.scrollIntoView({block:"start",behavior:"instant"})' : 'window.scrollTo({top:0,behavior:"instant"})');
-        await evaluate('document.fonts.ready.then(() => true)');
-        await pause(120);
+        await evaluate('Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1500))]).then(() => true)');
+        const frame = await until(() => evaluate(`(async () => {
+            const anchor = ${JSON.stringify(anchor)};
+            const target = anchor ? document.querySelector(anchor) : document.body;
+            if (!target) return null;
+            const top = anchor ? scrollY + target.getBoundingClientRect().top - 80 : 0;
+            window.scrollTo({top, behavior: 'instant'});
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const rect = target.getBoundingClientRect();
+            return anchor ? rect.top < innerHeight / 2 && rect.bottom > 75 && { scrollY, anchorTop: rect.top } : scrollY < 1 && { scrollY };
+        })()`), 'La captura no encuadró la sección de ' + name);
         const { data } = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, fromSurface: true });
         const png = Buffer.from(data, 'base64');
         if (png.readUInt32BE(16) !== width || png.readUInt32BE(20) !== height) {
             throw new Error('Tamaño de captura inesperado en ' + name + ': ' + png.readUInt32BE(16) + '×' + png.readUInt32BE(20));
         }
         writeFileSync(join(output, name + '.png'), png);
-        pages.push({ name, ...(await evaluate(`(() => ({
+        pages.push({ name, ...frame, ...(await evaluate(`(() => ({
             route: location.pathname, title: document.title, color: getComputedStyle(document.body).color,
             background: getComputedStyle(document.body).backgroundColor,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -159,6 +188,10 @@ try {
         const image = new Image(); image.src = sprite.src;
         await image.decode(); return image.naturalWidth === 256;
     })()`), 'No cargó el recurso ilustrado de Flojera.');
+    await until(() => evaluate(`(() => {
+        const logo = document.querySelector('header img[src$="lumina-logo.png"]');
+        return logo?.naturalWidth === 1024 && getComputedStyle(document.querySelector('[data-playground]')).backgroundImage.includes('space.webp');
+    })()`), 'No se integraron el logo o el fondo espacial.');
     await evaluate(`const picker = document.querySelector('#lumina-color-mode'); picker.value = ${JSON.stringify(theme)}; picker.dispatchEvent(new Event('change'));`);
     await reloadPage();
     await until(() => evaluate(`document.querySelector('#lumina-color-mode')?.value === ${JSON.stringify(theme)} && document.querySelector('[data-pg-static]:checked')?.disabled`), 'El tema elegido o el universo no se restauraron al recargar.');
@@ -221,12 +254,15 @@ try {
     await until(() => evaluate('document.body.innerText.includes("0 sin leer.")'), 'La bandeja no conservó la lectura.');
     await evaluate('document.querySelector("a[href$=panel]").click()');
     await until(() => evaluate(`!!document.querySelector('a[href$="/juegos#attention-dogs"]')`), 'No se pudo volver al panel familiar.');
-    await evaluate(`document.querySelector('a[href$="/juegos#attention-dogs"]').click()`);
+    await evaluate(`document.querySelector('a[href$="/perfiles/1/juegos#attention-dogs"]').click()`);
     await until(() => evaluate(`document.querySelector('.gm-back')?.pathname === '/panel'`), 'Volver desde el mapa familiar no apunta al panel.');
     await evaluate('document.querySelector(".gm-back").click()');
     await until(() => evaluate('!!document.querySelector("form[action$=modo-supervisado]")'), 'El retorno familiar no abrió el panel.');
-    await evaluate('document.querySelector("form[action$=modo-supervisado]").requestSubmit()');
-    await until(() => evaluate('document.readyState === "complete" && !!document.querySelector("[data-stage=preadolescente]")'), 'No se abrió el panel supervisado.');
+    await startProfile(1, 'preadolescente');
+    if (visualOnly) {
+        const balance = await evaluate('Number(document.querySelector("#recompensas .sr-stat-value").textContent.trim())');
+        if (balance !== 35) throw new Error('El saldo educativo cambió tras jugar en el universo público.');
+    }
     await evaluate('document.querySelector("[data-foxy-widget] summary").click(); document.querySelector("[data-foxy-call]").click()');
     await until(() => evaluate('!!document.querySelector("[data-foxy-call-status]").textContent && document.querySelector("[data-foxy-expression]").src.endsWith("surprised.png") && !document.querySelector("#widget-foxy-question")'),
         'Foxy debe mostrar ayuda controlada durante la supervisión.');
@@ -239,9 +275,18 @@ try {
     }
     await evaluate('const foxy = document.querySelector("[data-foxy-widget]"); if (foxy.open) foxy.querySelector("summary").click()');
     await capture('04-estudiante');
-    await evaluate('document.querySelector("a[href$=juegos]").click()');
+    await evaluate('document.querySelector(".sp-hamburger").click()');
+    await until(() => evaluate('document.querySelector("#sp-nav a[href$=juegos]").getClientRects().length > 0'), 'No se abrió la navegación del estudiante.');
+    await evaluate('document.querySelector("#sp-nav a[href$=juegos]").click()');
     await until(() => evaluate('document.querySelectorAll("[data-level]").length === 300'), 'El catálogo no mostró los 300 niveles.');
     if (!await evaluate(`document.querySelector('.gm-back')?.pathname === '/modo-supervisado'`)) throw new Error('Volver desde supervisión apunta fuera del modo.');
+    await until(() => evaluate(`(async () => {
+        const covers = [...document.querySelectorAll('.gm-world-banner')];
+        if (covers.length !== 6) return false;
+        const paths = covers.map(cover => getComputedStyle(cover).backgroundImage.split('"')[1]);
+        await Promise.all(paths.map(async path => { const image = new Image(); image.src = path; await image.decode(); if (image.naturalWidth !== 800) throw new Error(); }));
+        return paths.every(path => path.includes('/games/covers/')) && new Set(paths).size === 6;
+    })()`), 'El mapa no cargó las seis portadas Vol. 4.');
     await capture('05-mapa');
     async function startRound(game, selector) {
         await until(() => evaluate('!!document.querySelector(' + JSON.stringify('#' + game + ' form') + ')'), 'No apareció el juego ' + game);
@@ -439,7 +484,7 @@ try {
         await evaluate('document.querySelector("form input[name=_method][value=DELETE]").form.requestSubmit()');
         await until(() => evaluate('!!document.querySelector("#foxy-question") && !document.querySelector(".foxy-transcript")'), 'No se reinició la conversación.');
     } else {
-        await until(() => evaluate('!!document.querySelector(\'[data-foxy-response="offline"]\')'), 'No apareció la alternativa sin Ollama.');
+        await until(() => evaluate(`!!document.querySelector('[data-foxy-response="offline"]') && document.querySelector('[data-foxy-expression="guide"]').src.endsWith('sleepy.png')`), 'No apareció la alternativa sin Ollama con la expresión de descanso.');
         await capture('08-foxy', '#conversation');
     }
     await evaluate('document.querySelector("a[href$=panel]").click()');
@@ -454,6 +499,22 @@ try {
     await until(() => evaluate('!!document.querySelector("form[action$=logout]")'), 'No volvió al panel familiar.');
     await evaluate('document.querySelector("form[action$=logout]").requestSubmit()');
     await until(() => evaluate('!!document.querySelector("a[href$=login]")'), 'No se volvió a la entrada pública.');
+    if (visualOnly) {
+        await loginTutor();
+        await startProfile(1, 'preadolescente');
+        await until(() => evaluate(`!!document.querySelector('.sp-hero .foxy img[src$="astronaut.png"]')
+            && document.querySelector('input[value="foxy-outfit-astronaut"]').closest('label').innerText.includes('Equipado')
+            && Number(document.querySelector('#recompensas .sr-stat-value').textContent.trim()) === 10`), 'El vestuario, su canje o el saldo se perdieron al volver a entrar.');
+        await leaveProfile();
+        await startProfile(2, 'infantil');
+        await capture('07b-infantil');
+        await leaveProfile();
+        await startProfile(3, 'adolescente');
+        await capture('07c-adolescente');
+        await leaveProfile();
+        await evaluate('document.querySelector("form[action$=logout]").requestSubmit()');
+        await until(() => evaluate('!!document.querySelector("a[href$=login]")'), 'No se cerró la segunda sesión ficticia del tutor.');
+    }
     await evaluate('document.querySelector("a[href$=login]").click()');
     await until(() => evaluate('!!document.querySelector("input[name=email]")'), 'No se abrió el segundo inicio de sesión.');
     await evaluate(`document.querySelector('input[name=email]').value='professional-browser@lumina.example'; document.querySelector('input[name=password]').value=${JSON.stringify(password)}; document.querySelector('input[name=email]').form.requestSubmit();`);

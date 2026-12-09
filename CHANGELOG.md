@@ -1,5 +1,12 @@
 # Historial técnico de Lúmina
 
+## V6.1 · Consolidación y entrega
+
+- Se conserva la integración visual de `9bfb35d`, con logo, seis portadas y navegación superior estudiantil.
+- El chat de Foxy recupera el enlace directo a la conversación. Su retrato conserva la expresión del estado devuelto por el servidor y respeta el tema compartido.
+- Mejora el contraste en los niveles bloqueados y en el aviso del chat bajo tema oscuro.
+- El recorrido ficticio de entrega comprueba las tres etapas, los cuatro roles, la persistencia del vestuario y la independencia de los puntos del universo.
+
 ## V6.1 · Integración funcional Vol. 4
 
 - Registro aditivo de 23 recursos, con el fondo espacial y el sprite de Flojera conectados al universo.

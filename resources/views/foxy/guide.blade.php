@@ -409,6 +409,7 @@
     }
     [data-color-mode=dark] body.lumina-auth { background: var(--cream); }
     [data-color-mode=dark] .fc-bubble-body { background: var(--white); border-color: var(--border); }
+    [data-color-mode=dark] .fc-status-bubble { color: var(--ink); }
     [data-color-mode=dark] .fc-bubble--user .fc-bubble-body { background: var(--pine); border-color: var(--pine-dark); color: #fff; }
     [data-color-mode=dark] .fc-compose textarea { background: var(--white); color: var(--ink); border-color: var(--border); }
     [data-color-mode=dark] .fc-compose-wrap { background: rgba(17,28,25,.97); }
@@ -430,19 +431,24 @@
             $p = \App\Services\LuminaAssets::path('foxy', $ex);
             if ($p) $foxyExpressions[$ex] = asset($p);
         }
+        $guideExpression = match ($chatStatus['status'] ?? null) {
+            'offline' => 'sleepy',
+            'privacy', 'restricted' => 'calm',
+            default => 'happy',
+        };
     @endphp
     {{-- TOPBAR --}}
     <header class="fc-topbar">
         <a class="fc-brand" href="{{ route('inicio') }}">@if($luminaLogo)<img class="fc-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif Lúmina</a>
         <span class="fc-title">
-            <span class="fc-title-avatar"><x-foxy-image size="28" variant="happy" data-foxy-expression="guide" /></span>
+            <span class="fc-title-avatar"><x-foxy-image size="28" :variant="$guideExpression" data-foxy-expression="guide" /></span>
             Foxy · Ayuda educativa
         </span>
         <a class="fc-back" href="{{ route('dashboard') }}">← Panel</a>
     </header>
 
     {{-- CHAT PANEL --}}
-    <section class="fc-chat" aria-label="Conversación con Foxy">
+    <section class="fc-chat" id="conversation" aria-label="Conversación con Foxy">
 
         {{-- Notice --}}
         <p class="fc-notice">Pregúntame por actividades, estrategias de práctica o cómo usar Lúmina. Recuerdo hasta tres intercambios durante 20&nbsp;minutos. Evita nombres, historiales e información personal.</p>
@@ -587,16 +593,6 @@
 
 <script>
 (function () {
-    var KEY = 'lumina.colorMode';
-    var media = matchMedia('(prefers-color-scheme: dark)');
-    function applyMode() {
-        var m;
-        try { m = localStorage.getItem(KEY); } catch (_) { m = 'system'; }
-        var isDark = m === 'night' || (!m || m === 'system') && media.matches;
-        document.documentElement.dataset.colorMode = isDark ? 'dark' : 'light';
-    }
-    applyMode();
-
     var chatForm     = document.querySelector('[data-foxy-chat]');
     var questionInput = chatForm && chatForm.querySelector('textarea');
     var chatButton   = chatForm && chatForm.querySelector('button[type="submit"]');
@@ -637,7 +633,7 @@
     window.addEventListener('pageshow', function () {
         if (chatButton) chatButton.disabled = false;
         if (chatProgress) chatProgress.hidden = true;
-        setExpression('happy');
+        setExpression({!! \Illuminate\Support\Js::from($guideExpression) !!});
     });
 
     // Foxy expression switching
@@ -649,13 +645,6 @@
     }
     if (chatForm) {
         chatForm.addEventListener('submit', function () { setExpression('thinking'); });
-    }
-    var statusEl = document.querySelector('[data-foxy-response]');
-    if (statusEl) {
-        var st = statusEl.dataset.foxyResponse;
-        if (st === 'success') setExpression('happy');
-        else if (st === 'error') setExpression('grumpy');
-        else if (st === 'unavailable') setExpression('sleepy');
     }
 })();
 </script>
