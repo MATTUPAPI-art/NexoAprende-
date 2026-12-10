@@ -21,6 +21,7 @@ export default defineConfig({
     'resources/js/interactive-games.js',
     'resources/js/lumina-playground.js',
     'resources/js/foxy-chat.js',
+    'resources/js/student-dialogs.js',
 ],
             refresh: true,
         }),

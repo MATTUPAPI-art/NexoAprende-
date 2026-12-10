@@ -29,6 +29,12 @@ const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
 const foxyOnly = process.env.LUMINA_QA_FOXY_ONLY === '1';
 const delivery = process.env.LUMINA_QA_DELIVERY === '1';
 const supervisedFoxy = process.env.LUMINA_QA_SUPERVISED_FOXY === '1';
+const studentDialogsAsset = supervisedFoxy
+    ? JSON.parse(readFileSync('public/build/manifest.json', 'utf8'))['resources/js/student-dialogs.js']?.file
+    : null;
+if (supervisedFoxy && (!studentDialogsAsset || existsSync('public/hot'))) {
+    throw new Error('La regresión de diálogos requiere npm run build y los recursos de Vite compilados.');
+}
 const output = process.env.LUMINA_QA_CAPTURE === '1'
     ? resolve('storage/app/qa', delivery ? 'lumina-v641' : 'lumina-v62', String(width), theme)
     : null;
@@ -144,6 +150,7 @@ try {
         await until(() => evaluate(`document.readyState === "complete" && document.body.dataset.stage === ${JSON.stringify(stage)}`), 'No se abrió el perfil ' + stage);
     }
     async function leaveProfile() {
+        await until(() => evaluate('document.body.hasAttribute("data-dialogs-managed")'), 'El gestor de la salida supervisada no terminó de cargar.');
         await evaluate('document.querySelector("[data-exit-modal]").click()');
         await until(() => evaluate('!!document.querySelector("dialog[open] input[name=password]")'), 'No se abrió la salida supervisada desde la barra superior.');
         await evaluate(`const input = document.querySelector('dialog[open] input[name=password]'); input.value=${JSON.stringify(password)}; input.form.requestSubmit();`);
@@ -232,7 +239,7 @@ try {
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile: width < 900 });
     if (supervisedFoxy) {
-        await checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width });
+        await checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width, studentDialogsAsset });
     } else if (delivery) {
         await checkDelivery({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, capture,
             setMotion, url, width, theme, ollama: env.FOXY_OLLAMA_ENABLED === 'true' });

@@ -1,4 +1,12 @@
-# Estado de Lúmina — 09/12/2026
+# Estado de Lúmina — 10/12/2026
+
+## V6.5.1 · Diálogos del panel estudiantil
+
+- Con Chrome y Vite compilado se reprodujeron tres diálogos visibles aunque estaban cerrados. `.sp-modal { display: flex }` prevalecía sobre la regla nativa que oculta un `dialog` sin `open`.
+- La vista restringe flex a `.sp-modal[open]` y carga el gestor único `student-dialogs.js`. El gestor cierra los demás diálogos, minimiza Foxy, conserva la paginación y resuelve una sola apertura por respuesta de Laravel o fragmento de URL.
+- Se detectó un marcador Vite que apuntaba a un servidor inactivo y se guardó localmente en `storage/app/qa/public-hot-v651.bak`. Los servidores de los puertos 8000 y 8001 devolvieron el gestor compilado actual con contenido idéntico al archivo local.
+- Chrome completó dos recorridos con datos ficticios por ancho a 360, 768 y 1440 px. La regresión distingue visibilidad, atributo `open` y capa modal nativa. Verifica guardado, paginación, tema, recarga, cambios rápidos, cierre y desplazamiento.
+- Pasaron 295 pruebas PHP, 39 JavaScript y Vite con 80 módulos. Desarrollo conserva las 32 migraciones aplicadas. El recorrido se repite desde la [guía de demo](DEMO_Y_QA_FINAL.md).
 
 ## V6.5 · Consolidación y publicación
 

@@ -1,5 +1,9 @@
 # Traspaso de frontend para Lúmina
 
+## V6.5.1
+
+`resources/js/student-dialogs.js` es el único gestor de los elementos `dialog[data-student-dialog]`. `data-initial-dialog` recibe una sola apertura de Laravel y el fragmento del historial se evalúa como alternativa. Conserva la regla que oculta diálogos sin `open` y aplica flex solo a `.sp-modal[open]`. El gestor usa el ciclo nativo de los diálogos para cerrar, liberar el fondo y devolver el foco.
+
 ## Diálogos estudiantiles V6.5
 
 Los botones `data-open-modal` y `data-close-modal` comparten el control de diálogos del panel estudiantil, incluida la salida supervisada. El foco vuelve al botón de apertura al cerrar. La paginación conserva `#sp-history-modal` para reabrir solo el historial y el cierre retira ese fragmento. El servidor mantiene `student_modal` para confirmar guardados en el diálogo correspondiente.

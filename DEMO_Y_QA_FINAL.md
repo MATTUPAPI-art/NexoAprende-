@@ -13,7 +13,7 @@ foreach ($qaWidth in '360','768','1440') {
 }
 ```
 
-El recorrido verifica paginación del historial, un solo diálogo activo, regreso del foco, tema oscuro, movimiento reducido, ayudas de Foxy en las tres etapas, arrastre diagonal y retirada del vestuario.
+El recorrido requiere la compilación real de Vite. Comprueba que Chrome carga el módulo de diálogos del manifiesto y repite dos veces por ancho el guardado, la paginación, el cierre, la edición, el cambio de tema, la recarga y las aperturas rápidas. Contrasta los diálogos visibles y su estado nativo. También verifica el regreso del foco, el desplazamiento después de cerrar, el movimiento reducido y el vestuario de Foxy.
 
 ## Entrega V6.4.1 · Panel estudiantil y Foxy
 

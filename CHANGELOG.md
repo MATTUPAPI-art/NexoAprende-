@@ -1,5 +1,10 @@
 # Historial técnico de Lúmina
 
+## V6.5.1 · Diálogos del panel estudiantil
+
+- Los diálogos cerrados quedan fuera del renderizado. El estilo flex solo se aplica a un diálogo abierto.
+- El gestor de Vite cierra los demás diálogos antes de abrir uno, coordina X, Escape, fondo y foco, y minimiza Foxy durante la apertura.
+
 ## V6.5 · Consolidación
 
 - Un solo diálogo del panel estudiantil queda abierto a la vez. Al cerrarlo, el foco vuelve a su control de apertura.

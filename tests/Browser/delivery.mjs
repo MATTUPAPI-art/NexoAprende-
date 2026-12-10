@@ -177,7 +177,7 @@ export async function checkDelivery({ cdp, evaluate, until, loginTutor, startPro
     console.log(`Entrega Chrome ${width}px al 100 %, tema ${theme}. Tres etapas, 6 juegos por etapa, modales, tienda, Foxy ${answerStatus}, universo y salida protegida.`);
 }
 
-export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width }) {
+export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width, studentDialogsAsset }) {
     const select = selector => `document.querySelector(${JSON.stringify(selector)})`;
     const click = selector => evaluate(select(selector) + '.click()');
     const field = select('[data-fw-input]');
@@ -191,16 +191,19 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     const closeRewards = '[data-close-modal="sp-rewards-modal"]';
 
     async function clickAt(selector) {
-        const point = await evaluate(`(() => {
+        const point = await evaluate(`(async () => {
             const node = ${select(selector)};
+            node.scrollIntoView({ block: 'center', behavior: 'instant' });
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
             const rect = node.getBoundingClientRect();
             const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-            if (!node.contains(document.elementFromPoint(x, y))) return null;
-            return { x, y };
+            const target = document.elementFromPoint(x, y);
+            return { x, y, hit: node.contains(target), target: target?.id || target?.getAttribute('class') };
         })()`);
-        if (!point) throw new Error('Chrome no pudo alcanzar ' + selector);
-        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', buttons: 1, clickCount: 1 });
-        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+        if (!point?.hit) throw new Error('Chrome no pudo alcanzar ' + selector + ': ' + JSON.stringify(point));
+        const { x, y } = point;
+        await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+        await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     }
 
     const outfit = (selector, file) => until(() => evaluate(`${selector}?.src.endsWith(${JSON.stringify(file)})`), 'No se mostró ' + file);
@@ -213,9 +216,87 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     await loginTutor();
     await evaluate("luminaTheme.set('day')");
     await startProfile(1, 'preadolescente');
+    const leaked = await evaluate(`[...document.querySelectorAll('dialog:not([open])')].filter(dialog =>
+        getComputedStyle(dialog).display !== 'none' && dialog.getClientRects().length).map(dialog => dialog.id)`);
+    if (leaked.length) throw new Error('Diálogos cerrados que Chrome todavía muestra: ' + leaked.join(', '));
     if (!await evaluate(`innerWidth === ${width} && visualViewport.scale === 1`)) throw new Error('Ancho de prueba o zoom incorrecto.');
     const history = '[data-open-modal="sp-history-modal"]';
     const edit = '[data-open-modal="sp-profile-modal"]';
+    const exit = '[data-exit-modal]';
+    const dialogs = ['sp-rewards-modal', 'sp-history-modal', 'sp-profile-modal', 'sp-exit-dialog'];
+    const counts = `[...document.querySelectorAll('dialog')].reduce((state, dialog) => {
+        if (dialog.open) state.open.push(dialog.id);
+        if (dialog.getClientRects().length && getComputedStyle(dialog).visibility !== 'hidden') state.visible.push(dialog.id);
+        if (dialog.matches(':modal')) state.modal.push(dialog.id);
+        return state;
+    }, { open: [], visible: [], modal: [] })`;
+    const assertDialogs = async expected => {
+        const snapshot = await evaluate(counts);
+        if (Object.values(snapshot).some(ids => ids.join() !== expected)) {
+            throw new Error('Estado incorrecto del modal ' + (expected || 'cerrado') + ': ' + JSON.stringify(snapshot));
+        }
+    };
+    await until(() => evaluate(`document.body.hasAttribute('data-dialogs-managed')
+        && [...document.scripts].filter(script => script.src.endsWith(${JSON.stringify('/build/' + studentDialogsAsset)})).length === 1
+        && ![...document.scripts].some(script => script.src.includes('/@vite/client'))`), 'Chrome no cargó un único gestor compilado de Vite.');
+    await assertDialogs('');
+
+    for (let round = 0; round < 2; round++) {
+        await clickAt(rewards);
+        await assertDialogs('sp-rewards-modal');
+        await clickAt('label:has(input[value="bosque"])');
+        await clickAt('#sp-rewards-modal button[type=submit]');
+        await until(() => evaluate('!!document.querySelector("#sp-rewards-modal[open] [role=status]")'),
+            'Personalización no confirmó la preferencia guardada.');
+        await assertDialogs('sp-rewards-modal');
+        await clickAt(closeRewards);
+        await assertDialogs('');
+
+        await clickAt(history);
+        await clickAt('#sp-history-modal a[rel=next]');
+        await until(() => evaluate('location.search.includes("page=2") && !!document.querySelector("#sp-history-modal[open]")'),
+            'No se abrió la página siguiente del historial.');
+        await assertDialogs('sp-history-modal');
+        await clickAt('[data-close-modal="sp-history-modal"]');
+        await assertDialogs('');
+
+        await clickAt(edit);
+        await assertDialogs('sp-profile-modal');
+        await clickAt('[data-close-modal="sp-profile-modal"]');
+        const oldTheme = await evaluate('luminaTheme.current()');
+        await clickAt('#sp-theme-toggle');
+        await until(() => evaluate(`luminaTheme.current() !== ${JSON.stringify(oldTheme)}`), 'El tema no cambió tras cerrar el editor.');
+        await reloadPage();
+        await until(() => evaluate('document.body.hasAttribute("data-dialogs-managed")'), 'No se inició el gestor después de recargar.');
+        await assertDialogs('');
+
+        const overlaps = await evaluate(`(() => {
+            const openers = ${JSON.stringify(dialogs)};
+            for (const id of openers) {
+                document.querySelector('[data-open-modal="' + id + '"]').click();
+                const state = ${counts};
+                if (Object.values(state).some(ids => ids.join() !== id)) return state;
+            }
+            return null;
+        })()`);
+        if (overlaps) throw new Error('Alternar rápido dejó diálogos superpuestos: ' + JSON.stringify(overlaps));
+        await clickAt('[data-close-modal="sp-exit-dialog"]');
+        await assertDialogs('');
+    }
+    await clickAt(history);
+    await clickAt('#sp-history-modal a[rel=prev]');
+    await until(() => evaluate('!location.search.includes("page=2") && !!document.querySelector("#sp-history-modal[open]")'),
+        'No se pudo volver a la primera página del historial.');
+    await clickAt('[data-close-modal="sp-history-modal"]');
+    await evaluate("luminaTheme.set('day')");
+    await clickAt(rewards);
+    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 2, y: 2, button: 'left', buttons: 1, clickCount: 1 });
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 2, y: 2, button: 'left', clickCount: 1 });
+    await assertDialogs('');
+    await evaluate('window.scrollTo({top:0,behavior:"instant"})');
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: width - 24, y: 120, deltaX: 0, deltaY: 420 });
+    await until(() => evaluate('scrollY > 0 && !document.querySelector("[inert]")'), 'El panel siguió bloqueado al cerrar.');
+
     const onlyModal = id => evaluate(`[...document.querySelectorAll('dialog[open]')].map(dialog => dialog.id).join() === ${JSON.stringify(id)}`);
     const focused = selector => evaluate(`document.activeElement === ${select(selector)}`);
     await click(history);
@@ -263,6 +344,11 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
 
     await clickAt('.foxy-widget > summary');
     await outfit(open, 'foxy-book.png');
+    await click(edit);
+    await assertDialogs('sp-profile-modal');
+    if (await evaluate('document.querySelector("[data-foxy-widget]").open')) throw new Error('Foxy quedó desplegado detrás del modal.');
+    await clickAt('[data-close-modal="sp-profile-modal"]');
+    await clickAt('.foxy-widget > summary');
     if (await evaluate(`getComputedStyle(${select('.foxy-widget > summary')}).display !== 'none'`)) {
         throw new Error('Foxy aparece dos veces con el chat abierto.');
     }
@@ -299,6 +385,7 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
     await reloadPage();
     await until(() => evaluate(`${chat}?.textContent.includes('retomar tu partida guardada') && ${chat}.textContent.includes('¡Hola!')`),
         'El historial supervisado no persistió.');
+    await until(() => evaluate('document.body.hasAttribute("data-dialogs-managed")'), 'El gestor no se inició tras recargar el historial de Foxy.');
 
     await clickAt('#sp-theme-toggle');
     const allDark = `document.documentElement.dataset.colorMode === 'dark' && getComputedStyle(document.body).colorScheme === 'dark'
@@ -312,7 +399,7 @@ export async function checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, st
         await click(trigger);
         await until(() => evaluate(`document.querySelectorAll('dialog[open]').length === 1
             && getComputedStyle(document.querySelector('dialog[open]')).backgroundColor === 'rgb(29, 51, 48)'`),
-            'El diálogo abierto no respetó el modo oscuro.');
+            'El diálogo abierto no respetó el modo oscuro: ' + trigger);
         await click('dialog[open] [data-close-modal]');
         await until(() => focused(trigger), 'El foco no volvió al cerrar el diálogo oscuro.');
     }

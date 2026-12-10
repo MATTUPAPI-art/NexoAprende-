@@ -3,6 +3,12 @@
     $display  = $profile?->student_display ?? 'default';
     $avatars  = \App\Services\StudentExperience::AVATARS;
     $ageGroup = $profile?->ageGroup() ?? 'preadolescente';
+    $initialModal = match (true) {
+        $supervised && $errors->has('password') => 'sp-exit-dialog',
+        $errors->hasAny(['student_display_name', 'student_avatar', 'student_display']) => 'sp-profile-modal',
+        $errors->hasAny(['reward', 'theme']) => 'sp-rewards-modal',
+        default => session('student_modal'),
+    };
     $worldAttention = \App\Services\LuminaAssets::path('world-attention', 'full');
     $worldMemory    = \App\Services\LuminaAssets::path('world-memory',    'full');
     $worldReading   = \App\Services\LuminaAssets::path('world-reading',   'full');
@@ -27,7 +33,7 @@
     @include('partials.color-mode')
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>{{ $stage[0] ?? 'Panel del estudiante' }} | Lúmina</title>
-    @vite(['resources/css/auth-controls.css'])
+    @vite(['resources/css/auth-controls.css', 'resources/js/student-dialogs.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
@@ -757,8 +763,10 @@
         box-shadow: 0 20px 60px rgba(23,37,34,.3), 0 0 0 1px rgba(23,37,34,.06);
         max-width: min(540px, calc(100vw - 2rem));
         width: 100%; background: var(--white);
-        max-height: 90vh; display: flex; flex-direction: column;
+        max-height: 90vh; flex-direction: column;
     }
+    dialog[data-student-dialog]:not([open]) { display: none !important; }
+    .sp-modal[open] { display: flex; }
     .sp-modal--wide { max-width: min(660px, calc(100vw - 2rem)); }
     .sp-modal::backdrop {
         background: rgba(23,37,34,.55);
@@ -1006,7 +1014,7 @@
     }
     </style>
 </head>
-<body data-stage="{{ $ageGroup }}" data-display="{{ $display }}"
+<body data-student-panel data-initial-dialog="{{ $initialModal }}" data-stage="{{ $ageGroup }}" data-display="{{ $display }}"
       data-student-palette="{{ $rewards['equipped']['palette'] ?? '' }}"
       data-student-frame="{{ $rewards['equipped']['frame'] ?? '' }}">
 <style>
@@ -1531,7 +1539,7 @@
 
 {{-- ═══ EDIT PROFILE MODAL ═══ --}}
 @if ($preferencesAvailable)
-<dialog class="sp-modal" id="sp-profile-modal" aria-labelledby="sp-profile-modal-title">
+<dialog data-student-dialog class="sp-modal" id="sp-profile-modal" aria-labelledby="sp-profile-modal-title">
     <div class="sp-modal-header">
         <h2 id="sp-profile-modal-title">Editar perfil</h2>
         <button type="button" class="sp-modal-close" data-close-modal="sp-profile-modal" aria-label="Cerrar">×</button>
@@ -1599,7 +1607,7 @@
 
 {{-- ═══ REWARDS / PERSONALIZATION MODAL ═══ --}}
 @if ($rewards)
-<dialog class="sp-modal sp-modal--wide" id="sp-rewards-modal" aria-labelledby="sp-rewards-modal-title">
+<dialog data-student-dialog class="sp-modal sp-modal--wide" id="sp-rewards-modal" aria-labelledby="sp-rewards-modal-title">
     <div class="sp-modal-header">
         <h2 id="sp-rewards-modal-title">🎨 Puntos y personalización</h2>
         <button type="button" class="sp-modal-close" data-close-modal="sp-rewards-modal" aria-label="Cerrar">×</button>
@@ -1612,7 +1620,7 @@
 @endif
 
 {{-- ═══ HISTORY MODAL ═══ --}}
-<dialog class="sp-modal" id="sp-history-modal" aria-labelledby="sp-history-modal-title">
+<dialog data-student-dialog class="sp-modal" id="sp-history-modal" aria-labelledby="sp-history-modal-title">
     <div class="sp-modal-header">
         <h2 id="sp-history-modal-title">📋 Mi recorrido</h2>
         <button type="button" class="sp-modal-close" data-close-modal="sp-history-modal" aria-label="Cerrar">×</button>
@@ -1649,7 +1657,7 @@
 
 {{-- ═══ EXIT MODAL (supervised) ═══ --}}
 @if ($supervised)
-<dialog class="sp-exit-dialog" id="sp-exit-dialog" aria-labelledby="sp-exit-dialog-title">
+<dialog data-student-dialog class="sp-exit-dialog" id="sp-exit-dialog" aria-labelledby="sp-exit-dialog-title">
     <div class="sp-exit-dialog-inner">
         <div class="sp-exit-dialog-head">
             <h2 id="sp-exit-dialog-title">Salir del modo supervisado</h2>
@@ -1697,57 +1705,6 @@
 
     /* ── THEME TOGGLE ── */
     luminaTheme.bindToggle('sp-theme-toggle');
-
-    const dialogs = [...document.querySelectorAll('dialog.sp-modal, dialog.sp-exit-dialog')];
-    let activeDialog;
-    let returnFocus;
-    function openModal(id, trigger) {
-        const dialog = dialogs.find(dialog => dialog.id === id);
-        if (!dialog || dialog.open) return;
-
-        activeDialog?.close();
-        activeDialog = dialog;
-        returnFocus = trigger && !trigger.closest('dialog')
-            ? trigger : document.querySelector(`[data-open-modal="${id}"]`);
-        dialog.showModal();
-    }
-
-    for (const dialog of dialogs) {
-        dialog.addEventListener('click', event => {
-            if (event.target !== dialog) return;
-            const box = dialog.getBoundingClientRect();
-            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
-                dialog.close();
-            }
-        });
-        dialog.addEventListener('close', () => {
-            if (dialog.open) return;
-            if (location.hash === '#sp-history-modal' && dialog.id === 'sp-history-modal') {
-                history.replaceState(history.state, '', location.pathname + location.search);
-            }
-            if (activeDialog !== dialog) return;
-            activeDialog = null;
-            returnFocus?.focus();
-        });
-    }
-
-    document.addEventListener('click', event => {
-        const opener = event.target.closest('[data-open-modal]');
-        if (opener) openModal(opener.dataset.openModal, opener);
-        const closer = event.target.closest('[data-close-modal]');
-        if (closer?.dataset.closeModal === activeDialog?.id) activeDialog?.close();
-    });
-
-    @php
-        $initialModal = match (true) {
-            $supervised && $errors->has('password') => 'sp-exit-dialog',
-            $errors->hasAny(['student_display_name', 'student_avatar', 'student_display']) => 'sp-profile-modal',
-            $errors->hasAny(['reward', 'theme']) => 'sp-rewards-modal',
-            default => session('student_modal'),
-        };
-    @endphp
-    const initialModal = {!! \Illuminate\Support\Js::from($initialModal) !!};
-    openModal(initialModal ?? (location.hash === '#sp-history-modal' ? 'sp-history-modal' : null));
 })();
 </script>
 </body>
