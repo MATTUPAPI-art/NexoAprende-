@@ -1,4 +1,8 @@
 @extends('questionnaires.layout')
+
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
 @section('title', 'Plantillas de la comunidad')
 @section('content')
     <h1>Plantillas de la comunidad profesional</h1>

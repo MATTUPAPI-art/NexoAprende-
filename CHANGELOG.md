@@ -1,5 +1,12 @@
 # Historial técnico de Lúmina
 
+## V7.0 · Diseño de navegación y perfiles (Claude)
+
+- La barra compartida usa iconos SVG, contadores independientes que se ocultan en cero y un aviso con movimiento breve solo ante novedades. Incluye selector de tema, avatar o foto y un menú de perfil con configuración, seguridad y cierre de sesión. Las secciones pasan al menú hamburguesa. La barra se extiende a las vistas profesionales de cuestionarios y plantillas.
+- El fondo se elige con muestras circulares, intensidad y vista previa en tiempo real. Usa un degradado de centro claro y permite restablecer. En tema oscuro se informa que el color se conserva.
+- Panel del tutor: contador real, buscador, tarjetas compactas con el avatar de cada estudiante y seis portadas informativas sin enlaces. Panel profesional: identidad con foto, ID copiable, buscador por tutor y acciones de progreso, asignación y mensajes.
+- Mejorado el contraste de Asignable y de Permitir nuevas asignaciones en ambos temas. El panel estudiantil muestra siempre saldo disponible, puntos ganados y racha.
+
 ## V7.0 · Navegación y preferencias
 
 - Barra compartida, contadores reales y búsqueda de perfiles dentro del alcance autorizado.

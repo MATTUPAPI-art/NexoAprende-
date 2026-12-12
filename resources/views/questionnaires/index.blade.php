@@ -1,5 +1,9 @@
 @extends('questionnaires.layout')
 
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
+
 @section('title', 'Mis cuestionarios')
 
 @push('styles')
@@ -30,24 +34,37 @@
 
     .status {
         display: inline-flex;
-        padding: 6px 9px;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border: 1px solid transparent;
         border-radius: 999px;
-        font-size: 0.72rem;
+        font-size: 0.74rem;
         font-weight: 900;
         white-space: nowrap;
     }
 
+    .status::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
     .status-active {
-        color: #116149;
-        background: var(--accent-soft);
+        color: #0f5a44;
+        background: #e3f4ec;
+        border-color: #a9d8c2;
     }
 
     .status-inactive {
-        color: #73510d;
+        color: #6b4a08;
         background: #fff5d9;
+        border-color: #ecd39a;
     }
-    [data-color-mode="dark"] .status-active { color: #bcebd9; background: #23493c; }
-    [data-color-mode="dark"] .status-inactive { color: #ffe1a0; background: #503918; }
+    [data-color-mode="dark"] .status-active { color: #bcebd9; background: #1f4339; border-color: #3c7564; }
+    [data-color-mode="dark"] .status-inactive { color: #ffe1a0; background: #3d2c11; border-color: #6e5320; }
 
     .questionnaire-card h2 {
         margin-bottom: 10px;

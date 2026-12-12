@@ -1,4 +1,8 @@
 @extends('questionnaires.layout')
+
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
 @section('title', $record->title)
 @section('content')
     <h1>{{ $record->title }}</h1>

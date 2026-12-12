@@ -37,7 +37,7 @@ if (supervisedFoxy && (!studentDialogsAsset || existsSync('public/hot'))) {
     throw new Error('La regresión de diálogos requiere npm run build y los recursos de Vite compilados.');
 }
 const output = process.env.LUMINA_QA_CAPTURE === '1'
-    ? resolve('storage/app/qa', delivery ? 'lumina-v641' : 'lumina-v62', String(width), theme)
+    ? resolve('storage/app/qa', delivery ? 'lumina-v641' : navigationV7 ? 'lumina-v70' : 'lumina-v62', String(width), theme)
     : null;
 const pages = [];
 const contrastReports = [];
@@ -269,9 +269,15 @@ try {
             && document.querySelectorAll('.game-card img').length === 6
             && !document.querySelector('.profile-actions a[href*="/juegos"]')`), 'Faltan indicadores o portadas informativas.');
         await until(fit, 'Desborda el panel familiar.');
+        await capture('03-tutor');
+        await capture('03b-tutor-perfiles', '#profiles-title');
+        if (width < 1440) await capture('03c-tutor-juegos', '#games-title');
         await click('[aria-label="Menú de perfil"]');
+        await capture('03d-menu-perfil');
         await click('a[href$="/cuenta/perfil"]');
         await until(() => evaluate('!!document.querySelector("input[name=nickname]")'), 'No abrió el perfil del tutor.');
+        await capture('03e-perfil-adulto');
+        await capture('03f-perfil-fondo', '[data-background-fields]');
         await evaluate(`(() => {
             const name = document.querySelector('input[name=nickname]');
             name.value = 'Apodo ficticio V7';
@@ -293,10 +299,12 @@ try {
         await evaluate(`(() => {
             const fields = document.querySelector('[data-background-fields]');
             fields.closest('details').open = true;
-            fields.querySelector('select').value = 'pink';
+            fields.querySelector('input[name=background][value=pink]').checked = true;
             fields.closest('form').requestSubmit();
         })()`);
         await until(() => evaluate('document.readyState === "complete" && document.body.innerText.includes("Fondo guardado.")'), 'El fondo del estudiante no se guardó.');
+        await capture('04-estudiante');
+        await capture('04b-estudiante-fondo', '.sp-bg-panel');
         const mapUrl = await evaluate('document.querySelector(".sp-game-card")?.href');
         if (!mapUrl) throw new Error('No se encontró la portada del estudiante.');
         await cdp('Page.navigate', {url: mapUrl});
@@ -318,10 +326,18 @@ try {
         await evaluate(`const field = document.querySelector('#recovery-code'); field.value=${JSON.stringify(recovery)}; field.form.requestSubmit();`);
         await until(() => evaluate('location.pathname === "/panel-profesional" && document.readyState === "complete" && !!document.querySelector("[data-dashboard-nav] input[name=tutor], main input[name=tutor]")'), 'No abrió el panel profesional compartido.');
         await until(fit, 'Desborda el panel profesional.');
+        await capture('09-profesional');
+        await capture('09b-profesional-estudiantes', '#students-title');
         await evaluate(`const field = document.querySelector('input[name=tutor]'); field.value='tutor ficticio'; field.form.requestSubmit();`);
         await until(() => evaluate(`location.search.includes('tutor=') && document.querySelectorAll('.cp-card').length === 1
             && !!document.querySelector('.cp-card a[href$="/mensajes-educativos/1"]')`),
             'La búsqueda profesional no conservó el vínculo y su chat autorizado.');
+        for (const [path, name] of [['/panel-profesional/perfil', '10-perfil-profesional'], ['/panel-profesional/cuestionarios', '11-cuestionarios']]) {
+            await cdp('Page.navigate', {url: url + path});
+            await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === 'complete' && !!document.querySelector('[data-dashboard-nav]')`), 'No abrió ' + path + ' con la barra compartida.');
+            await until(fit, 'Desborda ' + path);
+            await capture(name);
+        }
         console.log(`Chrome V7.0 ${width}px ${theme}: tutor y profesional, filtros, contadores, fondos por perfil y salida supervisada.`);
     }
 

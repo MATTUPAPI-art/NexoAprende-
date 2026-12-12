@@ -1,5 +1,12 @@
 # Estado de Lúmina — 11/12/2026
 
+## V7.0 · Diseño visual de navegación y perfiles
+
+- Base `a42ecb6`, con los contratos funcionales de Codex conservados. Solo cambian vistas Blade, CSS y capturas del recorrido de QA. No se tocaron backend, permisos, migraciones, mensajería, juegos ni tienda. `migrate:status` muestra `2026_12_11_100001_add_dashboard_preferences` aplicada en desarrollo, lote 20.
+- Cambios: barra compartida con iconos SVG, también en las vistas profesionales de cuestionarios y plantillas. Perfil adulto por secciones, selector de fondo con muestras y paneles de tutor y profesional rediseñados. El panel estudiantil muestra saldo, puntos ganados y racha. Se corrigió el contraste de los estados de cuestionarios y de la página de perfil profesional en oscuro.
+- Pasaron 297 pruebas PHP, 39 JavaScript y Vite con 80 módulos. `LUMINA_QA_NAV_V7=1` pasó en Chrome a 360, 768 y 1440 px, en claro y oscuro, con movimiento reducido. Incluye el perfil profesional y el listado de cuestionarios. La regresión de modales V6.5.1 pasó a 360 px. Capturas en `storage/app/qa/lumina-v70`, fuera de Git.
+- Pendientes: lector de pantalla, dispositivo táctil físico, animaciones sin movimiento reducido y revisión visual del editor de cuestionarios. Las vistas de cuestionarios del estudiante conservan la barra anterior del layout.
+
 ## V7.0 · Navegación, perfiles y activación
 
 - Base `398fce9`. Tutor y profesional comparten la barra de navegación. Se conservan las autorizaciones de progreso y mensajería. Búsqueda por estudiante y edad, con búsqueda por tutor vinculado en el panel profesional. El panel familiar muestra avatares y seis portadas informativas.

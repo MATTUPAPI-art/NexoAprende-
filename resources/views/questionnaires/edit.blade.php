@@ -1,5 +1,9 @@
 @extends('questionnaires.layout')
 
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
+
 @section('title', 'Editar cuestionario')
 
 @section('content')

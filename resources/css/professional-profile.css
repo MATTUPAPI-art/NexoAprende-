@@ -1,4 +1,6 @@
-.professional-profile .card { margin-block: 1rem 1.5rem; }
+.professional-profile .card { margin-block: 1rem 1.5rem; padding: clamp(18px, 3vw, 28px); }
+[data-color-mode=dark] :is(.public-id-row input, .profile-fields :is(input, textarea)) { background: #172522; color: #e8f0ec; border-color: #34524a; }
+[data-color-mode=dark] .profile-verification:is(*, [data-verified]) { background: #1f4339; color: #bcebd9; }
 .professional-profile .profile-photo-warning { color: #9a4508; font-weight: 600; }
 [data-color-mode=dark] .professional-profile .profile-photo-warning { color: #f3ca8c; }
 [data-color-mode=dark] .profile-fields input[type=number] { background: #172522; }

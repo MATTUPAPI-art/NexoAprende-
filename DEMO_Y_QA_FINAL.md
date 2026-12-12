@@ -2,7 +2,7 @@
 
 ## V7.0 · Navegación y preferencias
 
-Tras `npm.cmd run build`, el recorrido `LUMINA_QA_NAV_V7=1` de `node tests/Browser/student-demo.mjs` usa una base y almacenamiento temporales con 33 migraciones. Admite `LUMINA_QA_WIDTH=360|768|1440` y `LUMINA_QA_THEME=light|dark`. Comprueba los contadores del tutor, filtros, apodo de cuenta, fondo del estudiante en juegos, salida supervisada y búsqueda profesional después de MFA. La demo local y PostgreSQL de desarrollo ya tienen activadas esas 33 migraciones.
+Tras `npm.cmd run build`, el recorrido `LUMINA_QA_NAV_V7=1` de `node tests/Browser/student-demo.mjs` usa una base y almacenamiento temporales con 33 migraciones. Admite `LUMINA_QA_WIDTH=360|768|1440` y `LUMINA_QA_THEME=light|dark`. Comprueba los contadores del tutor, filtros, apodo de cuenta, fondo del estudiante en juegos, salida supervisada y búsqueda profesional después de MFA. La demo local y PostgreSQL de desarrollo ya tienen activadas esas 33 migraciones. Con `LUMINA_QA_CAPTURE=1` guarda en `storage/app/qa/lumina-v70/<ancho>/<tema>` las capturas de los paneles, del menú de perfil, del perfil adulto, del fondo estudiantil, del perfil profesional y del listado de cuestionarios.
 
 ## V6.5 · Modales y Foxy supervisado
 

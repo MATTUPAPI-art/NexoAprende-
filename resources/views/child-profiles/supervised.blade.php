@@ -1081,6 +1081,39 @@
     [data-color-mode="dark"] #sp-rewards-modal .sr-stat { background: rgba(255,255,255,.08); }
     [data-color-mode="dark"] #sp-rewards-modal .sr-stats { background: rgba(23,107,91,.2); border-color: rgba(23,107,91,.2); }
     [data-color-mode="dark"] #sp-rewards-modal .sr-stat-value { color: #9bd7c2; }
+
+    /* ═══ V7.0 · Fondo personal del estudiante ═══ */
+    .sp-bg-panel { padding: 0; overflow: hidden; }
+    .sp-bg-panel > summary {
+        display: flex; align-items: center; gap: .85rem; min-height: 64px; padding: .85rem 1.2rem;
+        list-style: none; cursor: pointer; color: var(--ink);
+    }
+    .sp-bg-panel > summary::-webkit-details-marker { display: none; }
+    .sp-bg-panel > summary:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+    .sp-bg-panel > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .sp-bg-dot {
+        width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
+        background: conic-gradient(#f2accc 0 16.6%, #a8b8ee 0 33.3%, #a7d8bd 0 50%, #c7b1ec 0 66.6%, #a8ddeb 0 83.3%, #f3c19e 0);
+        box-shadow: inset 0 0 0 5px rgba(255,255,255,.75), 0 2px 8px rgba(23,37,34,.15);
+    }
+    .sp-bg-dot[style] { background: radial-gradient(circle at 50% 40%, #fff 0 22%, var(--swatch) 70%); }
+    .sp-bg-text { display: grid; gap: .1rem; min-width: 0; }
+    .sp-bg-text strong { font-size: 1rem; font-weight: 800; }
+    .sp-bg-text span { color: var(--muted); font-size: .82rem; }
+    .sp-bg-chevron { margin-inline-start: auto; color: var(--muted); transition: transform .2s var(--ease); flex-shrink: 0; }
+    .sp-bg-panel[open] .sp-bg-chevron { transform: rotate(180deg); }
+    .sp-bg-panel[open] > summary { border-bottom: 1px solid var(--border); }
+    .sp-bg-form { display: grid; gap: .9rem; padding: 1rem 1.2rem 1.2rem; }
+    .sp-bg-form .bg-picker { padding: 0; border: 0; background: transparent; }
+    .sp-bg-form .bg-picker legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .sp-bg-form > .sp-btn { justify-self: start; background: var(--accent-dark); color: #fff; min-height: 46px; }
+    .sp-bg-form > .sp-btn:hover { filter: brightness(1.12); }
+    .sp-bg-status, .sp-bg-error { margin: .9rem 1.2rem 0; padding: .6rem .85rem; border-radius: .7rem; font-weight: 700; font-size: .9rem; }
+    .sp-bg-status { background: #e9f8f0; color: #146c43; }
+    .sp-bg-error { background: #fff1f0; color: #b42318; }
+    [data-color-mode="dark"] .sp-bg-status { background: #1a3028; color: #7ecbab; }
+    [data-color-mode="dark"] .sp-bg-error { background: #3a1d1a; color: #ffb7ae; }
+    @media (prefers-reduced-motion: reduce) { .sp-bg-chevron { transition: none; } }
 </style>
 
 @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
@@ -1182,15 +1215,18 @@
             {{-- Stats pills (preadolescente / adolescente) --}}
             @if ($ageGroup !== 'infantil' && $rewards)
             <div class="sp-hero-stats-row" role="list" aria-label="Resumen">
-                <div class="sp-hero-stat-pill" role="listitem">
+                <div class="sp-hero-stat-pill sp-hero-stat-pill--balance" role="listitem">
                     <strong>{{ $rewards['balance'] }} puntos</strong>
+                    <span>disponibles</span>
                 </div>
-                @if ($rewards['streak'] > 0)
+                <div class="sp-hero-stat-pill" role="listitem">
+                    <strong>{{ $rewards['earned'] }}</strong>
+                    <span>puntos ganados</span>
+                </div>
                 <div class="sp-hero-stat-pill sp-hero-stat-pill--streak" role="listitem">
                     <strong>🔥 {{ $rewards['streak'] }}</strong>
-                    <span>días de racha</span>
+                    <span>{{ (int) $rewards['streak'] === 1 ? 'día de racha' : 'días de racha' }}</span>
                 </div>
-                @endif
                 <div class="sp-hero-stat-pill" role="listitem">
                     <strong>{{ (int) $completed->total }}</strong>
                     <span>completadas</span>
@@ -1241,7 +1277,8 @@
         <span class="sp-stat-value">{{ $rewards['balance'] }}</span>
         <span class="sp-stat-label">Puntos disponibles</span>
     </div>
-    <div class="sp-stat-card" role="listitem">
+    <div class="sp-stat-card sp-stat-card--earned" role="listitem">
+        <span class="sp-stat-icon" aria-hidden="true">🏅</span>
         <span class="sp-stat-value">{{ $rewards['earned'] }}</span>
         <span class="sp-stat-label">Puntos ganados</span>
     </div>
@@ -1255,28 +1292,37 @@
         <span class="sp-stat-value">{{ (int) $completed->total }}</span>
         <span class="sp-stat-label">Completadas</span>
     </div>
-    @if ($rewards['streak'] > 0)
     <div class="sp-stat-card sp-stat-card--streak" role="listitem">
         <span class="sp-stat-icon" aria-hidden="true">🔥</span>
         <span class="sp-stat-value">{{ $rewards['streak'] }}</span>
-        <span class="sp-stat-label">Días seguidos</span>
+        <span class="sp-stat-label">{{ (int) $rewards['streak'] === 1 ? 'Día seguido' : 'Días seguidos' }}</span>
     </div>
-    @endif
 </div>
 @endif
 
 {{-- ═══ MAIN ═══ --}}
 <main class="sp-main">
 @if (\App\Services\DashboardPreferences::available($profile))
-    <details class="sp-section" @if ($errors->hasAny(['background', 'intensity']) || session('background_saved')) open @endif>
-        <summary>Fondo del panel</summary>
-        @if (session('background_saved'))<p role="status">Fondo guardado.</p>@endif
-        @error('background')<p role="alert">{{ $message }}</p>@enderror
-        @error('intensity')<p role="alert">{{ $message }}</p>@enderror
-        <form method="POST" action="{{ $supervised ? route('student.background') : route('student.own.background', $profile) }}">
+    @php
+        $spBackground = \App\Services\DashboardPreferences::read($profile);
+        $spBackgroundColor = \App\Services\DashboardPreferences::COLORS[$spBackground['background'] ?? ''] ?? null;
+    @endphp
+    <details class="sp-section sp-bg-panel" @if ($errors->hasAny(['background', 'intensity']) || session('background_saved')) open @endif>
+        <summary>
+            <span class="sp-bg-dot" aria-hidden="true" @if ($spBackgroundColor) style="--swatch: {{ $spBackgroundColor[1] }}" @endif></span>
+            <span class="sp-bg-text">
+                <strong>Colores de fondo gratis</strong>
+                <span>{{ $spBackgroundColor ? 'Fondo '.\Illuminate\Support\Str::lower($spBackgroundColor[0]) : 'Fondo predeterminado' }} · también se usa en tus juegos</span>
+            </span>
+            <svg class="sp-bg-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </summary>
+        @if (session('background_saved'))<p class="sp-bg-status" role="status">Fondo guardado.</p>@endif
+        @error('background')<p class="sp-bg-error" role="alert">{{ $message }}</p>@enderror
+        @error('intensity')<p class="sp-bg-error" role="alert">{{ $message }}</p>@enderror
+        <form class="sp-bg-form" method="POST" action="{{ $supervised ? route('student.background') : route('student.own.background', $profile) }}">
             @csrf @method('PUT')
-            @include('partials.background-fields', ['preferences' => \App\Services\DashboardPreferences::read($profile)])
-            <button type="submit" class="sp-btn sp-btn--secondary">Guardar fondo</button>
+            @include('partials.background-fields', ['preferences' => $spBackground])
+            <button type="submit" class="sp-btn sp-btn--primary">Guardar fondo</button>
         </form>
     </details>
 @endif

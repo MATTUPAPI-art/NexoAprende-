@@ -8,6 +8,12 @@
 - `PUT /modo-supervisado/fondo` usa el perfil de la sesión. `PUT /mi-perfil/{childProfile}/fondo` exige titularidad y perfil autónomo. Ambos reciben `background` e `intensity` de 0 a 100. El valor vacío vuelve al fondo predeterminado. Los seis colores se definen en `DashboardPreferences`. El fondo se aplica a paneles propios y juegos del estudiante. El modo oscuro prevalece y el color sigue guardado.
 - Se mantiene el gestor de modales `resources/js/student-dialogs.js` de V6.5.1. Las preferencias de fondo del estudiante usan un formulario independiente. El estado de los cuestionarios depende de la última versión publicada, su audiencia, el archivo y la pausa de nuevas asignaciones.
 
+### Ganchos visuales V7.0
+
+- La barra conserva `[data-dashboard-nav]`, `.dash-sections`, `.dash-menu`, `[aria-label="Menú de perfil"]`, `[aria-label="Volver al panel"]` y `[data-inbox-news]`. Los contadores llevan `data-count` para ocultarse en cero. El aviso de novedad añade `data-ring` a `[data-nav-bell]` durante dos segundos. El tema usa `luminaTheme.set` y `current`, sin `bindToggle`, para mantener los iconos SVG.
+- `partials/background-fields` usa radios `name="background"` (valor vacío para el predeterminado) e `intensity`. La intensidad se desactiva sin color y se reactiva al enviar. La vista previa replica el degradado de `partials/dashboard-background` (`ellipse at 50% 30%`).
+- Las tarjetas mantienen `.profile-card`, `.profile-actions`, `.game-card img`, `.cp-card` y `.btn-progress`, que usa el recorrido de Chrome.
+
 ### Preparación de la transición de autonomía
 
 Se conserva el flujo actual hasta decidir la fecha de corte y disponer de una alternativa autorizada. El perfil registra edad declarada en años y carece de la fecha necesaria para automatizar un cumpleaños verificable. Antes de retirar el acceso visible, falta decidir el corte, el tratamiento de transferencias iniciadas y el mecanismo de acceso o exportación por la persona legitimada. El cambio deberá conservar resultados y versiones, revocar sesiones y permisos incompatibles en la transición y verificar que el usuario previo no recupere acceso. No se modifica el historial ni se amplían consentimientos.

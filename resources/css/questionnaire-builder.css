@@ -282,7 +282,16 @@ textarea:focus-visible {
     align-items: center;
     gap: 8px;
     min-height: 44px;
+    font-weight: 700;
 }
+
+.metadata-checkbox input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+}
+
+[data-color-mode=dark] .metadata-checkbox { color: var(--text); }
 
 .builder-workspace {
     position: relative;

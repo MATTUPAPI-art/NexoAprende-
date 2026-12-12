@@ -336,7 +336,9 @@
         [data-color-mode=dark] body { background: var(--background); }
         [data-color-mode=dark] a:not(.button) { color: #9bd7c2; }
         [data-color-mode=dark] .eyebrow { color: #9bd7c2; }
-        [data-color-mode=dark] :is(.checkbox-field label,.metadata-checkbox) { color: #d7eee5; }
+        [data-color-mode=dark] :is(.checkbox-field label,.metadata-checkbox) { color: #e8f0ec; }
+        [data-color-mode=dark] .checkbox-field { background: var(--primary-soft); border-color: #2f5a4d; }
+        [data-color-mode=dark] :is(.checkbox-field, .metadata-checkbox) input { accent-color: #2a9d84; }
         [data-color-mode=dark] .button-primary { background: #176b5b; }
 
         [data-color-mode=dark] .topbar {

@@ -1,4 +1,8 @@
 @extends('questionnaires.layout')
+
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
 @section('title', 'Compartir una plantilla')
 @section('content')
     <h1>Revisar {{ $content['title'] }}</h1>

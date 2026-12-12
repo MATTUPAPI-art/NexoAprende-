@@ -1,4 +1,8 @@
 @extends('questionnaires.layout')
+
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
 @section('title', 'Respuestas')
 @section('content')
     <p><a href="{{ route('professional.questionnaires.builder', $questionnaire) }}">Volver al editor</a></p>
