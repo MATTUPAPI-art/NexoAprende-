@@ -5,6 +5,7 @@
 - Barra compartida, contadores reales y búsqueda de perfiles dentro del alcance autorizado.
 - Perfil de cuenta, fondo con seis colores y prioridad del modo oscuro. Se conserva la configuración anterior de recompensas.
 - Estados de cuestionarios basados en publicación y audiencia. Las portadas del panel familiar son informativas.
+- Activada la migración de preferencias en desarrollo y en la demo tras el respaldo y la restauración aislada. Incorporado el plan maestro con el contacto institucional pendiente de publicación.
 
 ## V6.5.1 · Diálogos del panel estudiantil
 

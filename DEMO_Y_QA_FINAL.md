@@ -2,7 +2,7 @@
 
 ## V7.0 · Navegación y preferencias
 
-Tras `npm.cmd run build`, el recorrido `LUMINA_QA_NAV_V7=1` de `node tests/Browser/student-demo.mjs` usa una base y almacenamiento temporales con 33 migraciones. Admite `LUMINA_QA_WIDTH=360|768|1440` y `LUMINA_QA_THEME=light|dark`. Comprueba los contadores del tutor, filtros, apodo de cuenta, fondo del estudiante en juegos, salida supervisada y búsqueda profesional después de MFA. En desarrollo el formulario de preferencias aparece al aplicar la migración autorizada.
+Tras `npm.cmd run build`, el recorrido `LUMINA_QA_NAV_V7=1` de `node tests/Browser/student-demo.mjs` usa una base y almacenamiento temporales con 33 migraciones. Admite `LUMINA_QA_WIDTH=360|768|1440` y `LUMINA_QA_THEME=light|dark`. Comprueba los contadores del tutor, filtros, apodo de cuenta, fondo del estudiante en juegos, salida supervisada y búsqueda profesional después de MFA. La demo local y PostgreSQL de desarrollo ya tienen activadas esas 33 migraciones.
 
 ## V6.5 · Modales y Foxy supervisado
 
@@ -42,7 +42,7 @@ Las capturas quedan en `storage/app/qa/lumina-v641/<ancho>/<tema>`. Para present
 
 ## Entrega V6.2 · Recorrido reproducible en Chrome
 
-Ejecuta `npm run build` antes de abrir Chrome. Cada ejecución visual crea un SQLite temporal con 32 migraciones, tres perfiles ficticios de 7, 9 y 16 años y cuentas de tutor, profesional y administración. El perfil de 9 años tiene saldo educativo ficticio, un vínculo autorizado para mensajería y un cuestionario publicado y asignado. Las capturas y el inventario `routes.json` van a `storage/app/qa/lumina-v62/<ancho>/<tema>`.
+Ejecuta `npm run build` antes de abrir Chrome. Cada ejecución visual utiliza las migraciones de la rama actual en un SQLite temporal, tres perfiles ficticios de 7, 9 y 16 años y cuentas de tutor, profesional y administración. El perfil de 9 años tiene saldo educativo ficticio, un vínculo autorizado para mensajería y un cuestionario publicado y asignado. Las capturas y el inventario `routes.json` van a `storage/app/qa/lumina-v62/<ancho>/<tema>`.
 
 ```powershell
 $env:LUMINA_QA_CAPTURE = '1'
@@ -155,7 +155,7 @@ La demo V5.3 ya contiene una plantilla de lectura, un cuestionario asignado, avi
 
 ## Ejecutar el código en el entorno habitual
 
-Usa PHP con `pdo_pgsql`, las dependencias de Composer y Node instaladas, PostgreSQL, `.env` privado y `APP_KEY` válido. `php artisan migrate:status` confirma las 32 migraciones activas. Compila con `npm.cmd run build` desde PowerShell y ejecuta `php artisan serve --host=127.0.0.1` para un servidor local. Si el entorno ya dispone de un servidor, usa su URL. Foxy funciona con ayudas locales cuando Ollama no está disponible. `FOXY_OLLAMA_ENABLED=false` deshabilita el acceso al modelo y `FOXY_OLLAMA_MODEL` identifica un Llama preinstalado.
+Usa PHP con `pdo_pgsql`, las dependencias de Composer y Node instaladas, PostgreSQL, `.env` privado y `APP_KEY` válido. `php artisan migrate:status` confirma las 33 migraciones activas. Compila con `npm.cmd run build` desde PowerShell y ejecuta `php artisan serve --host=127.0.0.1` para un servidor local. Si el entorno ya dispone de un servidor, usa su URL. Foxy funciona con ayudas locales cuando Ollama no está disponible. `FOXY_OLLAMA_ENABLED=false` deshabilita el acceso al modelo y `FOXY_OLLAMA_MODEL` identifica un Llama preinstalado.
 
 ## Preparar una demo independiente
 

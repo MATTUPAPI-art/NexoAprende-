@@ -1,11 +1,13 @@
 # Estado de Lúmina — 11/12/2026
 
-## V7.0 · Navegación y perfiles
+## V7.0 · Navegación, perfiles y activación
 
 - Base `398fce9`. Tutor y profesional comparten la barra de navegación. Se conservan las autorizaciones de progreso y mensajería. Búsqueda por estudiante y edad, con búsqueda por tutor vinculado en el panel profesional. El panel familiar muestra avatares y seis portadas informativas.
-- `2026_12_11_100001_add_dashboard_preferences` añade preferencias JSON opcionales para cuentas y perfiles. Pasó la prueba PostgreSQL aislada con una transición de 32 a 33 migraciones, identidad y resultado histórico conservados. La migración sigue pendiente en desarrollo.
+- `2026_12_11_100001_add_dashboard_preferences` se aplicó exclusivamente en PostgreSQL de desarrollo y en la demo SQLite. Ambos entornos registran 33 migraciones. Los perfiles y las cuentas previos conservaron sus datos y recibieron preferencias nulas.
+- Respaldo protegido `activacion-v70-20261211-214132-17a306d0` bajo `%LOCALAPPDATA%/LuminaBackups`. Se comprobaron SHA-256, la restauración aislada y la migración sobre la copia. Se cotejaron 25 tablas de aplicación, 25 secuencias y 16 archivos privados. En desarrollo también coincidieron el esquema previo y sus permisos tras aplicar.
 - Pasaron 297 pruebas PHP en SQLite aislada, 39 pruebas JavaScript y la compilación Vite de 80 módulos. Chrome comprobó ambos temas a 360, 768 y 1440 px. La regresión de Foxy y los modales V6.5.1 pasó a 360 px. Se conservan los 300 niveles y 900 configuraciones.
-- La siguiente acción de activación es autorizar explícitamente la migración individual en desarrollo tras el respaldo protegido y su restauración aislada. El [traspaso](CLAUDE_FRONTEND_HANDOFF.md) recoge los contratos, la política de autonomía pendiente y el inventario de Diferencias.
+- Tras activar, pasaron las dos pruebas de aislamiento V7.0 y el recorrido de Chrome a 768 px en claro y oscuro con perfiles ficticios. La copia operativa se usó para restauración y cotejos de integridad.
+- La fase V7.0 queda lista para revisión. El [plan maestro](LUMINA_V7_PLAN_MAESTRO.md) y el [traspaso](CLAUDE_FRONTEND_HANDOFF.md) recogen las fases siguientes, la política de autonomía pendiente y el inventario de Diferencias.
 
 ## V6.5.1 · Diálogos del panel estudiantil
 
