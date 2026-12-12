@@ -106,6 +106,11 @@ Route::middleware(['auth', 'verified', \App\Http\Middleware\AccountProtection::c
 */
 
 Route::middleware(['auth', 'verified', \App\Http\Middleware\RequirePrivilegedMfa::class, \App\Http\Middleware\PrivatePanel::class])->group(function () {
+    Route::get('/cuenta/perfil', [\App\Http\Controllers\DashboardPreferencesController::class, 'show'])->name('adult-profile.show');
+    Route::put('/cuenta/perfil', [\App\Http\Controllers\DashboardPreferencesController::class, 'update'])->name('adult-profile.update');
+    Route::put('/modo-supervisado/fondo', [\App\Http\Controllers\DashboardPreferencesController::class, 'student'])->name('student.background');
+    Route::put('/mi-perfil/{childProfile}/fondo', [\App\Http\Controllers\DashboardPreferencesController::class, 'student'])
+        ->whereNumber('childProfile')->name('student.own.background');
     Route::prefix('mensajes-educativos')->name('educational-messages.')->controller(\App\Http\Controllers\EducationalMessagingController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::post('/perfiles/{childProfile}/{professional}', 'enable')->whereNumber(['childProfile', 'professional'])->middleware(['password.confirm', 'throttle:10,1'])->name('enable');

@@ -101,7 +101,11 @@ class EducationalGameTest extends TestCase
         $profile = $tutor->childProfiles()->create(['name' => 'Avance de muestra', 'age' => 10]);
         $map = route('student.games.index', $profile);
         $start = route('student.games.start', $profile);
-        $this->actingAs($tutor)->get(route('dashboard'))->assertSee($map.'#attention-dogs', false);
+        $this->actingAs($tutor)->get(route('dashboard'))->assertSee(route('student.start', $profile), false)
+            ->assertDontSee($map.'#attention-dogs', false);
+        $this->post(route('student.start', $profile))->assertRedirect(route('student.supervised'));
+        $this->get(route('student.supervised'))->assertSee($map.'#attention-dogs', false);
+        $this->post(route('student.leave'), ['password' => 'password'])->assertRedirect(route('dashboard'));
         $this->get($map)->assertOk()->assertSee('Nivel 50 · Bloqueado')->assertSee('Nivel 1 · Disponible');
         $this->assertSame(300, substr_count($this->get($map)->getContent(), 'data-level-state='));
         foreach ([1, 2, 3] as $level) {

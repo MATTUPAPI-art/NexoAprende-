@@ -384,6 +384,7 @@
     [data-color-mode=dark] .gi-differences-comparison summary { color: #7a9e8e; }
     [data-color-mode=dark] figcaption { color: #7a9e8e; }
 </style>
+@include('partials.dashboard-background', ['backgroundOwner' => $profile])
 
 @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
 <header class="gp-topbar">

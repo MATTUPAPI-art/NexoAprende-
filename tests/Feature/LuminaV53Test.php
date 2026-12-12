@@ -86,13 +86,14 @@ class LuminaV53Test extends TestCase
         $professional = $this->professional()->professionalProfile;
         $profile->professionals()->attach($professional->id);
         ActivityAssignment::create(['child_profile_id' => $profile->id, 'professional_profile_id' => $professional->id, 'activity_code' => 'memory-pairs']);
-        $this->actingAs($tutor)->get(route('dashboard'))->assertSee('Notificaciones (1)');
+        $this->actingAs($tutor)->get(route('dashboard'))->assertSee('Notificaciones, 1 sin leer');
         $this->get(route('notifications.index'))->assertSee('Actividad asignada')->assertSee('1 sin leer.');
         $id = DB::table('educational_notifications')->value('id');
         $open = route('notifications.open', $id);
         $this->actingAs(User::factory()->create())->post($open)->assertNotFound();
         $this->actingAs($tutor)->post($open)->assertRedirect(route('activity-assignments.index', $profile));
         $this->get(route('notifications.index'))->assertSee('0 sin leer.');
+        $this->get(route('dashboard'))->assertSee('Notificaciones, 0 sin leer');
         $this->assertDatabaseCount('educational_notifications', 1);
         $profile->professionals()->detach($professional->id);
         $this->post($open)->assertNotFound();

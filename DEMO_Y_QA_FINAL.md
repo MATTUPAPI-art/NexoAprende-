@@ -1,5 +1,9 @@
 # Demo universitaria y comprobación integral
 
+## V7.0 · Navegación y preferencias
+
+Tras `npm.cmd run build`, el recorrido `LUMINA_QA_NAV_V7=1` de `node tests/Browser/student-demo.mjs` usa una base y almacenamiento temporales con 33 migraciones. Admite `LUMINA_QA_WIDTH=360|768|1440` y `LUMINA_QA_THEME=light|dark`. Comprueba los contadores del tutor, filtros, apodo de cuenta, fondo del estudiante en juegos, salida supervisada y búsqueda profesional después de MFA. En desarrollo el formulario de preferencias aparece al aplicar la migración autorizada.
+
 ## V6.5 · Modales y Foxy supervisado
 
 Después de compilar Vite, ejecuta el recorrido con perfiles y resultados ficticios en Chrome.

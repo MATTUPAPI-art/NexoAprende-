@@ -126,7 +126,8 @@ class EducationalInbox
         [, $items] = $this->sync($user);
         $unread = $items->whereNull('read_at');
 
-        return ['notifications' => (clone $unread)->count(), 'message_threads' => $unread->where('event_key', 'like', 'message:%')->count()];
+        return ['notifications' => (clone $unread)->count(), 'cursor' => (int) (clone $unread)->max('id'),
+            'message_threads' => $unread->where('event_key', 'like', 'message:%')->count()];
     }
 
     public function markConversationRead(User $user, int $thread, int $lastVisible): void

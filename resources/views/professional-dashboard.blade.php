@@ -386,75 +386,13 @@
 </head>
 
 <body>
-<header class="topbar">
-    <nav class="nav" aria-label="Navegación profesional">
-        @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
-        <a class="brand" href="{{ route('inicio') }}">
-            <span class="brand-mark" aria-hidden="true">
-                @if($luminaLogo)
-                    <img src="{{ asset($luminaLogo) }}" alt="" width="28" height="28" style="width:100%;height:100%;object-fit:contain;border-radius:4px;display:block">
-                @else
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <circle cx="8" cy="4.5" r="2.5" fill="white" opacity=".95"/>
-                        <path d="M2 13c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="white" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>
-                    </svg>
-                @endif
-            </span>
-            <span>Lúmina</span>
-        </a>
-
-        <div class="nav-links">
-            <a class="nav-link nav-link--active" href="{{ route('professional.dashboard') }}">Panel</a>
-            <a class="nav-link" href="{{ route('professional.questionnaires.index') }}">Cuestionarios</a>
-            <a class="nav-link" href="{{ route('professional.profile.edit') }}">Mi perfil</a>
-            @if ($consentsAvailable)
-                <a class="nav-link" href="{{ route('professional.invitations') }}">Solicitudes</a>
-            @endif
-            <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
-        </div>
-
-        <div class="nav-actions">
-            @if (\App\Http\Controllers\EducationalMessagingController::available())
-                <a class="btn-nav-icon" href="{{ route('educational-messages.index') }}" aria-label="Mensajes educativos" title="Mensajes educativos">
-                    <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><path d="M2 3.5h13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1 4.5l6.5 4.8a1.5 1.5 0 0 0 1.8 0L16 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                </a>
-            @endif
-            <button type="button" id="pd-theme-btn" class="btn-nav-icon" aria-label="Cambiar tema de color" title="Cambiar tema">◑</button>
-            <button type="button" class="ham-btn" id="pd-ham-btn"
-                    aria-expanded="false" aria-controls="pd-nav-mobile" aria-label="Menú">
-                <span></span><span></span><span></span>
-            </button>
-            <a class="btn-nav-out" href="{{ route('account.security') }}">Seguridad</a>
-            <form class="logout-form" method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="btn-nav-logout" type="submit">Cerrar sesión</button>
-            </form>
-        </div>
-    </nav>
-</header>
-<div class="nav-mobile" id="pd-nav-mobile" role="navigation" aria-label="Menú profesional" hidden>
-    <a class="nav-link nav-link--active" href="{{ route('professional.dashboard') }}">Panel</a>
-    <a class="nav-link" href="{{ route('professional.questionnaires.index') }}">Cuestionarios</a>
-    <a class="nav-link" href="{{ route('professional.profile.edit') }}">Mi perfil</a>
-    @if ($consentsAvailable)
-        <a class="nav-link" href="{{ route('professional.invitations') }}">Solicitudes</a>
-    @endif
-    <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
-    <a class="nav-link" href="{{ route('account.security') }}">Seguridad</a>
-</div>
-
+@include('partials.dashboard-background', ['backgroundOwner' => auth()->user()])
+@include('partials.dashboard-nav')
 <main class="container">
     @include('partials.consent-guard')
-    <nav class="sub-nav" aria-label="Recursos profesionales">
-        @include('partials.inbox-link')
-        @if ($professional->verified && \App\Models\ProfessionalTemplate::available())
-            <a class="nav-link" href="{{ route('professional.templates.index') }}">Plantillas</a>
-        @endif
-        <a class="nav-link" href="{{ route('foxy.show') }}">Ayuda de Foxy</a>
-        @if (\App\Http\Controllers\EducationalMessagingController::available())
-            <a class="nav-link" href="{{ route('educational-messages.index') }}">Mensajes educativos</a>
-        @endif
-    </nav>
+    @if ($professional->verified && \App\Models\ProfessionalTemplate::available())
+        <p><a class="nav-link" href="{{ route('professional.templates.index') }}">Plantillas</a></p>
+    @endif
 
     @if (session('success'))
         <div class="alert-success" role="status">{{ session('success') }}</div>
@@ -463,13 +401,14 @@
     <!-- Welcome -->
     <section class="welcome-banner">
         <div class="welcome-banner-inner">
-            <img class="pro-photo"
-                 src="{{ route('professional.profile.photo.show') }}"
-                 alt="{{ auth()->user()->name }}"
-                 onerror="this.style.display='none'">
+            @if ($hasPhoto)
+                <img class="pro-photo" src="{{ route('professional.profile.photo.show') }}" alt="Fotograf?a profesional">
+            @else
+                <x-student-avatar :type="\App\Services\DashboardPreferences::read(auth()->user())['avatar'] ?? 'owl'" size="74" />
+            @endif
             <div>
                 <p class="welcome-banner-eyebrow">Panel profesional</p>
-                <h1>Bienvenido, {{ auth()->user()->name }}</h1>
+                <h1>Bienvenido, {{ \App\Services\DashboardPreferences::read(auth()->user())['nickname'] ?? auth()->user()->name }}</h1>
                 @if ($professional->specialty)
                     <p style="margin:0;opacity:.8;font-size:.95rem;">{{ $professional->specialty }}
                         @if ($professional->years_experience) · {{ $professional->years_experience }} años de experiencia @endif
@@ -481,48 +420,6 @@
             </div>
         </div>
     </section>
-
-    <!-- Questionnaire CTA -->
-    <section class="q-cta">
-        <div>
-            <h2>Cuestionarios educativos</h2>
-            <p>
-                Crea y gestiona cuestionarios personalizados para acompañar
-                el proceso educativo de las familias autorizadas.
-            </p>
-        </div>
-        <a class="btn-q" href="{{ route('professional.questionnaires.index') }}">
-            Administrar cuestionarios
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </a>
-    </section>
-
-    <!-- Sesiones -->
-    <div class="card col-full" style="margin-bottom:22px;">
-        <h2>Sesiones completadas por actividad</h2>
-
-        @php $maximum = max(1, (int) $activityCounts->max()); @endphp
-        <ul class="act-stat-list">
-            @foreach ($activityCatalog as $code => $activity)
-                @php $count = (int) $activityCounts->get($code, 0); @endphp
-                <li class="act-stat-item" aria-label="{{ $activity['name'] }} · {{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}">
-                    <div class="act-stat-row">
-                        <span class="act-stat-name" id="sessions-{{ $code }}">{{ $activity['name'] }}</span>
-                        <span class="act-stat-count">{{ $count }} {{ $count === 1 ? 'sesión' : 'sesiones' }}</span>
-                    </div>
-                    <div class="act-bar-track" role="meter" aria-labelledby="sessions-{{ $code }}" aria-valuenow="{{ $count }}" aria-valuemin="0" aria-valuemax="{{ $maximum }}">
-                        <div class="act-bar-fill" style="width:{{ $maximum > 0 ? round($count / $maximum * 100) : 0 }}%"></div>
-                    </div>
-                </li>
-            @endforeach
-        </ul>
-
-        @if ($pendingActivities !== null)
-            <div class="pending-note">
-                Actividades asignadas pendientes de completar: <strong>{{ $pendingActivities }}</strong>
-            </div>
-        @endif
-    </div>
 
     <div class="main-grid">
         <!-- Professional Info -->
@@ -586,10 +483,11 @@
                 </p>
             @endif
 
-            @forelse ($professional->childProfiles as $profile)
+            @include('partials.dashboard-search', ['professionalSearch' => true])
+            @forelse ($profiles as $profile)
                 <article class="cp-card">
                     <div class="cp-header">
-                        <strong class="cp-name">{{ $profile->name }}</strong>
+                        <strong class="cp-name"><x-student-avatar :type="$avatars[$profile->id] ?? $profile->student_avatar ?? 'fox'" size="38" /> {{ $profile->name }}</strong>
                         <span class="cp-meta">{{ $profile->age }} años · Tutor: {{ $profile->user->name }}</span>
                     </div>
                     <div class="cp-actions">
@@ -597,8 +495,11 @@
                             Consultar progreso
                             <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M4.5 2.5l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                         </a>
-                        @if (\App\Http\Controllers\EducationalMessagingController::available())
-                            <a class="btn-msg" href="{{ route('educational-messages.index') }}">
+                        @if ($professional->verified && \App\Models\ActivityAssignment::available())
+                            <a class="btn-msg" href="{{ route('professional.child-profiles.progress', $profile) }}#asignar-actividad">Actividades y asignaciones</a>
+                        @endif
+                        @if ($threads->has($profile->id))
+                            <a class="btn-msg" href="{{ route('educational-messages.show', $threads->get($profile->id)) }}">
                                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M1.5 2.5h10a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.3"/><path d="M1 3l5 3.5L11 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
                                 Mensajes
                             </a>
@@ -617,26 +518,30 @@
         </section>
     </div>
 
+    <!-- Questionnaire CTA -->
+    <section class="q-cta">
+        <div>
+            <h2>Cuestionarios educativos</h2>
+            <p>
+                Crea y gestiona cuestionarios personalizados para acompañar
+                el proceso educativo de las familias autorizadas.
+            </p>
+        </div>
+        <a class="btn-q" href="{{ route('professional.questionnaires.index') }}">
+            Administrar cuestionarios
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </a>
+    </section>
+
+    @if ($pendingActivities !== null)
+        <p class="pending-note">Actividades asignadas pendientes: <strong>{{ $pendingActivities }}</strong></p>
+    @endif
+
     <aside class="privacy-note">
         La información mostrada tiene una finalidad educativa y descriptiva.
         No reemplaza una evaluación clínica ni constituye un diagnóstico.
     </aside>
 </main>
     @include('partials.foxy-widget')
-<script>
-(function () {
-    luminaTheme.bindToggle('pd-theme-btn');
-    var hamBtn = document.getElementById('pd-ham-btn');
-    var mobileNav = document.getElementById('pd-nav-mobile');
-    if (hamBtn && mobileNav) {
-        hamBtn.addEventListener('click', function () {
-            var expanded = hamBtn.getAttribute('aria-expanded') === 'true';
-            hamBtn.setAttribute('aria-expanded', String(!expanded));
-            if (expanded) mobileNav.setAttribute('hidden', '');
-            else mobileNav.removeAttribute('hidden');
-        });
-    }
-})();
-</script>
 </body>
 </html>

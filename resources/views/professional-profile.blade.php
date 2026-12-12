@@ -2,9 +2,12 @@
 
 @section('title', 'Perfil profesional')
 
+@section('navigation')
+    @include('partials.dashboard-nav')
+@endsection
+
 @section('content')
 <div class="professional-profile">
-    <a class="button button-secondary" href="{{ route('professional.dashboard') }}">Panel profesional</a>
     <h1>Perfil profesional</h1>
     <section class="card">
         <h2>Fotografía profesional</h2>

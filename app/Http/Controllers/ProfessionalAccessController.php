@@ -184,11 +184,16 @@ class ProfessionalAccessController extends Controller
         $professional = self::linkedProfile($request, $childProfile, $professionalProfile);
         $supervised = $request->session()->has('student.supervision');
         $shared = ProfessionalPhotoController::shared($professional);
+        $presentation = !$supervised && ProfessionalConsent::available()
+            && ProfessionalConsent::query()->where('child_profile_id', $childProfile)
+                ->where('professional_profile_id', $professional->id)->where('status', 'active')
+                ->where(fn ($scope) => $scope->where('allow_progress', true)->orWhere('allow_questionnaires', true))->exists()
+            ? \App\Services\DashboardPreferences::read($professional->user()->firstOrFail()) : [];
         $thread = !$supervised && \App\Services\EducationalMessaging::available()
             ? \App\Services\EducationalMessaging::conversations($request->user())->where('thread.child_profile_id', $childProfile)
                 ->where('thread.professional_profile_id', $professional->id)->value('thread.id') : null;
 
-        return view('child-profiles.professional-presentation', compact('professional', 'childProfile', 'supervised', 'shared', 'thread'));
+        return view('child-profiles.professional-presentation', compact('professional', 'childProfile', 'supervised', 'shared', 'thread', 'presentation'));
     }
 
     public function restrict(Request $request, int $childProfile, int $professionalProfile): RedirectResponse

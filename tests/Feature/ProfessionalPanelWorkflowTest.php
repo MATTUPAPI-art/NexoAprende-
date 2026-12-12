@@ -96,7 +96,10 @@ class ProfessionalPanelWorkflowTest extends TestCase
         $result = route('professional.questionnaires.results.show', $assignment);
         $this->actingAs($professional)->get($result)->assertOk()->assertSee('Respuesta ficticia integrada');
         $this->get($media)->assertOk();
-        $this->get(route('professional.dashboard'))->assertOk()->assertSee('Completa la historia · 1 sesión');
+        $this->get(route('professional.dashboard'))->assertOk()
+            ->assertSee(route('professional.child-profiles.progress', $child), false)
+            ->assertDontSee('Sesiones completadas por actividad');
+        $this->get(route('professional.child-profiles.progress', $child))->assertOk()->assertSee('Completa la historia');
         $this->actingAs($tutor)->delete(route('child-profiles.professionals.destroy', [$child, $profile]))->assertRedirect();
         $this->get($assignmentUrl)->assertNotFound();
         $this->get($activityLaunch)->assertNotFound();
@@ -110,7 +113,7 @@ class ProfessionalPanelWorkflowTest extends TestCase
         $this->get($progress)->assertNotFound();
         $this->get($media)->assertNotFound();
         $this->postJson(route('professional.questionnaires.assignments.store', $draft), ['child_profile_id' => $child->id])->assertNotFound();
-        $this->get(route('professional.dashboard'))->assertOk()->assertSee('Completa la historia · 0 sesiones');
+        $this->get(route('professional.dashboard'))->assertOk()->assertDontSee($progress, false);
         $this->assertDatabaseCount('questionnaire_responses', 1);
         $this->assertDatabaseCount('activity_results', 1);
     }

@@ -46,6 +46,8 @@
         color: #73510d;
         background: #fff5d9;
     }
+    [data-color-mode="dark"] .status-active { color: #bcebd9; background: #23493c; }
+    [data-color-mode="dark"] .status-inactive { color: #ffe1a0; background: #503918; }
 
     .questionnaire-card h2 {
         margin-bottom: 10px;
@@ -158,19 +160,21 @@
                         <div class="questionnaire-header">
                             <h2>{{ $questionnaire->title }}</h2>
 
-                            <span
-                                class="
-                                    status
-                                    {{ $questionnaire->is_active
-                                        ? 'status-active'
-                                        : 'status-inactive' }}
-                                "
-                            >
-                                {{ $questionnaire->is_active
-                                    ? 'Asignable'
-                                    : 'Asignaciones pausadas' }}
-                            </span>
+                            @php
+                                $versioning = $questionnaire->relationLoaded('currentPublication');
+                                $publication = $versioning ? $questionnaire->currentPublication : null;
+                                $reason = $questionnaire->assignmentBlockReason($publication, $versioning);
+                                $state = match (true) {
+                                    $questionnaire->archived_at !== null => 'Archivado',
+                                    $versioning && !$publication => 'Borrador',
+                                    $reason === null => 'Asignable',
+                                    !$questionnaire->is_active => 'Asignaciones pausadas',
+                                    default => 'Publicado sin asignación',
+                                };
+                            @endphp
+                            <span class="status {{ $reason === null ? 'status-active' : 'status-inactive' }}">{{ $state }}</span>
                         </div>
+                        @if ($reason)<p>{{ $reason }}</p>@endif
 
                         <p class="questionnaire-description">
                             {{ $questionnaire->description

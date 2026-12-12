@@ -33,7 +33,9 @@ class ActivityAssignmentTest extends TestCase
         $this->assertDatabaseCount('activity_results', 1);
         $this->assertSame($first, $record->fresh()->activity_result_id);
         $this->get(route('activity-assignments.index', $profile))->assertOk()->assertSee('Completada')->assertDontSee('Iniciar actividad');
-        $this->actingAs($professional)->get(route('professional.dashboard'))->assertOk()->assertSee('Encuentra los perros · 1 sesión');
+        $progress = route('professional.child-profiles.progress', $profile);
+        $this->actingAs($professional)->get(route('professional.dashboard'))->assertOk()->assertSee($progress, false);
+        $this->get($progress)->assertOk()->assertSee('Encuentra los perros: 1 sesiones');
         $this->delete(route('professional.activity-assignments.withdraw', [$profile, $record]))->assertConflict();
     }
 
@@ -50,13 +52,15 @@ class ActivityAssignmentTest extends TestCase
         $this->actingAs($other)->get(route('activity-assignments.index', $profile))->assertNotFound();
         $this->actingAs($tutor)->postJson(route('activity-results.store'), array_replace($this->body($profile->id, $record->id), ['activity_assignment_id' => null]))
             ->assertCreated();
-        $this->actingAs($professional)->get(route('professional.dashboard'))->assertOk()->assertSee('Encuentra los perros · 1 sesión');
+        $progress = route('professional.child-profiles.progress', $profile);
+        $this->actingAs($professional)->get(route('professional.dashboard'))->assertOk()->assertSee($progress, false);
+        $this->get($progress)->assertOk()->assertSee('Encuentra los perros: 1 sesiones');
         $this->actingAs($tutor)->delete(route('child-profiles.professionals.destroy', [$profile, $recordOwner]))->assertRedirect();
         $this->get(route('activity-assignments.index', $profile))->assertOk()->assertDontSee('Iniciar actividad');
         $this->postJson(route('activity-results.store'), $this->body($profile->id, $record->id))->assertNotFound();
-        $this->actingAs($professional)->get(route('professional.dashboard'))->assertOk()->assertSee('Encuentra los perros · 0 sesiones')
-            ->assertDontSee($profile->name);
-        $this->get(route('professional.child-profiles.progress', $profile))->assertNotFound();
+        $this->actingAs($professional)->get(route('professional.dashboard'))->assertOk()
+            ->assertDontSee($progress, false)->assertDontSee($profile->name);
+        $this->get($progress)->assertNotFound();
         $this->post($assignUrl, ['activity_code' => 'attention-dogs'])->assertNotFound();
     }
 

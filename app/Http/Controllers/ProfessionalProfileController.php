@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Auth\Events\Registered;
 use App\Models\ProfessionalProfile;
 use App\Models\ActivityAssignment;
-use App\Models\ActivityResult;
 use App\Models\User;
-use App\Services\ActivityCatalog;
+use App\Services\DashboardPreferences;
+use App\Services\DashboardSearch;
+use App\Services\EducationalMessaging;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -126,12 +127,14 @@ class ProfessionalProfileController extends Controller
             },
         ]);
 
-        $allowedProfiles = DB::table('child_profile_professional')->where('professional_profile_id', $professional->id)->select('child_profile_id');
-        \App\Models\ProfessionalConsent::restrict($allowedProfiles, 'allow_progress');
-        $activityCounts = ActivityResult::query()->whereIn('child_profile_id', $allowedProfiles)
-            ->whereIn('activity_code', array_keys(ActivityCatalog::ITEMS))->where('completed', true)
-            ->selectRaw('activity_code, count(*) as sessions')->groupBy('activity_code')->pluck('sessions', 'activity_code');
-        $activityCatalog = ActivityCatalog::ITEMS;
+        $filters = DashboardSearch::filters($request, professional: true);
+        $profiles = DashboardSearch::apply($professional->childProfiles, $filters);
+        $avatars = DashboardPreferences::studentAvatarOverrides($profiles->modelKeys());
+        $threads = EducationalMessaging::available()
+            ? EducationalMessaging::conversations($request->user())->whereIn('thread.child_profile_id', $profiles->modelKeys())
+                ->orderBy('thread.id')->pluck('thread.id', 'thread.child_profile_id')
+            : collect();
+        $hasPhoto = ProfessionalPhotoController::hasPhoto($professional);
         $pendingActivities = ActivityAssignment::available()
             ? ActivityAssignment::query()->where('professional_profile_id', $professional->id)->consented()
                 ->whereNull('completed_at')->whereNull('withdrawn_at')->count()
@@ -140,7 +143,7 @@ class ProfessionalProfileController extends Controller
 
         return view(
             'professional-dashboard',
-            compact('professional', 'activityCounts', 'activityCatalog', 'pendingActivities', 'consentsAvailable')
+            compact('professional', 'profiles', 'filters', 'avatars', 'threads', 'hasPhoto', 'pendingActivities', 'consentsAvailable')
         );
     }
 

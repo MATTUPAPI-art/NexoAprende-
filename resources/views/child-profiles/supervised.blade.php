@@ -1086,6 +1086,10 @@
 @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
 
 {{-- ═══ TOPBAR ═══ --}}
+@if ($profile)
+    @include('partials.dashboard-background', ['backgroundOwner' => $profile])
+@endif
+
 <header class="sp-topbar">
     <span class="sp-brand">
         @if($luminaLogo)<img class="sp-brand-logo" src="{{ asset($luminaLogo) }}" alt="" aria-hidden="true">@endif
@@ -1235,7 +1239,11 @@
     <div class="sp-stat-card" role="listitem">
         <span class="sp-stat-icon" aria-hidden="true">⭐</span>
         <span class="sp-stat-value">{{ $rewards['balance'] }}</span>
-        <span class="sp-stat-label">Puntos</span>
+        <span class="sp-stat-label">Puntos disponibles</span>
+    </div>
+    <div class="sp-stat-card" role="listitem">
+        <span class="sp-stat-value">{{ $rewards['earned'] }}</span>
+        <span class="sp-stat-label">Puntos ganados</span>
     </div>
     <div class="sp-stat-card" role="listitem">
         <span class="sp-stat-icon" aria-hidden="true">🏆</span>
@@ -1259,6 +1267,20 @@
 
 {{-- ═══ MAIN ═══ --}}
 <main class="sp-main">
+@if (\App\Services\DashboardPreferences::available($profile))
+    <details class="sp-section" @if ($errors->hasAny(['background', 'intensity']) || session('background_saved')) open @endif>
+        <summary>Fondo del panel</summary>
+        @if (session('background_saved'))<p role="status">Fondo guardado.</p>@endif
+        @error('background')<p role="alert">{{ $message }}</p>@enderror
+        @error('intensity')<p role="alert">{{ $message }}</p>@enderror
+        <form method="POST" action="{{ $supervised ? route('student.background') : route('student.own.background', $profile) }}">
+            @csrf @method('PUT')
+            @include('partials.background-fields', ['preferences' => \App\Services\DashboardPreferences::read($profile)])
+            <button type="submit" class="sp-btn sp-btn--secondary">Guardar fondo</button>
+        </form>
+    </details>
+@endif
+
 
     {{-- CONTINUE ADVENTURE --}}
     @if ($openAdventure || $lastAdventure)

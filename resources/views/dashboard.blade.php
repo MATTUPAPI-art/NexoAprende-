@@ -423,53 +423,10 @@
 </head>
 
 <body>
-<header class="topbar">
-    <nav class="nav" aria-label="Navegación del tutor">
-        @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
-        <a class="brand" href="{{ route('dashboard') }}">
-            <span class="brand-mark" aria-hidden="true">
-                @if($luminaLogo)
-                    <img src="{{ asset($luminaLogo) }}" alt="" width="28" height="28" style="width:100%;height:100%;object-fit:contain;border-radius:4px;display:block">
-                @else
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <circle cx="8" cy="4.5" r="2.5" fill="white" opacity=".95"/>
-                        <path d="M2 13c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="white" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"/>
-                    </svg>
-                @endif
-            </span>
-            <span>Lúmina</span>
-        </a>
-
-        <div class="nav-links">
-            <a class="nav-link" href="{{ route('inicio') }}">Inicio</a>
-            <a class="nav-link" href="{{ route('foxy.show') }}">Foxy</a>
-            <a class="nav-link" href="{{ route('account.security') }}">Seguridad</a>
-        </div>
-
-        <div class="nav-actions">
-            @if (\App\Http\Controllers\EducationalMessagingController::available())
-                <a class="btn-nav-icon" href="{{ route('educational-messages.index') }}" aria-label="Mensajes educativos" title="Mensajes educativos">
-                    <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><path d="M2 3.5h13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M1 4.5l6.5 4.8a1.5 1.5 0 0 0 1.8 0L16 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                </a>
-            @endif
-            <button type="button" id="dash-theme-btn" class="btn-nav-icon" aria-label="Cambiar tema de color" title="Cambiar tema">◑</button>
-            <a class="btn-nav-out" href="{{ route('inicio') }}">Ir al inicio</a>
-            <form class="logout-form" method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="btn-nav-logout" type="submit">Cerrar sesión</button>
-            </form>
-        </div>
-    </nav>
-</header>
-
+@include('partials.dashboard-background', ['backgroundOwner' => auth()->user()])
+@include('partials.dashboard-nav')
 <main class="container">
     @include('partials.consent-guard')
-    <nav aria-label="Avisos del panel">
-        @include('partials.inbox-link')
-        @if (\App\Http\Controllers\EducationalMessagingController::available())
-            <a href="{{ route('educational-messages.index') }}">Mensajes educativos</a>
-        @endif
-    </nav>
 
     @if (session('success'))
         <div class="alert-success" role="status">
@@ -481,7 +438,7 @@
     <section class="welcome">
         <div>
             <p class="welcome-eyebrow">Panel del tutor</p>
-            <h1>Hola, {{ auth()->user()->name }}</h1>
+            <h1>Hola, {{ \App\Services\DashboardPreferences::read(auth()->user())['nickname'] ?? auth()->user()->name }}</h1>
             <p class="welcome-desc">
                 Desde aquí administras los perfiles, seleccionas actividades
                 y revisas el progreso descriptivo de cada estudiante.
@@ -499,22 +456,16 @@
             <div class="stat-icon stat-icon--profiles" aria-hidden="true">👤</div>
             <div>
                 <span class="stat-label">Perfiles infantiles</span>
-                <span class="stat-value">{{ $profiles->count() }}</span>
+                <span class="stat-value">{{ $totalProfiles }}</span>
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon stat-icon--acts" aria-hidden="true">🎯</div>
-            <div>
-                <span class="stat-label">Actividades</span>
-                <span class="stat-value">3</span>
-            </div>
+            <span class="stat-label">Actividades asignadas pendientes</span>
+            <span class="stat-value">{{ $pendingActivities->sum() }}</span>
         </div>
         <div class="stat-card">
-            <div class="stat-icon stat-icon--areas" aria-hidden="true">📚</div>
-            <div>
-                <span class="stat-label">Áreas educativas</span>
-                <span class="stat-value stat-value--small">Atención · Memoria · Lectura</span>
-            </div>
+            <span class="stat-label">Cuestionarios pendientes</span>
+            <span class="stat-value">{{ $pendingQuestionnaires->sum() }}</span>
         </div>
     </section>
 
@@ -527,6 +478,7 @@
                     Selecciona un perfil para acceder a sus actividades, progreso y configuración.
                 </p>
 
+                @include('partials.dashboard-search', ['professionalSearch' => false])
                 @if ($profiles->isEmpty())
                     <div class="empty-state">
                         Todavía no tienes perfiles registrados.<br>
@@ -535,19 +487,11 @@
                 @else
                     <div class="profiles-list">
                         @foreach ($profiles as $profile)
-                            @php
-                                $profileIcon = match ($profile->ageGroup()) {
-                                    'infantil'       => '🧸',
-                                    'preadolescente' => '🎯',
-                                    'adolescente'    => '🚀',
-                                    default          => '🌟',
-                                };
-                            @endphp
-
+                            @php $avatar = $avatars[$profile->id] ?? $profile->student_avatar ?? 'fox'; @endphp
                             <article class="profile-card profile-card--{{ $profile->ageGroup() }}">
                                 <div class="profile-header">
                                     <div class="profile-identity">
-                                        <span class="profile-avatar" aria-hidden="true">{{ $profileIcon }}</span>
+                                        <x-student-avatar class="profile-avatar" :type="$avatar" size="52" />
                                         <div>
                                             <strong class="profile-name">{{ $profile->name }}</strong>
                                             <span class="profile-age">{{ $profile->age }} años</span>
@@ -568,16 +512,6 @@
                                             @csrf
                                             <button class="btn-enter" type="submit">Ingresar al perfil →</button>
                                         </form>
-                                    @endif
-
-                                    @if (\App\Models\EducationalGameAttempt::available())
-                                        <a class="btn-primary" href="{{ route('student.games.index', $profile) }}#attention-dogs">🎯 Atención por niveles</a>
-                                        <a class="btn-primary" href="{{ route('student.games.index', $profile) }}#memory-pairs">🧠 Memoria por niveles</a>
-                                        <a class="btn-primary" href="{{ route('student.games.index', $profile) }}#reading-story">📖 Lectura por niveles</a>
-                                    @else
-                                        <a class="btn-primary" href="{{ route('child-profiles.activities.attention', $profile) }}">🎯 Atención</a>
-                                        <a class="btn-primary" href="{{ route('child-profiles.activities.memory', $profile) }}">🧠 Memoria</a>
-                                        <a class="btn-primary" href="{{ route('child-profiles.activities.reading', $profile) }}">📖 Lectura</a>
                                     @endif
 
                                     <a class="btn-secondary" href="{{ route('child-profiles.progress', $profile) }}">
@@ -622,7 +556,7 @@
 
                 <a class="btn-add-profile" href="{{ route('child-profiles.create') }}">
                     <span aria-hidden="true">+</span>
-                    {{ $profiles->isEmpty() ? 'Crear primer perfil' : 'Crear otro perfil' }}
+                    {{ $totalProfiles === 0 ? 'Crear primer perfil' : 'Crear otro perfil' }}
                 </a>
             </div>
         </section>
@@ -649,36 +583,15 @@
         <h2 class="games-section-title">Juegos educativos</h2>
         <p class="games-section-desc">Accede al mapa de niveles desde la tarjeta de cada estudiante. Los seis juegos cubren atención, memoria y comprensión lectora.</p>
         <div class="games-grid">
-            <div class="game-card">
-                <div class="game-card-icon act-icon--att">🎯</div>
-                <span class="game-card-name">Perros de atención</span>
-                <span class="game-card-meta">50 niveles · Atención</span>
-            </div>
-            <div class="game-card">
-                <div class="game-card-icon act-icon--att">🔍</div>
-                <span class="game-card-name">Diferencias</span>
-                <span class="game-card-meta">50 niveles · Atención</span>
-            </div>
-            <div class="game-card">
-                <div class="game-card-icon act-icon--mem">🧠</div>
-                <span class="game-card-name">Pares de memoria</span>
-                <span class="game-card-meta">50 niveles · Memoria</span>
-            </div>
-            <div class="game-card">
-                <div class="game-card-icon act-icon--read">📖</div>
-                <span class="game-card-name">Historia de lectura</span>
-                <span class="game-card-meta">50 niveles · Lectura</span>
-            </div>
-            <div class="game-card">
-                <div class="game-card-icon act-icon--read">🔤</div>
-                <span class="game-card-name">Sopa de letras</span>
-                <span class="game-card-meta">50 niveles · Lectura</span>
-            </div>
-            <div class="game-card">
-                <div class="game-card-icon act-icon--read">💬</div>
-                <span class="game-card-name">Adivina la palabra</span>
-                <span class="game-card-meta">50 niveles · Lectura</span>
-            </div>
+            @foreach (['attention-dogs'=>'attention', 'spot-differences'=>'differences', 'memory-pairs'=>'memory',
+                'reading-story'=>'reading', 'word-search'=>'word-search', 'word-guess'=>'hangman'] as $game => $cover)
+                @php $image = \App\Services\LuminaAssets::path('game-cover-'.$cover, 'full'); @endphp
+                <article class="game-card">
+                    @if ($image)<img src="{{ asset($image) }}" alt="" width="800" height="500" loading="lazy" style="width:100%;height:auto;border-radius:.6rem">@endif
+                    <span class="game-card-name">{{ \App\Services\ActivityCatalog::ITEMS[$game]['area'] }}</span>
+                    <span class="game-card-meta">{{ \App\Services\EducationalLevels::MAX_LEVEL }} niveles</span>
+                </article>
+            @endforeach
         </div>
         <p class="next-hint" style="margin-top:16px;margin-bottom:0">
             Ingresa a un perfil de estudiante y elige «Juegos educativos» para acceder al mapa de niveles y guardar los resultados.
@@ -687,8 +600,5 @@
     @endif
 </main>
     @include('partials.foxy-widget')
-<script>
-luminaTheme.bindToggle('dash-theme-btn');
-</script>
 </body>
 </html>

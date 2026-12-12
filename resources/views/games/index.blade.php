@@ -322,6 +322,7 @@
     [data-color-mode=dark] .gm-history-card li { color: #7a9e8e; border-color: rgba(255,255,255,.06); }
     [data-color-mode=dark] .gm-nav-bottom a { color: #8dd4b6; }
 </style>
+@include('partials.dashboard-background', ['backgroundOwner' => $profile])
 
 @php $luminaLogo = \App\Services\LuminaAssets::path('lumina-logo', 'full'); @endphp
 <header class="gm-topbar">

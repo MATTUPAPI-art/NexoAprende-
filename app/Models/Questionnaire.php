@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
@@ -109,6 +110,12 @@ class Questionnaire extends Model
     public function latestPublication(): ?QuestionnaireVersion
     {
         return $this->versions()->where('origin', QuestionnaireVersion::PUBLICATION)->latest('number')->first();
+    }
+
+    public function currentPublication(): HasOne
+    {
+        return $this->hasOne(QuestionnaireVersion::class)->ofMany(['number' => 'max'],
+            fn ($query) => $query->where('origin', QuestionnaireVersion::PUBLICATION));
     }
 
     public function assignmentBlockReason(?QuestionnaireVersion $publication, bool $versioning): ?string

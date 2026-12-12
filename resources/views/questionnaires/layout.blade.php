@@ -336,6 +336,7 @@
         [data-color-mode=dark] body { background: var(--background); }
         [data-color-mode=dark] a:not(.button) { color: #9bd7c2; }
         [data-color-mode=dark] .eyebrow { color: #9bd7c2; }
+        [data-color-mode=dark] :is(.checkbox-field label,.metadata-checkbox) { color: #d7eee5; }
         [data-color-mode=dark] .button-primary { background: #176b5b; }
 
         [data-color-mode=dark] .topbar {
@@ -418,6 +419,9 @@
 </head>
 
 <body>
+    @hasSection('navigation')
+        @yield('navigation')
+    @else
     <header class="topbar">
         <nav class="navigation" aria-label="Navegación principal">
             <a class="brand" href="{{ route(request()->attributes->has('supervised_profile') ? 'student.supervised' : 'inicio') }}">
@@ -435,6 +439,7 @@
             </div>
         </nav>
     </header>
+    @endif
 
     <main class="container">
         @include('partials.consent-guard')

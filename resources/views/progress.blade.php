@@ -589,7 +589,7 @@
             <section class="history-card">
                 <h3>Asignar una actividad educativa</h3>
                 @if (session('success'))<p role="status">{{ session('success') }}</p>@endif
-                <form method="POST" action="{{ route('professional.activity-assignments.store', $childProfile) }}">
+                <form id="asignar-actividad" method="POST" action="{{ route('professional.activity-assignments.store', $childProfile) }}">
                     @csrf
                     <p>
                         <label for="activity_code">Actividad</label>

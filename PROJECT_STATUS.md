@@ -1,4 +1,11 @@
-# Estado de Lúmina — 10/12/2026
+# Estado de Lúmina — 11/12/2026
+
+## V7.0 · Navegación y perfiles
+
+- Base `398fce9`. Tutor y profesional comparten la barra de navegación. Se conservan las autorizaciones de progreso y mensajería. Búsqueda por estudiante y edad, con búsqueda por tutor vinculado en el panel profesional. El panel familiar muestra avatares y seis portadas informativas.
+- `2026_12_11_100001_add_dashboard_preferences` añade preferencias JSON opcionales para cuentas y perfiles. Pasó la prueba PostgreSQL aislada con una transición de 32 a 33 migraciones, identidad y resultado histórico conservados. La migración sigue pendiente en desarrollo.
+- Pasaron 297 pruebas PHP en SQLite aislada, 39 pruebas JavaScript y la compilación Vite de 80 módulos. Chrome comprobó ambos temas a 360, 768 y 1440 px. La regresión de Foxy y los modales V6.5.1 pasó a 360 px. Se conservan los 300 niveles y 900 configuraciones.
+- La siguiente acción de activación es autorizar explícitamente la migración individual en desarrollo tras el respaldo protegido y su restauración aislada. El [traspaso](CLAUDE_FRONTEND_HANDOFF.md) recoge los contratos, la política de autonomía pendiente y el inventario de Diferencias.
 
 ## V6.5.1 · Diálogos del panel estudiantil
 

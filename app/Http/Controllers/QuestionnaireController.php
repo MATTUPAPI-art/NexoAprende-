@@ -28,7 +28,7 @@ class QuestionnaireController extends Controller
             ->questionnaires()
             ->withCount('questions')
             ->withExists('assignments')
-            ->when(Questionnaire::versioningAvailable(), fn ($query) => $query->withExists('versions'))
+            ->when(Questionnaire::versioningAvailable(), fn ($query) => $query->withExists('versions')->with('currentPublication'))
             ->latest()
             ->get();
 

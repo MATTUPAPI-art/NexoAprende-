@@ -1,5 +1,27 @@
 # Traspaso de frontend para Lúmina
 
+## Contratos V7.0
+
+- `partials.dashboard-nav` se reutiliza en tutor, profesional y perfil de cuenta. `data-unread-notifications` y `data-unread-message-threads` provienen de `EducationalInbox`; este último cuenta hilos con novedades. El indicador breve usa el último identificador visible por cuenta y sesión de navegador. Los menús usan `details`, Escape y el formulario de cierre de sesión POST con CSRF.
+- `GET /panel` filtra por `name` y `age`. `GET /panel-profesional` admite también `tutor` dentro de los perfiles con alcance de progreso. Las tarjetas conservan los enlaces existentes. Las conversaciones abiertas se obtienen de `EducationalMessaging::conversations`. Las asignaciones de actividad se abren en `#asignar-actividad` del seguimiento autorizado.
+- `GET/PUT /cuenta/perfil` administra apodo separado, avatar predeterminado, descripción, un enlace HTTPS y fondo. La presentación opcional del profesional se comparte únicamente con tutores de perfiles vinculados con consentimiento activo cuando el profesional lo habilita. La fotografía usa sus rutas privadas y su permiso independiente. El tutor conserva su descripción y enlace en el perfil privado.
+- `PUT /modo-supervisado/fondo` usa el perfil de la sesión. `PUT /mi-perfil/{childProfile}/fondo` exige titularidad y perfil autónomo. Ambos reciben `background` e `intensity` de 0 a 100. El valor vacío vuelve al fondo predeterminado. Los seis colores se definen en `DashboardPreferences`. El fondo se aplica a paneles propios y juegos del estudiante. El modo oscuro prevalece y el color sigue guardado.
+- Se mantiene el gestor de modales `resources/js/student-dialogs.js` de V6.5.1. Las preferencias de fondo del estudiante usan un formulario independiente. El estado de los cuestionarios depende de la última versión publicada, su audiencia, el archivo y la pausa de nuevas asignaciones.
+
+### Preparación de la transición de autonomía
+
+Se conserva el flujo actual hasta decidir la fecha de corte y disponer de una alternativa autorizada. El perfil registra edad declarada en años y carece de la fecha necesaria para automatizar un cumpleaños verificable. Antes de retirar el acceso visible, falta decidir el corte, el tratamiento de transferencias iniciadas y el mecanismo de acceso o exportación por la persona legitimada. El cambio deberá conservar resultados y versiones, revocar sesiones y permisos incompatibles en la transición y verificar que el usuario previo no recupere acceso. No se modifica el historial ni se amplían consentimientos.
+
+### Inventario público de Diferencias
+
+| Etapa | Escenas únicas | Reutilización |
+|---|---|---|
+| 5–8 | `forest-a.webp`, `forest-b.webp` | Mundo 1, nivel 1, primera ronda en los reintentos nuevos de esta etapa |
+| 9–13 | `laboratory-a.webp`, `laboratory-b.webp` | Mundo 1, nivel 1, primera ronda en los reintentos nuevos de esta etapa |
+| 14–18 | `city-a.webp`, `city-b.webp` | Mundo 1, nivel 1, primera ronda en los reintentos nuevos de esta etapa |
+
+Los seis WebP de `public/assets/lumina/games/differences` tienen hashes distintos. Son tres pares sin reutilización cruzada entre etapas en el generador base. Las rondas restantes y los niveles 2–50 componen tableros con símbolos de un catálogo compartido de 12 objetos. La portada del catálogo es independiente. La integración proviene de la colección descrita en `LEEME_DIFERENCIAS.md`. La verificación documental de derechos para publicación externa sigue pendiente. Este inventario abarca el código y activos de la rama. Las partidas históricas conservan su configuración y no se han consultado perfiles reales.
+
 ## V6.5.1
 
 `resources/js/student-dialogs.js` es el único gestor de los elementos `dialog[data-student-dialog]`. `data-initial-dialog` recibe una sola apertura de Laravel y el fragmento del historial se evalúa como alternativa. Conserva la regla que oculta diálogos sin `open` y aplica flex solo a `.sp-modal[open]`. El gestor usa el ciclo nativo de los diálogos para cerrar, liberar el fondo y devolver el foco.

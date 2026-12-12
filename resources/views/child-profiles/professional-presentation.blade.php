@@ -12,6 +12,10 @@
         <p>{{ $professional->specialty }}</p>
         <p>{{ (int) $professional->years_experience }} años de experiencia</p>
         <p>{{ $professional->verificationLabel() }}</p>
+        @if ($presentation['share_presentation'] ?? false)
+            @if (!empty($presentation['description']))<p>{{ $presentation['description'] }}</p>@endif
+            @if (!empty($presentation['link']))<p><a href="{{ $presentation['link'] }}" rel="nofollow noreferrer">Enlace profesional</a></p>@endif
+        @endif
     </section>
     @unless ($supervised)
         <section class="card">

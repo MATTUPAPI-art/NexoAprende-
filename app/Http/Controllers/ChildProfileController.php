@@ -10,6 +10,8 @@ use App\Models\ActivityAssignment;
 use App\Models\ProfessionalConsent;
 use App\Models\QuestionnaireAssignment;
 use App\Services\ActivityCatalog;
+use App\Services\DashboardPreferences;
+use App\Services\DashboardSearch;
 use App\Services\StudentExperience;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -57,9 +59,13 @@ class ChildProfileController extends Controller
                 ->selectRaw('child_profile_id, count(*) as pending')->groupBy('child_profile_id')->pluck('pending', 'child_profile_id')
             : collect();
         $routinesAvailable = ChildProfile::supportsRoutines();
+        $totalProfiles = $profiles->count();
+        $filters = DashboardSearch::filters($request);
+        $profiles = DashboardSearch::apply($profiles, $filters);
+        $avatars = DashboardPreferences::studentAvatarOverrides($profiles->modelKeys());
 
         return view('dashboard', compact('profiles', 'questionnaireResponsesAvailable', 'activityAssignmentsAvailable',
-            'pendingActivities', 'pendingQuestionnaires', 'routinesAvailable'));
+            'pendingActivities', 'pendingQuestionnaires', 'routinesAvailable', 'totalProfiles', 'filters', 'avatars'));
     }
 
     public function routine(Request $request, int $childProfile): View

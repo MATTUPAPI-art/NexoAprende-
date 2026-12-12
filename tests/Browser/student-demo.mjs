@@ -28,6 +28,7 @@ const touchDifferences = process.env.LUMINA_QA_TOUCH_DIFFERENCES === '1';
 const visualOnly = process.env.LUMINA_QA_VISUAL === '1';
 const foxyOnly = process.env.LUMINA_QA_FOXY_ONLY === '1';
 const delivery = process.env.LUMINA_QA_DELIVERY === '1';
+const navigationV7 = process.env.LUMINA_QA_NAV_V7 === '1';
 const supervisedFoxy = process.env.LUMINA_QA_SUPERVISED_FOXY === '1';
 const studentDialogsAsset = supervisedFoxy
     ? JSON.parse(readFileSync('public/build/manifest.json', 'utf8'))['resources/js/student-dialogs.js']?.file
@@ -47,6 +48,7 @@ const recovery = randomBytes(12).toString('hex');
 const adminRecovery = randomBytes(12).toString('hex');
 const env = { ...process.env, APP_ENV: 'demo', APP_URL: url, APP_DEBUG: 'false', APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
     APP_CONFIG_CACHE: join(root, 'isolated-config.php'), VIEW_COMPILED_PATH: viewCache,
+    LARAVEL_STORAGE_PATH: join(root, 'storage'),
     DB_CONNECTION: 'sqlite', DB_DATABASE: db, DB_URL: '', SESSION_DRIVER: 'database', SESSION_CONNECTION: 'sqlite',
     SESSION_COOKIE: 'lumina_browser_qa', SESSION_SECURE_COOKIE: 'false', SESSION_DOMAIN: '',
     CACHE_STORE: foxyOnly ? 'database' : 'array', DB_CACHE_CONNECTION: 'sqlite', DB_CACHE_LOCK_CONNECTION: 'sqlite', MAIL_MAILER: 'array',
@@ -61,7 +63,7 @@ $app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
 $db = Illuminate\\Support\\Facades\\DB::connection();
 if (!$app->environment('demo') || $db->getDriverName() !== 'sqlite' || realpath($db->getDatabaseName()) !== realpath(getenv('DB_DATABASE'))) exit(10);
 if (Illuminate\\Support\\Facades\\Artisan::call('migrate', ['--force' => true]) !== 0) exit(11);
-if ($db->table('migrations')->count() !== 32) exit(12);
+if ($db->table('migrations')->count() !== 33) exit(12);
 $tutor = App\\Models\\User::factory()->create(['name' => 'Tutor ficticio de QA', 'email' => 'browser@lumina.example', 'password' => getenv('LUMINA_SMOKE_PASSWORD')]);
 $profile = $tutor->childProfiles()->create(['name' => 'Perfil Chrome Ficticio', 'age' => 9]);
 $tutor->childProfiles()->create(['name' => 'Exploración ficticia', 'age' => 7]);
@@ -95,6 +97,10 @@ $consent = App\\Models\\ProfessionalConsent::create(['child_profile_id'=>$profil
     'allow_progress'=>true,'allow_questionnaires'=>true,'status'=>'active','accepted_at'=>now()]);
 $db->table('educational_conversations')->insert(['child_profile_id'=>$profile->id,'professional_profile_id'=>$identity->id,
     'owner_id'=>$tutor->id,'consent_id'=>$consent->id,'created_at'=>now(),'updated_at'=>now()]);
+${navigationV7 ? `$db->table('educational_messages')->insert([
+    'educational_conversation_id'=>$db->table('educational_conversations')->value('id'),
+    'sender_id'=>$professional->id,'kind'=>'message','body'=>encrypt('Mensaje ficticio de QA'),'created_at'=>now(),'updated_at'=>now()
+]);` : ''}
 App\\Models\\ActivityAssignment::create(['child_profile_id'=>$profile->id,'professional_profile_id'=>$identity->id,'activity_code'=>'memory-pairs']);
 $draft = $identity->questionnaires()->create(['title'=>'Plantilla ficticia de Chrome']);
 $draft->questions()->create(['question_text'=>'¿Qué aprendiste de la historia?', 'question_type'=>'written', 'position'=>1]);
@@ -169,7 +175,7 @@ try {
     }
     async function capture(name, anchor = null) {
         await until(() => evaluate('document.documentElement.dataset.colorMode === ' + JSON.stringify(theme)), 'No se conservó el tema en ' + name);
-        const header = { '03-tutor': '.topbar', '04-estudiante': '.sp-topbar', '09-profesional': '.topbar', '13-administracion': '.admin-bar' }[name];
+        const header = { '03-tutor': '[data-dashboard-nav]', '04-estudiante': '.sp-topbar', '09-profesional': '[data-dashboard-nav]', '13-administracion': '.admin-bar' }[name];
         if (header) {
             await until(() => evaluate(`(async () => {
                 const bar = document.querySelector(${JSON.stringify(header)});
@@ -238,7 +244,9 @@ try {
         await until(() => evaluate('document.querySelector(' + selector + ').paused'), 'El video siguió con movimiento reducido.');
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, screenWidth: width, screenHeight: height, deviceScaleFactor: 1, mobile: width < 900 });
-    if (supervisedFoxy) {
+    if (navigationV7) {
+        await checkNavigationV7();
+    } else if (supervisedFoxy) {
         await checkSupervisedFoxy({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, setMotion, width, studentDialogsAsset });
     } else if (delivery) {
         await checkDelivery({ cdp, evaluate, until, loginTutor, startProfile, leaveProfile, reloadPage, capture,
@@ -247,6 +255,74 @@ try {
         await checkFoxy();
     } else {
         await runDemo();
+    }
+
+    async function checkNavigationV7() {
+        const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+        const fit = () => evaluate(`innerWidth === ${width} && visualViewport.scale === 1 && document.documentElement.scrollWidth <= ${width} + 1`);
+        await cdp('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
+        await setMotion('reduce');
+        await loginTutor();
+        await evaluate(`luminaTheme.set(${JSON.stringify(theme)})`);
+        await until(() => evaluate(`document.querySelector('[data-unread-message-threads]')?.textContent === '1'
+            && +document.querySelector('[data-unread-notifications]').textContent > 0
+            && document.querySelectorAll('.game-card img').length === 6
+            && !document.querySelector('.profile-actions a[href*="/juegos"]')`), 'Faltan indicadores o portadas informativas.');
+        await until(fit, 'Desborda el panel familiar.');
+        await click('[aria-label="Menú de perfil"]');
+        await click('a[href$="/cuenta/perfil"]');
+        await until(() => evaluate('!!document.querySelector("input[name=nickname]")'), 'No abrió el perfil del tutor.');
+        await evaluate(`(() => {
+            const name = document.querySelector('input[name=nickname]');
+            name.value = 'Apodo ficticio V7';
+            name.form.elements.background.value = 'orange';
+            name.form.elements.intensity.value = 75;
+            name.form.requestSubmit();
+        })()`);
+        await until(() => evaluate('document.querySelector(".adult-profile [role=status]")?.textContent.includes("Perfil guardado")'), 'No se guardó el fondo del tutor.');
+        await click('[aria-label="Volver al panel"]');
+        await until(() => evaluate(`document.querySelector('main h1')?.textContent.includes('Apodo ficticio V7')
+            && getComputedStyle(document.body).backgroundImage.includes('radial-gradient') === ${theme === 'light'}`),
+            'El fondo del tutor no respetó el tema.');
+        await evaluate(`(() => {
+            const search = document.querySelector('input[name=name]');
+            search.value = 'perfil chrome'; search.form.elements.age.value = 9; search.form.requestSubmit();
+        })()`);
+        await until(() => evaluate('location.search.includes("age=9") && document.querySelectorAll(".profile-card").length === 1'), 'No filtró estudiantes por nombre y edad.');
+        await startProfile(1, 'preadolescente');
+        await evaluate(`(() => {
+            const fields = document.querySelector('[data-background-fields]');
+            fields.closest('details').open = true;
+            fields.querySelector('select').value = 'pink';
+            fields.closest('form').requestSubmit();
+        })()`);
+        await until(() => evaluate('document.readyState === "complete" && document.body.innerText.includes("Fondo guardado.")'), 'El fondo del estudiante no se guardó.');
+        const mapUrl = await evaluate('document.querySelector(".sp-game-card")?.href');
+        if (!mapUrl) throw new Error('No se encontró la portada del estudiante.');
+        await cdp('Page.navigate', {url: mapUrl});
+        await until(() => evaluate(`location.pathname === ${JSON.stringify(new URL(mapUrl).pathname)} && document.readyState === "complete"`), 'No abrió el mapa del estudiante.');
+        const gameTheme = await evaluate(`({ mode: document.documentElement.dataset.colorMode, fill: getComputedStyle(document.body).backgroundImage })`);
+        if (gameTheme.mode !== theme || gameTheme.fill.includes('50% 30%') !== (theme === 'light')) {
+            throw new Error('El fondo del perfil no llegó a juegos: ' + JSON.stringify(gameTheme));
+        }
+        await cdp('Page.navigate', {url: url + '/modo-supervisado'});
+        await leaveProfile();
+
+        await evaluate('document.querySelector("form[action$=logout]").requestSubmit()');
+        await until(() => evaluate('!!document.querySelector("a[href$=login]")'), 'No cerró sesión el tutor.');
+        await cdp('Page.navigate', {url: url + '/login'});
+        await until(() => evaluate('!!document.querySelector("input[name=email]")'), 'No abrió el acceso profesional.');
+        await evaluate(`const field = document.querySelector('input[name=email]'); field.value='professional-browser@lumina.example';
+            field.form.elements.password.value=${JSON.stringify(password)}; field.form.requestSubmit();`);
+        await until(() => evaluate('!!document.querySelector("#recovery-code")'), 'Faltó MFA profesional.');
+        await evaluate(`const field = document.querySelector('#recovery-code'); field.value=${JSON.stringify(recovery)}; field.form.requestSubmit();`);
+        await until(() => evaluate('location.pathname === "/panel-profesional" && document.readyState === "complete" && !!document.querySelector("[data-dashboard-nav] input[name=tutor], main input[name=tutor]")'), 'No abrió el panel profesional compartido.');
+        await until(fit, 'Desborda el panel profesional.');
+        await evaluate(`const field = document.querySelector('input[name=tutor]'); field.value='tutor ficticio'; field.form.requestSubmit();`);
+        await until(() => evaluate(`location.search.includes('tutor=') && document.querySelectorAll('.cp-card').length === 1
+            && !!document.querySelector('.cp-card a[href$="/mensajes-educativos/1"]')`),
+            'La búsqueda profesional no conservó el vínculo y su chat autorizado.');
+        console.log(`Chrome V7.0 ${width}px ${theme}: tutor y profesional, filtros, contadores, fondos por perfil y salida supervisada.`);
     }
 
     async function checkFoxy() {
@@ -333,7 +409,7 @@ try {
         if (await evaluate(`!!document.querySelector('[data-foxy-widget] [data-foxy-outfit]')`)) {
             throw new Error('El perfil hermano heredó el vestuario.');
         }
-        console.log('Chrome ' + width + ' px: ambos chats, CSRF 419, límite 429, aislamiento, ayudas 422/403 y vestuario. 32 migraciones en SQLite ficticia.');
+        console.log('Chrome ' + width + ' px: ambos chats, CSRF 419, límite 429, aislamiento, ayudas 422/403 y vestuario en SQLite ficticia.');
     }
 
     async function runDemo() {
@@ -708,10 +784,10 @@ try {
         throw error;
     }
     if (width <= 900) {
-        await until(() => evaluate('document.querySelector("#pd-ham-btn")?.getClientRects().length && document.querySelector("#pd-ham-btn").getBoundingClientRect().right <= document.documentElement.clientWidth'), 'El menú profesional salió de la pantalla.');
-        await evaluate('document.querySelector("#pd-ham-btn").click()');
-        await until(() => evaluate('!document.querySelector("#pd-nav-mobile").hidden'), 'No se abrió el menú profesional.');
-        await evaluate('document.querySelector("#pd-ham-btn").click()');
+        await until(() => evaluate('document.querySelector(".dash-sections summary")?.getBoundingClientRect().right <= document.documentElement.clientWidth'), 'El menú profesional salió de la pantalla.');
+        await evaluate('document.querySelector(".dash-sections summary").click()');
+        await until(() => evaluate('!!document.querySelector(".dash-sections[open]")'), 'No se abrió el menú profesional.');
+        await evaluate('document.querySelector(".dash-sections summary").click()');
     }
     await capture('09-profesional');
     await evaluate('document.querySelector(\'a[href$="/notificaciones"]\').click()');
